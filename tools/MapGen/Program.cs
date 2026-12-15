@@ -455,7 +455,7 @@ class World
                 normal[i * 4 + 1] = (byte)Math.Round((ny * 0.5 + 0.5) * 255);
                 normal[i * 4 + 2] = (byte)Math.Round((nz * 0.5 + 0.5) * 255);
                 normal[i * 4 + 3] = (byte)Math.Round(M.Clamp01(g) * 255);
-                scColor[i * 4] = c.R; scColor[i * 4 + 1] = c.G; scColor[i * 4 + 2] = c.B; scColor[i * 4 + 3] = (byte)Math.Round(M.Clamp01(g) * 60);
+                scColor[i * 4] = c.R; scColor[i * 4 + 1] = c.G; scColor[i * 4 + 2] = c.B; scColor[i * 4 + 3] = 0; // 2026-12-15: альфа цвета - карта блеска; ровные дна морей с блеском 0..60 давали с орбиты однородные серые многоугольники
                 byte nxb = (byte)Math.Round((nx * 0.5 + 0.5) * 255), nyb = (byte)Math.Round((ny * 0.5 + 0.5) * 255);
                 scNormal[i * 4] = nyb; scNormal[i * 4 + 1] = nyb; scNormal[i * 4 + 2] = nyb; scNormal[i * 4 + 3] = nxb;
 
