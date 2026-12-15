@@ -125,6 +125,18 @@ VertexColorMapEmissive и Niako's Kopernicus Utils.
 **Образец конфига** на диске: `GameData\OPM\KopernicusConfigs\OuterPlanets\Plock.cfg` (копия Мохо с рельефом,
 биомами и наукой).
 
+**Разведка по сборкам 2026-12-15** (`Assembly-CSharp.dll`, инспектор ApiExplorer, игру не запускали):
+- **Деталь и «Чертежи».** В конфиге детали `TechRequired` (узел дерева) и `entryCost` (плата за открытие после
+  изучения узла; у ionEngine 16800). У `AvailablePart` есть `TechRequired`, `entryCost` и `SetEntryCost(int)`. Узел -
+  `ProtoTechNode` (`techID`, `state`, `scienceCost`, `partsPurchased`); `ResearchAndDevelopment.Instance` даёт
+  `GetTechState`, `SetTechState`, `UnlockProtoTechNode(node)`, а `RDTech` - `UnlockTech`, `PurchasePart`. Дерево лежит
+  в `GameData\Squad\Resources\TechTree.cfg`, править его патчем ModuleManager (`ModuleManager.TechTree` уже есть).
+- **Награды за первое посещение.** `ProgressTracking.Instance.celestialBodyNodes` - массив `CelestialBodySubtree` по
+  телам (посадка, орбита, пролёт и т. д.), строится в `generateAchievementsTree`. У `CelestialBody` есть поле
+  `progressTree`; у Kopernicus - ключ `removeProgressTree` (по умолчанию `false`, значит узел у нового тела будет).
+  Размер наград считает `ProgressNode.AwardProgressStandard(ProgressType, body)`. Откуда берутся числа, не нашли:
+  нужно смотреть IL этого метода.
+
 ## 8. Чужие моды с похожей идеей
 
 | Мод | Что это | Какие плагины использует | Версия игры, лицензия |
@@ -143,7 +155,7 @@ VertexColorMapEmissive и Niako's Kopernicus Utils.
 
 ## 9. Открытые вопросы
 
-- Лицензия проекта.
+- Лицензия проекта: решено 2026-12-15, GNU GPL v3, как у Kerb Navigator (файл `LICENSE`).
 - Идёт ли дело до своего шейдера (тогда нужен Unity 2019.4).
 - Награды за первое посещение: как игра считает их для нового тела и видит ли их Kopernicus (проверять `ProgressTracking`
   и `ProgressNode` в `Assembly-CSharp.dll`; конфигов наград в `GameData\Squad` нет, значит они в коде).
