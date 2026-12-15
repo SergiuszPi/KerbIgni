@@ -125,6 +125,7 @@ class World
             seaList.Add((d, r));
         }
         seaDir = seaList.Select(s => s.Dir).ToArray();
+        foreach (var s in seaList) Console.WriteLine($"Море: широта {Math.Asin(s.Dir.Y) / M.Deg:F1}, долгота {Math.Atan2(s.Dir.Z, s.Dir.X) / M.Deg:F1}, радиус {s.R / 1000:F0} км");
         seaR = seaList.Select(s => s.R).ToArray();
         while (ore.Count < P.OreCraters)
         {
