@@ -31,12 +31,12 @@ static class LavaTex
                 {
                     double u = (double)x / Size, v = (double)y / Size;
                     // жилы: тонкие линии там, где шум проходит через 0,5; две частоты, обе целые периоды
-                    double a = Math.Abs(Periodic(u * 6, v * 6, f, 6) * 2 - 1);
-                    double b = Math.Abs(Periodic(u * 16, v * 16, f * 2.0 % Frames, 16) * 2 - 1);
-                    double crack = 1 - Math.Min(Math.Min(a / 0.16, 1), Math.Min(b / 0.22, 1));
+                    double a = Math.Abs(Periodic(u * 4, v * 4, f, 4) * 2 - 1);
+                    double b = Math.Abs(Periodic(u * 11, v * 11, f * 2.0 % Frames, 11) * 2 - 1);
+                    double crack = 1 - Math.Min(Math.Min(a / 0.10, 1), Math.Min(b / 0.13, 1));
                     double glow = Math.Clamp(crack, 0, 1);
-                    double crust = 0.35 + 0.25 * Periodic(u * 8, v * 8, f, 8);
-                    double r = 60 * crust + 255 * glow, g = 28 * crust + 135 * glow, bl = 12 * crust + 20 * glow;
+                    double crust = 0.30 + 0.25 * Periodic(u * 8, v * 8, f, 8);
+                    double r = 55 * crust + 225 * glow, g = 26 * crust + 95 * glow, bl = 12 * crust + 12 * glow;
                     int o = (y * Size + x) * 4;
                     rgba[o] = (byte)Math.Min(255, r); rgba[o + 1] = (byte)Math.Min(255, g); rgba[o + 2] = (byte)Math.Min(255, bl); rgba[o + 3] = 255;
                 }

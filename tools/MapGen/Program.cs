@@ -32,7 +32,8 @@ if (modDir != null)
 {
     Directory.CreateDirectory(modDir);
     foreach (var (src, dst) in new[] { ("heightmap.png", "Igni_height.png"), ("color.png", "Igni_color.png"),
-        ("normal.png", "Igni_normal.png"), ("biomes.png", "Igni_biome.png"), ("heat.png", "Igni_heat.png") })
+        ("normal.png", "Igni_normal.png"), ("biomes.png", "Igni_biome.png"), ("heat.png", "Igni_heat.png"),
+        ("scaled_color.png", "Igni_scaled_color.png"), ("scaled_normal.png", "Igni_scaled_normal.png") })
         File.Copy(Path.Combine(outDir, src), Path.Combine(modDir, dst), true);
     Console.WriteLine($"Карты скопированы в {modDir}");
 }
@@ -419,6 +420,8 @@ class World
 
         var color = new byte[W * H * 4];
         var normal = new byte[W * H * 4];
+        var scColor = new byte[W * H * 4];  // для вида с орбиты (ScaledVersion/OnDemand): альфа - блеск, только у лавы
+        var scNormal = new byte[W * H * 4]; // нормали в раскладке DXT5nm: x в альфе, y в зелёном (так их читает шейдер планеты)
         var bio = new byte[W * H * 4];
         double[] glow = new double[W * H];
 
@@ -452,6 +455,9 @@ class World
                 normal[i * 4 + 1] = (byte)Math.Round((ny * 0.5 + 0.5) * 255);
                 normal[i * 4 + 2] = (byte)Math.Round((nz * 0.5 + 0.5) * 255);
                 normal[i * 4 + 3] = (byte)Math.Round(M.Clamp01(g) * 255);
+                scColor[i * 4] = c.R; scColor[i * 4 + 1] = c.G; scColor[i * 4 + 2] = c.B; scColor[i * 4 + 3] = (byte)Math.Round(M.Clamp01(g) * 60);
+                byte nxb = (byte)Math.Round((nx * 0.5 + 0.5) * 255), nyb = (byte)Math.Round((ny * 0.5 + 0.5) * 255);
+                scNormal[i * 4] = nyb; scNormal[i * 4 + 1] = nyb; scNormal[i * 4 + 2] = nyb; scNormal[i * 4 + 3] = nxb;
 
                 var bc = BiomeColor[(int)biome[i]];
                 bio[i * 4] = bc.R; bio[i * 4 + 1] = bc.G; bio[i * 4 + 2] = bc.B; bio[i * 4 + 3] = 255;
@@ -461,6 +467,8 @@ class World
         Png.WriteRgba(Path.Combine(dir, "color.png"), W, H, color);
         Png.WriteRgba(Path.Combine(dir, "normal.png"), W, H, normal);
         Png.WriteRgba(Path.Combine(dir, "biomes.png"), W, H, bio);
+        Png.WriteRgba(Path.Combine(dir, "scaled_color.png"), W, H, scColor);
+        Png.WriteRgba(Path.Combine(dir, "scaled_normal.png"), W, H, scNormal);
 
         WritePreview(Path.Combine(dir, "preview.png"), color, normal);
         WriteGlowPreview(Path.Combine(dir, "glow.png"), glow);
