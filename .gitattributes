@@ -1,0 +1,7 @@
+# Концы строк - LF везде: на машине core.autocrlf=true, и без этого рабочие файлы выписываются с CRLF.
+* text=auto eol=lf
+
+*.dds binary
+*.png binary
+*.bin binary
+*.dll binary
