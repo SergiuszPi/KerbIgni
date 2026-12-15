@@ -1,5 +1,5 @@
 // Кадры текстуры поверхности лавы для OceanFX (2026-12-15). Бесшовные по обеим осям: решётка шума замыкается на период.
-// Тёмная корка и оранжевые трещины, кадры сдвигаются по третьей оси, поэтому при смене кадров жилы медленно плывут.
+// Поле расплавленной лавы (корка, красный, оранжевый, жёлтый), кадры сдвигаются по третьей оси, пятна медленно плывут.
 static class LavaTex
 {
     const int Size = 512, Frames = 8;
@@ -30,13 +30,19 @@ static class LavaTex
                 for (int x = 0; x < Size; x++)
                 {
                     double u = (double)x / Size, v = (double)y / Size;
-                    // жилы: тонкие линии там, где шум проходит через 0,5; две частоты, обе целые периоды
-                    double a = Math.Abs(Periodic(u * 4, v * 4, f, 4) * 2 - 1);
-                    double b = Math.Abs(Periodic(u * 11, v * 11, f * 2.0 % Frames, 11) * 2 - 1);
-                    double crack = 1 - Math.Min(Math.Min(a / 0.10, 1), Math.Min(b / 0.13, 1));
-                    double glow = Math.Clamp(crack, 0, 1);
-                    double crust = 0.30 + 0.25 * Periodic(u * 8, v * 8, f, 8);
-                    double r = 55 * crust + 225 * glow, g = 26 * crust + 95 * glow, bl = 12 * crust + 12 * glow;
+                    // 2026-12-15: прежние тонкие жилы на тёмном фоне давали со 100 км частую решётку (автор: «отвратительный»
+                    // вид морей). Теперь поле расплавленной лавы: крупные пятна от жёлтого до тёмной корки без линий, как
+                    // на карте цвета вида с орбиты. Сдвиг координат шумом убирает прямую сетку, кадры плывут по оси z.
+                    double wu = u + 0.05 * (Periodic(u * 3, v * 3, f, 3) - 0.5);
+                    double wv = v + 0.05 * (Periodic(u * 3 + 1, v * 3 + 1, f + 3, 3) - 0.5);
+                    double t = 0.50 * Periodic(wu * 3, wv * 3, f, 3) + 0.28 * Periodic(wu * 6, wv * 6, f + 2, 6)
+                             + 0.15 * Periodic(wu * 12, wv * 12, f + 4, 12) + 0.07 * Periodic(wu * 24, wv * 24, f + 6, 24);
+                    t = Math.Clamp((t - 0.5) * 2.2 + 0.5, 0, 1);
+                    double r, g, bl;
+                    if (t < 0.30) { double k = t / 0.30; r = 38 + 90 * k; g = 10 + 14 * k; bl = 6 + 2 * k; }                 // корка
+                    else if (t < 0.55) { double k = (t - 0.30) / 0.25; r = 128 + 100 * k; g = 24 + 50 * k; bl = 8 + 4 * k; } // красный
+                    else if (t < 0.80) { double k = (t - 0.55) / 0.25; r = 228 + 20 * k; g = 74 + 76 * k; bl = 12 + 12 * k; } // оранжевый
+                    else { double k = (t - 0.80) / 0.20; r = 248 + 7 * k; g = 150 + 60 * k; bl = 24 + 30 * k; }              // жёлтый
                     int o = (y * Size + x) * 4;
                     rgba[o] = (byte)Math.Min(255, r); rgba[o + 1] = (byte)Math.Min(255, g); rgba[o + 2] = (byte)Math.Min(255, bl); rgba[o + 3] = 255;
                 }
