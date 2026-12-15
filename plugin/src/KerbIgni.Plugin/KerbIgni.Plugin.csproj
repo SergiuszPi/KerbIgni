@@ -1,0 +1,28 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Плагин Игни. Ссылки на сборки игры помечены Private=false: в вывод они не копируются,
+    иначе в GameData уехала бы копия Assembly-CSharp.dll на 10 МБ (ломает игру и нарушает лицензию).
+  -->
+
+  <PropertyGroup>
+    <RootNamespace>KerbIgni</RootNamespace>
+    <AssemblyName>KerbIgni</AssemblyName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Reference Include="Assembly-CSharp">
+      <HintPath>$(KSPManaged)\Assembly-CSharp.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="UnityEngine">
+      <HintPath>$(KSPManaged)\UnityEngine.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="UnityEngine.CoreModule">
+      <HintPath>$(KSPManaged)\UnityEngine.CoreModule.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+  </ItemGroup>
+
+</Project>

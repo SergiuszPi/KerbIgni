@@ -140,11 +140,63 @@ VertexColorMapEmissive и Niako's Kopernicus Utils.
   Два пути: (1) постфикс Harmony на `GetTechNodesFromDB` добавляет `RDNode` в `treeNode`; (2) без Harmony, если
   `GetConfigNodes` отдаёт живые узлы базы, плагин правит их при старте, до открытия дерева. Какой путь годится, решает
   проба; на `LoadTechTree` и `RDController` подмену не вешать, их результат строится из этого же `treeNode`.
-- **Награды за первое посещение.** `ProgressTracking.Instance.celestialBodyNodes` - массив `CelestialBodySubtree` по
-  телам (посадка, орбита, пролёт и т. д.), строится в `generateAchievementsTree`. У `CelestialBody` есть поле
-  `progressTree`; у Kopernicus - ключ `removeProgressTree` (по умолчанию `false`, значит узел у нового тела будет).
-  Размер наград считает `ProgressNode.AwardProgressStandard(ProgressType, body)`. Откуда берутся числа, не нашли:
-  нужно смотреть IL этого метода.
+- **Награды за первое посещение** (разбор IL 2026-12-15). `ProgressTracking.OnAwake` вызывает
+  `generateAchievementsTree`, тот обходит `FlightGlobals.Bodies` и для каждого тела создаёт `CelestialBodySubtree`
+  (орбита, посадка, посадка на воду, наука, пролёт, выход из сферы, возврат, флаг и т. д.), так что новое тело Kopernicus
+  получает узлы само, плагин для этого не нужен. У `CelestialBody` есть поле `progressTree`; у Kopernicus - ключ
+  `removeProgressTree` (по умолчанию `false`). Числа: `ProgressNode.AwardProgressStandard` →
+  `ProgressUtilities.WorldFirstStandardReward(тип награды, валюта, ProgressType, тело)`. Берутся базовые значения
+  `ContractDefs.Progression.{Funds,Science,Reputation}.BaseReward`, умножаются на `ScoreProgressType(тип, тело)`
+  (сравнивает тело с `Planetarium.Home`), на `OutlierMilestoneMultiplier` для «выбросов»
+  (`OutlierWorldFirstContract` смотрит `CelestialBody.atmosphere` и тип достижения), на коэффициенты `GameVariables` по
+  `ProgressTypePrestige` и на вес цели `GameVariables.GetContractDestinationWeight(тело)`. Вес считается из
+  `CelestialBody.scienceValues.RecoveryValue` (поле `recoveryValue` в блоке `ScienceValues` Kopernicus, у Нисси из OPM
+  оно 11). Значит награду за Игни задаёт один кусок конфига: `recoveryValue` (и другие числа блока `ScienceValues`),
+  отдельного списка наград в игре нет.
+- **Открытие узла и плата за деталь** (разбор IL 2026-12-15). `AvailablePart.entryCost` читается при загрузке детали из
+  корневого значения `entryCost` её `part.cfg` (`PartLoader.ParsePart` → `SetEntryCost`), удаляется из узла и больше не
+  зависит от конфига. `TechRequired` - обычная строка поля детали; у стоковой детали с `TechRequired = Unresearcheable`
+  узла в дереве нет, и деталь нигде не доступна (так скрываются детали). Состояние узла живёт в
+  `ResearchAndDevelopment.protoTechNodes` (словарь по `techID`); при загрузке сохранения он собирается из блоков `Tech`
+  файла, а если блоков нет вовсе, из `getInitialTech` (узел `start` и его детали). Новый узел в старом сохранении
+  блока `Tech` не имеет: `partTechAvailable` без записи в словаре даёт «недоступно», а `RDTech.Start` берёт
+  `GetTechState(id)` и получает `null`. Открыть узел из кода: `ResearchAndDevelopment.Instance.UnlockProtoTechNode(узел)`,
+  где `узел` - `ProtoTechNode` с `techID`, `state = Available` и `scienceCost`; метод сам кладёт запись в словарь и,
+  если в игре включена настройка `BypassEntryPurchaseAfterResearch` или нет `Funding`, сразу «покупает» все детали
+  узла (то есть `entryCost` не берётся). Без неё остаётся плата `entryCost` при покупке детали в окне исследований:
+  `RDTech.PurchasePart` → `HandlePurchase`. Те же события: `GameEvents.OnTechnologyResearched`, `OnPartPurchased`.
+- **Порядок загрузки ModuleManager и Kopernicus** (разбор IL и `KSP.log` последнего запуска 2026-12-15, строки
+  10725-25841). Один заход загрузочного экрана, по порядку: `[ModuleManager] Applying patched game database` (14:12:08) →
+  `Running post patch callbacks` (обратные вызовы, зарегистрированные через `PostPatchLoader.AddPostPatchCallback`) →
+  статический `ModuleManagerPostLoad()` у каждой сборки, где такой публичный метод без параметров есть (в журнале
+  `Calling <тип>.ModuleManagerPostLoad()`, 14:12:09-10, среди них `Kopernicus.ConfigLoader`, а он лишь читает общие
+  настройки `loadMainSettings`) → конец «Loading Systems» (14:12:19) → `Instantiating addon 'Injector'` и
+  `Running Kopernicus` (14:12:21). `Injector.Awake` берёт тела из `GameDatabase.GetConfigs()` (узел `Kopernicus`) и
+  собирает систему, то есть на 11 секунд позже обратных вызовов ModuleManager. Значит правка конфига тела в
+  `ModuleManagerPostLoad` или в post-patch-обратном вызове плагина Игни успевает до Kopernicus, и порядок вызовов между
+  сборками не важен (Kopernicus читает тела не в своём `ModuleManagerPostLoad`). Это обычный метод плагина, а не патч
+  ModuleManager: патчей у Игни нет (§10). Тот же срок годится и для узла «Чертежи»: `GetConfigNodes("TechTree")` отдаёт узлы
+  базы, `GetTechNodesFromDB` их копирует (`CopyTo`), поэтому `RDNode`, добавленный в базу в этот момент, попадёт в
+  дерево без Harmony (путь (2) выше).
+- **Scatterer: как задаётся атмосфера тела** (файлы на диске 2026-12-15). Стоковые записи лежат в
+  `GameData\StockScattererConfigs`: список тел `planetsList.cfg` (узел `Scatterer_planetsList` → `scattererCelestialBodies`
+  → `Item { celestialBodyName, transformName, loadDistance, unloadDistance, hasOcean, flatScaledSpaceModel,
+  usesCloudIntegration, mainSunCelestialBody, sunColor, eclipseCasters { Item = ... } }`) и по файлу `Planets\<тело>\atmo.cfg`
+  (узел `Scatterer_atmosphere` → `Atmo { name, HR, HM, m_betaR, BETA_MSca, m_mieG, averageGroundReflectance,
+  multipleScattering, rimBlend, rimpower, ..., configPoints { Item { altitude, skyExposure, skyAlpha, ... } } }`). У
+  Дюны `HR = 5`, `HM = 3`, `m_betaR = 0.0449, 0.0225, 0.0078` (красноватое небо). Своей записи мод Игни может
+  положить в свою папку: в `Scatterer.dll` есть вызовы `GameDatabase.GetConfigs` и `GetConfigNodes`, какие именно
+  узлы они читают, по IL не разобрано. Примеров чужих тел на диске нет: OPM в `GameData\OPM` Scatterer-файлов не держит.
+  Цвет желтоватой дымки из §10
+  задаётся `m_betaR` и `BETA_MSca`, а не давлением.
+- **Вертолёт при низком давлении** (оценка 2026-12-15 по пробе §6 Kerb Navigator и IL). Сила лопасти считается в
+  `ModuleLiftingSurface.FixedUpdate` из `Part.dynamicPressurekPa`, то есть растёт с плотностью воздуха и квадратом
+  скорости лопасти. Проба автора (Кербин, соосный, 1,393 т) дала 1,1 веса на градус при 380 об/мин, линейно до 4°,
+  и около 1,6 веса на градус при 460 об/мин (по закону об/мин²). В пределе 4° и 460 об/мин тяга на Кербине - около 6,4
+  веса аппарата; в воздухе с плотностью f от кербинской она 6,4·f веса Кербина, а вес на Игни - 0,275 от кербинского.
+  Висение требует 6,4·f ≥ 0,275, то есть f ≥ 0,043: давление у земли около 4,4 кПа при той же температуре. При
+  0,25 кПа (f ≈ 0,0025) тяги хватает лишь на 5,8 % веса, вертолёт не взлетит. Оговорка: температура влияет на плотность, а предел 4° взят из пробы по минусу. Точный порог
+  даст только проба `HeliProbe` на Игни.
 
 ## 8. Чужие моды с похожей идеей
 
@@ -166,17 +218,19 @@ VertexColorMapEmissive и Niako's Kopernicus Utils.
 
 - Лицензия проекта: решено 2026-12-15, GNU GPL v3, как у Kerb Navigator (файл `LICENSE`).
 - Идёт ли дело до своего шейдера (тогда нужен Unity 2019.4).
-- Награды за первое посещение: как игра считает их для нового тела и видит ли их Kopernicus (проверять `ProgressTracking`
-  и `ProgressNode` в `Assembly-CSharp.dll`; конфигов наград в `GameData\Squad` нет, значит они в коде).
-- Когда и как подставлять случайное место развалин (§10).
-- Запись атмосферы Scatterer для нового тела и давление, при котором вертолёт перестаёт летать (§10).
+- Награды за первое посещение: игра считает их сама (§7), Игни получит узлы без плагина. Остаётся выбрать `recoveryValue`
+  и остальные числа `ScienceValues` (от них зависит вес цели в награде).
+- Как подставлять случайное место развалин (§10): порядок загрузки выяснен (§7), оба пути рабочие. Путь (1), запись
+  координат в конфиг в `ModuleManagerPostLoad`, успевает до Kopernicus на 11 с и даёт место с первого запуска; путь (2),
+  развалины на лету при входе в полёт, от порядка не зависит.
+- Запись атмосферы Scatterer для Игни: формат известен (§7), цвета дымки подбирать по скриншоту. Порог давления для
+  вертолёта по оценке около 4,4 кПа (§7), у Игни 0,25 кПа заведомо ниже; точное число даст проба `HeliProbe`, если оно нужно.
 - Цена топлива: `unitCost` антиматерии (в Community Resource Pack 100) и цена полного бака (§10).
 - Пропорции конвертера: сколько руды и электричества на единицу антиматерии.
 - Развалины: своя постройка или стоковые объекты (§3).
 - Модели двигателя и баков: нарисовать, перекрасить стоковые через B9PartSwitch или взять чужие (лицензия).
-- Как плагин открывает узел «Чертежи» (`ResearchAndDevelopment`, `ProtoTechNode`) и как устроены `entryCost` и
-  `TechRequired` в конфиге детали 1.12.5 (смотреть `Assembly-CSharp.dll` и стоковые `part.cfg`).
-- Порядок загрузки ModuleManager и Kopernicus: подставлять ли место развалин в обратном вызове (§10).
+- Узел «Чертежи»: как открыть и как устроены `entryCost` и `TechRequired` - выяснено (§7). Остаётся выбор пути
+  добавления узла (Harmony или `ModuleManagerPostLoad`) и вопрос старых сохранений: у них блока `Tech` для нового узла нет.
 - Статья в Kerb Atlas на 10 языках, когда планета будет готова.
 
 ## 10. Решения 2026-12-15
