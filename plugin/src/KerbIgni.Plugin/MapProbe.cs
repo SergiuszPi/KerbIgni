@@ -75,6 +75,23 @@ namespace KerbIgni
                 sb.Append(' ').Append(lon).Append('=').Append(body.TerrainAltitude(0, lon, true).ToString("F0", c));
             Debug.Log(sb.ToString());
 
+            // Биомы и высота в восьми точках проверки (игровые координаты, DEVELOPMENT.md §6): без посадки в каждую.
+            if (body.BiomeMap != null)
+            {
+                double[,] pts = { { 0, -90 }, { 0, -135 }, { -1.7, -41 }, { -28.1, -127 }, { 0, -180 }, { 10, -180 }, { 37.1, 164 }, { 0, 90 } };
+                string[] want = { "VolcanoCrater", "ScorchedPlain", "LavaSeas", "LavaSeas", "MountainBelt", "GreatRift", "TwilightValleys", "NightPlain" };
+                var bs = new StringBuilder("[KerbIgni] Проба: биомы в точках проверки (широта, долгота: биом, ожидался, высота рельефа):");
+                for (int i = 0; i < pts.GetLength(0); i++)
+                {
+                    double la = pts[i, 0], lo = pts[i, 1];
+                    string name = body.BiomeMap.GetAtt(la * Mathf.Deg2Rad, lo * Mathf.Deg2Rad).name;
+                    bs.Append("\n  ").Append(la.ToString("F1", c)).Append(", ").Append(lo.ToString("F1", c)).Append(": ").Append(name)
+                      .Append(name == want[i] ? " (совпало)" : " (ожидался " + want[i] + ")")
+                      .Append(", ").Append(body.TerrainAltitude(la, lo, true).ToString("F0", c)).Append(" м");
+                }
+                Debug.Log(bs.ToString());
+            }
+
             // Сетка 3 градуса: наибольшая и наименьшая высота. По несколько строк за кадр, чтобы игра не замирала.
             double maxH = double.MinValue, minH = double.MaxValue, maxLat = 0, maxLon = 0, minLat = 0, minLon = 0;
             int below = 0, total = 0;
