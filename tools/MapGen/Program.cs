@@ -324,7 +324,9 @@ class World
         // редкая сетка на частоте 7 с изгибом координат: крупные жилы, а не кружево.
         double wx = v.X + 0.25 * noise.Fbm(v.X + 5, v.Y, v.Z, 3, 3), wy = v.Y + 0.25 * noise.Fbm(v.X, v.Y + 5, v.Z, 3, 3), wz = v.Z + 0.25 * noise.Fbm(v.X, v.Y, v.Z + 5, 3, 3);
         double c = Math.Abs(noise.Value(wx * 7, wy * 7, wz * 7) * 2 - 1);
-        return 1 - M.Smooth(0.0, 0.10, c);
+        // толщина жилы меняется вдоль неё (2026-12-15: была одинаковой, как карандашная линия)
+        double wd = 0.04 + 0.10 * (noise.Fbm(v.X + 71, v.Y, v.Z, 3, 25) * 0.5 + 0.5);
+        return 1 - M.Smooth(0.0, wd, c);
     }
 
     // Доля жидкой или раскалённой лавы в пикселе: основа для цвета и свечения
@@ -340,6 +342,66 @@ class World
             case Biome.HotPlain: return 0.30 * crack[i] * M.Smooth(60, 22, theta[i]); // жилы только вокруг вулкана
             default: return 0;
         }
+    }
+
+    // Доля раскалённой лавы в пикселе 0..1 без учёта жара: основа цвета и свечения. Жидкая лава (моря, озеро в кратере,
+    // дно разлома) у берега покрыта коркой, к середине светится сильнее; корка рвётся жилами двух масштабов.
+    // Прочая лава - только трещины. 2026-12-15: раньше море было сплошным оранжевым пятном.
+    double Molten(int i, Vector3 v, Biome b)
+    {
+        double L = lava[i];
+        if (L <= 0) return 0;
+        double h = Hgt[i];
+        double depth;
+        if (b == Biome.LavaSeas || (b == Biome.Rift && h < 100)) depth = M.Clamp01(-h / 350);
+        else if (b == Biome.VolcanoCrater && h < P.LavaLakeLevel - 50) depth = M.Clamp01((P.LavaLakeLevel - h) / 300);
+        else return M.Clamp01(crack[i] * L * 1.3);
+
+        double f1 = noise.Fbm(v.X + 21, v.Y, v.Z, 3, 55);
+        double f2 = noise.Fbm(v.X, v.Y + 21, v.Z, 2, 170);
+        double vein = Math.Max(1 - M.Smooth(0, 0.18, Math.Abs(f1)), 0.65 * (1 - M.Smooth(0, 0.22, Math.Abs(f2))));
+        double island = M.Smooth(0.55, 0.78, noise.Fbm(v.X, v.Y, v.Z + 33, 3, 38) * 0.5 + 0.5);
+        double k = M.Lerp(0.10, 1.0, depth * depth * (3 - 2 * depth)) * (0.22 + 0.95 * vein);
+        k *= 1 - 0.75 * island * (1 - 0.5 * depth);
+        return M.Clamp01(k);
+    }
+
+    // Яркость от кратеров (множитель около 1): дно темнее, кромка светлее; у свежих кратеров светлый ореол и лучи.
+    double CraterAlbedo(Vector3 v, double thDeg)
+    {
+        double density = M.Lerp(0.3, 1.0, M.Smooth(60, 120, thDeg));
+        double m = 1;
+        double[] cellM = { 44_000, 17_000, 7_000 };
+        for (int sc = 0; sc < cellM.Length; sc++)
+        {
+            double k = P.Radius / cellM[sc];
+            double px = v.X * k, py = v.Y * k, pz = v.Z * k;
+            int cx = (int)Math.Floor(px), cy = (int)Math.Floor(py), cz = (int)Math.Floor(pz);
+            for (int dx = -1; dx <= 1; dx++)
+                for (int dy = -1; dy <= 1; dy++)
+                    for (int dz = -1; dz <= 1; dz++)
+                    {
+                        int x = cx + dx, y = cy + dy, z = cz + dz;
+                        int s = P.Seed + 100 * sc; // те же ячейки и зёрна, что в Craters(): альбедо совпадает с рельефом
+                        if (Noise.Hash(x, y, z, s) > 0.55 * density) continue;
+                        double ox = x + Noise.Hash(x, y, z, s + 1), oy = y + Noise.Hash(x, y, z, s + 2), oz = z + Noise.Hash(x, y, z, s + 3);
+                        double rCells = 0.16 + 0.22 * Noise.Hash(x, y, z, s + 4);
+                        double ex = px - ox, ey = py - oy, ez = pz - oz;
+                        double dist = Math.Sqrt(ex * ex + ey * ey + ez * ez);
+                        double d = dist / rCells;
+                        if (d > 2.6) continue;
+                        if (d < 1.0) m *= 1 - 0.20 * (1 - d * d);
+                        m *= 1 + 0.24 * M.Bell(d, 1.05, 0.22);
+                        if (Noise.Hash(x, y, z, s + 5) > 0.72)
+                        {
+                            double fade = M.Smooth(2.6, 1.1, d);
+                            double a = Noise.Hash(x, y, z, s + 6) * 40;
+                            double ray = Math.Pow(noise.Value(ex / dist * 3.2 + a, ey / dist * 3.2 + a, ez / dist * 3.2 + a), 2.2);
+                            m *= 1 + fade * (0.16 + 0.55 * ray);
+                        }
+                    }
+        }
+        return Math.Clamp(m, 0.55, 1.9);
     }
 
     // Температура по расстоянию от подсолнечной точки: ближе - жарче и ярче
@@ -383,7 +445,7 @@ class World
                 // Свечение: лава, умноженная на жар; у терминатора добавляется полоса по трещинам
                 double th = theta[i];
                 double band = M.Bell(th, 98, 11);
-                double g = lava[i] * Heat(th);
+                double g = Molten(i, v, biome[i]) * Heat(th);
                 g = Math.Max(g, band * crack[i] * 0.2 * (biome[i] == Biome.NightPlain || biome[i] == Biome.FrozenLava ? 0 : 1));
                 glow[i] = g;
                 normal[i * 4] = (byte)Math.Round((nx * 0.5 + 0.5) * 255);
@@ -434,7 +496,9 @@ class World
             (double r, double g, double bl) day = (115, 62, 42), belt = (100, 92, 86), night = (52, 52, 58);
             double r0 = M.Lerp(M.Lerp(day.r, belt.r, kb), night.r, kn), g0 = M.Lerp(M.Lerp(day.g, belt.g, kb), night.g, kn),
                    b0 = M.Lerp(M.Lerp(day.bl, belt.bl, kb), night.bl, kn);
-            if (b == Biome.FrozenLava) { r0 = 24; g0 = 24; b0 = 30; }
+            // 2026-12-15: тёмные пятна застывшей лавы были с резким краем по границе биома (мультяшно); теперь мягкий переход по тому же шуму
+            double kf = M.Smooth(0.04, 0.22, noise.Fbm(v.X + 7, v.Y, v.Z, 4, 5)) * kn;
+            r0 = M.Lerp(r0, 24, kf); g0 = M.Lerp(g0, 24, kf); b0 = M.Lerp(b0, 30, kf);
             base_ = (r0, g0, b0);
         }
         else if (b == Biome.VolcanoSlopes)
@@ -454,16 +518,24 @@ class World
             r *= 1.15; g *= 1.0; bl *= 0.8;
         }
 
-        // Лава: тёмная корка с оранжевыми трещинами; в морях трещины широкие
-        double L = lava[i];
-        if (L > 0)
+        // 2026-12-15, автор: с орбиты Игни мультяшнее Муны. Причины в цвете: плоское оранжевое пятно лавы с резким краем,
+        // ровный базальт без зерна, кратеры не видны без освещения. Поэтому: мелкое зерно, кратеры с тёмным дном,
+        // светлым краем и лучами у свежих, а лава ниже - корка по краю и живая середина.
+        double grain = 1 + 0.11 * noise.Fbm(v.X + 3, v.Y, v.Z + 8, 3, 260) + 0.07 * noise.Fbm(v.X, v.Y + 9, v.Z, 2, 650);
+        double ca = CraterAlbedo(v, theta[i]);
+        r *= grain * ca; g *= grain * ca; bl *= grain * ca;
+
+        double mk = Molten(i, v, b);
+        if (mk > 0)
         {
-            double heat = Heat(theta[i]);
-            double crackAmt = (b == Biome.LavaSeas || (b == Biome.VolcanoCrater && Hgt[i] < P.LavaLakeLevel - 50) || (b == Biome.Rift && Hgt[i] < 100))
-                ? M.Clamp01(0.35 + 0.65 * crack[i]) : crack[i];
-            double k = M.Clamp01(crackAmt * L * (0.6 + 0.4 * heat) * 1.3);
-            double lr = 255, lg = M.Lerp(80, 190, heat * n2), lb = 15;
-            r = M.Lerp(r, lr, k); g = M.Lerp(g, lg, k); bl = M.Lerp(bl, lb, k);
+            // Лава: от тёмно-красной корки к оранжевой и жёлтой середине жил
+            double heat = 0.6 + 0.4 * Heat(theta[i]);
+            double t = M.Clamp01(mk * heat * 0.95);
+            double lr, lg, lb;
+            if (t < 0.5) { double u = t / 0.5; lr = M.Lerp(r, 190, u); lg = M.Lerp(g, 48, u); lb = M.Lerp(bl, 12, u); }
+            else { double u = (t - 0.5) / 0.5; lr = M.Lerp(190, 255, u); lg = M.Lerp(48, 175 + 40 * n2, u); lb = M.Lerp(12, 45, u * u); }
+            double a = M.Smooth(0.0, 0.18, t);
+            r = M.Lerp(r, lr, a); g = M.Lerp(g, lg, a); bl = M.Lerp(bl, lb, a);
         }
         return ((byte)Math.Clamp(r, 0, 255), (byte)Math.Clamp(g, 0, 255), (byte)Math.Clamp(bl, 0, 255));
     }
