@@ -131,6 +131,15 @@ VertexColorMapEmissive и Niako's Kopernicus Utils.
   `ProtoTechNode` (`techID`, `state`, `scienceCost`, `partsPurchased`); `ResearchAndDevelopment.Instance` даёт
   `GetTechState`, `SetTechState`, `UnlockProtoTechNode(node)`, а `RDTech` - `UnlockTech`, `PurchasePart`. Дерево лежит
   в `GameData\Squad\Resources\TechTree.cfg`, узел добавляет плагин (решение §10).
+- **Как строится дерево технологий** (Assembly-CSharp.dll, `--calls`, 2026-12-15). `RDTechTree.LoadTechTree` (обе
+  перегрузки, для `RDNode` и для `ProtoRDNode`) вызывает статический `RDTechTree.GetTechNodesFromDB(ref ConfigNode)`:
+  тот берёт `GameDatabase.Instance.GetConfigNodes("TechTree")` и копирует в `treeNode` через `ConfigNode.CopyTo`.
+  Дальше `treeNode.GetNode("TechTree").GetNodes("RDNode")` превращается в узлы. Значит, достаточно, чтобы к
+  моменту `GetTechNodesFromDB` в `TechTree` лежал лишний `RDNode`. Формат узла: `id`, `title`, `description`, `cost`,
+  `hideEmpty`, `nodeName`, `anyToUnlock`, `icon`, `pos`, `scale` и вложенные `Parent { parentID, lineFrom, lineTo }`.
+  Два пути: (1) постфикс Harmony на `GetTechNodesFromDB` добавляет `RDNode` в `treeNode`; (2) без Harmony, если
+  `GetConfigNodes` отдаёт живые узлы базы, плагин правит их при старте, до открытия дерева. Какой путь годится, решает
+  проба; на `LoadTechTree` и `RDController` подмену не вешать, их результат строится из этого же `treeNode`.
 - **Награды за первое посещение.** `ProgressTracking.Instance.celestialBodyNodes` - массив `CelestialBodySubtree` по
   телам (посадка, орбита, пролёт и т. д.), строится в `generateAchievementsTree`. У `CelestialBody` есть поле
   `progressTree`; у Kopernicus - ключ `removeProgressTree` (по умолчанию `false`, значит узел у нового тела будет).
@@ -178,8 +187,17 @@ VertexColorMapEmissive и Niako's Kopernicus Utils.
 гейзеры и место развалин - в плагине. `TechTree.cfg` и конфиги чужих модов не правятся ни файлами, ни патчами.
 ModuleManager у игрока всё равно стоит, потому что без него не работает Kopernicus, но своих патчей у Игни нет.
 Harmony (`000_Harmony` в `GameData`) для плагина допустим, решено автором 2026-12-15. Узел «Чертежи» плагин
-добавляет в построение дерева технологий через Harmony, без подмены `TechTree.cfg`: у автора стоит CTTP, и подмена файла
-ломала бы его. Harmony ставится игроком отдельно, как ModuleManager, зависимость указывается в описании мода.
+добавляет в построение дерева технологий через Harmony, без подмены `TechTree.cfg`: подмена файла
+ломала бы чужие моды, правящие дерево. Harmony ставится игроком отдельно, как ModuleManager, зависимость указывается в описании мода.
+
+**Harmony - зависимость, чужие плагины не ломать.** Решено автором 2026-12-15: плагин Игни зависит от Harmony, это
+пишется в описании и CKAN. Правила патчей:
+- свой идентификатор Harmony (`KerbIgni`), патчи собираются только из своей сборки, чужие сборки целиком не патчатся;
+- патчится минимум методов, только нужных (§7: `RDTechTree.GetTechNodesFromDB`), предпочтительно постфикс; префикс
+  не возвращает `false` и не пропускает оригинал, результат чужих патчей не затирается;
+- тело патча в `try/catch`: ошибка пишется в журнал с меткой `[KerbIgni]`, и игра идёт дальше без нашего узла;
+- перед правкой данных проверяется, что они ещё не добавлены (узел с таким `id`, чужая запись с тем же именем);
+- в журнал при старте идёт список наших патчей, чтобы при чужой поломке было видно, что мы затронули.
 
 **Дорога к планете.** Гравитационные манёвры планету не закрывают (расчёт 2026-12-15, патч-конический, от низкой
 орбиты Кербина 80 км до низкой орбиты Игни, м/с): прямо 8 819, через Еву 7 143, выигрыш около 1,7 км/с. У Мохо
