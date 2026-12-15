@@ -26,6 +26,8 @@ var world = new World(width, height);
 world.Compute();
 world.WriteAll(outDir);
 
+LavaTex.Write(modDir ?? outDir);
+
 if (modDir != null)
 {
     Directory.CreateDirectory(modDir);
@@ -194,21 +196,26 @@ class World
         // Основа: равнина дня, равнина ночи, между ними горный пояс
         double h = M.Lerp(P.DayPlain, P.NightPlain, M.Smooth(70, 110, thDeg));
         double bell = M.Bell(thDeg, P.BeltCenter, P.BeltHalfWidth);
-        double ridge = noise.Ridged(v.X, v.Y, v.Z, 5, 5);
+        // 2026-12-15: ridged-шум на частоте 5 давал сетку гребней, похожую на паутину; теперь частота ниже, координаты изогнуты
+        // шумом, гребни идут широкими хребтами
+        double wx = v.X + 0.35 * noise.Fbm(v.X + 11, v.Y, v.Z, 3, 2.5), wy = v.Y + 0.35 * noise.Fbm(v.X, v.Y + 11, v.Z, 3, 2.5), wz = v.Z + 0.35 * noise.Fbm(v.X, v.Y, v.Z + 11, 3, 2.5);
+        double ridge = noise.Ridged(wx, wy, wz, 4, 2.4);
         // Ровные плато в поясе (2026-12-15, просьба автора: в горах нужны ровные места, под базу и посадку):
         // там, где низкочастотный шум выше порога, гребни и холмы гасятся и высота выравнивается.
         double pm = M.Smooth(0.52, 0.60, noise.Fbm(v.X + 77, v.Y, v.Z, 3, 3.5) * 0.5 + 0.5);
-        double beltH = M.Lerp(2000 * (0.35 + 0.65 * ridge), 2000 * 0.75, pm);
+        double beltH = M.Lerp(2200 * (0.12 + 0.88 * Math.Pow(ridge, 1.4)), 2000 * 0.75, pm);
         h += bell * beltH;
         double hills = noise.Fbm(v.X, v.Y, v.Z, 6, 6);
         h += hills * (150 + 350 * bell) * (1 - 0.92 * pm * Math.Min(1, bell * 2)) + noise.Fbm(v.X + 3, v.Y + 3, v.Z + 3, 4, 40) * 40 * (1 - 0.8 * pm);
+
+        h += Craters(v, thDeg);
 
         // Лавовые моря: чаши с неровным берегом
         for (int s = 0; s < seaDir.Length; s++)
         {
             double ds = M.Angle(v, seaDir[s]) * P.Radius;
             double r = seaR[s] * (1 + 0.28 * noise.Fbm(v.X + s * 11, v.Y, v.Z, 4, 9));
-            double w = 1 - M.Smooth(0.6, 1.0, ds / r);
+            double w = 1 - M.Smooth(0.82, 0.97, ds / r); // крутой берег: полоса у нуля узкая
             if (w > 0)
             {
                 double bottom = P.SeaFloor + 120 * noise.Fbm(v.X, v.Y + 5, v.Z, 3, 20);
@@ -277,13 +284,46 @@ class World
         return Math.Clamp(h, P.MinHeight, P.MaxHeight);
     }
 
+    // Ударные кратеры трёх размеров (2026-12-15, просьба автора: пейзаж выглядел странно, без привычных форм).
+    // Ячейки сетки на сфере, в каждой не больше одного кратера; на дневной стороне их меньше: лава залила старые.
+    double Craters(Vector3 v, double thDeg)
+    {
+        double density = M.Lerp(0.3, 1.0, M.Smooth(60, 120, thDeg));
+        double sum = 0;
+        double[] cellM = { 44_000, 17_000, 7_000 };
+        for (int sc = 0; sc < cellM.Length; sc++)
+        {
+            double k = P.Radius / cellM[sc];
+            double px = v.X * k, py = v.Y * k, pz = v.Z * k;
+            int cx = (int)Math.Floor(px), cy = (int)Math.Floor(py), cz = (int)Math.Floor(pz);
+            for (int dx = -1; dx <= 1; dx++)
+                for (int dy = -1; dy <= 1; dy++)
+                    for (int dz = -1; dz <= 1; dz++)
+                    {
+                        int x = cx + dx, y = cy + dy, z = cz + dz;
+                        int s = P.Seed + 100 * sc;
+                        if (Noise.Hash(x, y, z, s) > 0.55 * density) continue;
+                        double ox = x + Noise.Hash(x, y, z, s + 1), oy = y + Noise.Hash(x, y, z, s + 2), oz = z + Noise.Hash(x, y, z, s + 3);
+                        double rCells = 0.16 + 0.22 * Noise.Hash(x, y, z, s + 4);
+                        double d = Math.Sqrt((px - ox) * (px - ox) + (py - oy) * (py - oy) + (pz - oz) * (pz - oz)) / rCells;
+                        if (d > 1.6) continue;
+                        double rM = rCells * cellM[sc];
+                        double depth = Math.Min(0.10 * rM, 450); // дно выше нуля: ночные низины океан не заливает (§2)
+                        sum -= depth * Math.Max(0, 1 - d * d);
+                        sum += 0.30 * depth * M.Bell(d, 1.12, 0.35);
+                    }
+        }
+        return sum;
+    }
+
     // Трещины на лаве и корке: 0..1, тонкие жилы
     double Crack(Vector3 v)
     {
-        double a = Math.Abs(noise.Value(v.X * 60 + 40, v.Y * 60, v.Z * 60) * 2 - 1);
-        double b = Math.Abs(noise.Value(v.X * 23, v.Y * 23 + 40, v.Z * 23) * 2 - 1);
-        double c = Math.Min(a, b * 1.2);
-        return 1 - M.Smooth(0.0, 0.14, c);
+        // 2026-12-15: было две сетки жил на частотах 60 и 23 - получалась паутина по всей дневной стороне. Теперь одна
+        // редкая сетка на частоте 7 с изгибом координат: крупные жилы, а не кружево.
+        double wx = v.X + 0.25 * noise.Fbm(v.X + 5, v.Y, v.Z, 3, 3), wy = v.Y + 0.25 * noise.Fbm(v.X, v.Y + 5, v.Z, 3, 3), wz = v.Z + 0.25 * noise.Fbm(v.X, v.Y, v.Z + 5, 3, 3);
+        double c = Math.Abs(noise.Value(wx * 7, wy * 7, wz * 7) * 2 - 1);
+        return 1 - M.Smooth(0.0, 0.10, c);
     }
 
     // Доля жидкой или раскалённой лавы в пикселе: основа для цвета и свечения
@@ -295,8 +335,8 @@ class World
             case Biome.LavaSeas: return 1;
             case Biome.VolcanoCrater: return h < P.LavaLakeLevel - 50 ? 1 : 0.45 * crack[i];
             case Biome.Rift: return h < 100 ? 1 : 0.6 * crack[i] * (1 - riftTt[i]);
-            case Biome.VolcanoSlopes: return 0.5 * crack[i];
-            case Biome.HotPlain: return 0.22 * crack[i];
+            case Biome.VolcanoSlopes: return 0.6 * crack[i];
+            case Biome.HotPlain: return 0.30 * crack[i] * M.Smooth(60, 22, theta[i]); // жилы только вокруг вулкана
             default: return 0;
         }
     }
@@ -343,7 +383,7 @@ class World
                 double th = theta[i];
                 double band = M.Bell(th, 98, 11);
                 double g = lava[i] * Heat(th);
-                g = Math.Max(g, band * crack[i] * 0.6 * (biome[i] == Biome.NightPlain || biome[i] == Biome.FrozenLava ? 0 : 1));
+                g = Math.Max(g, band * crack[i] * 0.2 * (biome[i] == Biome.NightPlain || biome[i] == Biome.FrozenLava ? 0 : 1));
                 glow[i] = g;
                 normal[i * 4] = (byte)Math.Round((nx * 0.5 + 0.5) * 255);
                 normal[i * 4 + 1] = (byte)Math.Round((ny * 0.5 + 0.5) * 255);
@@ -401,6 +441,9 @@ class World
             double k = M.Smooth(0.4, 1.0, theta[i] * M.Deg * P.Radius / P.VolcanoBaseR);
             base_ = (M.Lerp(70, 115, k), M.Lerp(45, 62, k), M.Lerp(38, 42, k));
         }
+        // крупные пятна: базальт темнее и бурее, пыль светлее и жёлтее
+        double big = noise.Fbm(v.X + 90, v.Y, v.Z, 4, 2.2) * 0.5 + 0.5;
+        base_ = (base_.r * (0.80 + 0.40 * big), base_.g * (0.82 + 0.34 * big), base_.bl * (0.88 + 0.20 * big));
         double shade = (0.75 + 0.5 * n1) * (0.9 + 0.2 * n2) * (0.65 + 0.35 * nz);
         double r = base_.r * shade, g = base_.g * shade, bl = base_.bl * shade;
 

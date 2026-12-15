@@ -15,7 +15,10 @@ static class P
     public const double NightPlain = 800;          // выше океана, §2: низины ночи не заливаются
     public const double BeltPeak = 2500;           // горный пояс на границе дня и ночи
     public const double SeaFloor = -500;           // дно лавовых морей
-    public const double MaxHeight = 8000, MinHeight = -1000; // диапазон 8 бит карты высот
+    // Диапазон 8 бит карты высот. 2026-12-15: Max подобран так, что уровень океана (0 м) лежит ровно посередине между
+    // двумя кодами (28,5 из 255, ступень 35,09 м): плоские террасы карты стоят на ±17,5 м от океана, а не на -12 и +23,
+    // и мелкий шум их не пересекает. Раньше рельеф у берега лежал в пределах шума от нуля на широкой полосе, и океан мерцал.
+    public const double MaxHeight = 7948, MinHeight = -1000;
 
     // Вулкан в подсолнечной точке, §2
     public const double VolcanoHeight = 7500, VolcanoBaseR = 70_000, CraterR = 9_000, CraterDepth = 1_300;

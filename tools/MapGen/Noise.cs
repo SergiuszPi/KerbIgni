@@ -5,7 +5,7 @@ class Noise
 
     public Noise(int seed) { this.seed = seed; }
 
-    static double Hash(int x, int y, int z, int s)
+    public static double Hash(int x, int y, int z, int s)
     {
         unchecked
         {
