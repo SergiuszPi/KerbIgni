@@ -130,7 +130,7 @@ VertexColorMapEmissive и Niako's Kopernicus Utils.
   изучения узла; у ionEngine 16800). У `AvailablePart` есть `TechRequired`, `entryCost` и `SetEntryCost(int)`. Узел -
   `ProtoTechNode` (`techID`, `state`, `scienceCost`, `partsPurchased`); `ResearchAndDevelopment.Instance` даёт
   `GetTechState`, `SetTechState`, `UnlockProtoTechNode(node)`, а `RDTech` - `UnlockTech`, `PurchasePart`. Дерево лежит
-  в `GameData\Squad\Resources\TechTree.cfg`, править его патчем ModuleManager (`ModuleManager.TechTree` уже есть).
+  в `GameData\Squad\Resources\TechTree.cfg`, узел добавляет плагин (решение §10).
 - **Награды за первое посещение.** `ProgressTracking.Instance.celestialBodyNodes` - массив `CelestialBodySubtree` по
   телам (посадка, орбита, пролёт и т. д.), строится в `generateAchievementsTree`. У `CelestialBody` есть поле
   `progressTree`; у Kopernicus - ключ `removeProgressTree` (по умолчанию `false`, значит узел у нового тела будет).
@@ -171,6 +171,15 @@ VertexColorMapEmissive и Niako's Kopernicus Utils.
 - Статья в Kerb Atlas на 10 языках, когда планета будет готова.
 
 ## 10. Решения 2026-12-15
+
+**Плагин вместо патчей ModuleManager.** Решено 2026-12-15 по слову автора: как у Kerb Navigator, всё, что не планета и
+не деталь, делает плагин на C#. Планета остаётся конфигом Kopernicus, детали - своими `part.cfg`. Узел «Чертежи»
+в дереве, открытие деталей (`ResearchAndDevelopment`, `ProtoTechNode`, §7), награды за первое посещение, лава,
+гейзеры и место развалин - в плагине. `TechTree.cfg` и конфиги чужих модов не правятся ни файлами, ни патчами.
+ModuleManager у игрока всё равно стоит, потому что без него не работает Kopernicus, но своих патчей у Игни нет.
+Harmony (`000_Harmony` в `GameData`) для плагина допустим, решено автором 2026-12-15. Узел «Чертежи» плагин
+добавляет в построение дерева технологий через Harmony, без подмены `TechTree.cfg`: у автора стоит CTTP, и подмена файла
+ломала бы его. Harmony ставится игроком отдельно, как ModuleManager, зависимость указывается в описании мода.
 
 **Дорога к планете.** Гравитационные манёвры планету не закрывают (расчёт 2026-12-15, патч-конический, от низкой
 орбиты Кербина 80 км до низкой орбиты Игни, м/с): прямо 8 819, через Еву 7 143, выигрыш около 1,7 км/с. У Мохо
