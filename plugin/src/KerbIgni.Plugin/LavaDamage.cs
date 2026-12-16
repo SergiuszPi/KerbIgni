@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using KSP.Localization;
 using UnityEngine;
 
 namespace KerbIgni
@@ -25,6 +26,11 @@ namespace KerbIgni
         // Доля от 0 до 1: при 1 деталь разрушается.
         private readonly Dictionary<Part, double> _heat = new Dictionary<Part, double>();
         private readonly List<Part> _parts = new List<Part>();
+        private readonly Dictionary<Part, LavaFire> _fires = new Dictionary<Part, LavaFire>();
+        // Больше огней разом ничего не добавляют, а частицы стоят кадров.
+        private const int MaxFires = 12;
+        private ScreenMessage _warning;
+        private float _warned = -10;
 
         private void FixedUpdate()
         {
@@ -42,12 +48,34 @@ namespace KerbIgni
             }
         }
 
+        private void Warn(Vessel vessel)
+        {
+            if (vessel != FlightGlobals.ActiveVessel || Time.time - _warned < 0.5f) return;
+            _warned = Time.time;
+            _warning = ScreenMessages.PostScreenMessage("<color=#ff7a20>" + Localizer.Format("#LOC_KerbIgni_LavaWarning")
+                + "</color>", 1.5f, ScreenMessageStyle.UPPER_CENTER, _warning);
+        }
+
+        private void Burn(Part part, double heat)
+        {
+            if (!_fires.TryGetValue(part, out LavaFire fire) || fire == null || !fire.Alive)
+            {
+                int burning = 0;
+                foreach (LavaFire f in _fires.Values)
+                    if (f != null && f.Alive) burning++;
+                if (burning >= MaxFires) return;
+                _fires[part] = fire = LavaFire.Create(part);
+            }
+            fire.Feed(heat);
+        }
+
         private void Step(Part part, double seconds)
         {
             if (part == null) return;
             bool inLava = part.WaterContact || part.submergedPortion > 0;
             _heat.TryGetValue(part, out double heat);
             if (!inLava && heat <= 0) return;
+            if (inLava) Warn(part.vessel);
 
             if (!inLava)
             {
@@ -60,6 +88,7 @@ namespace KerbIgni
             double life = Seconds * Math.Max(0.5, Math.Min(2, part.skinMaxTemp / 2000));
             if (part.FindModuleImplementing<ModuleAblator>() != null) life *= HeatShieldFactor;
             heat += seconds / life;
+            Burn(part, heat);
 
             // Обшивка раскаляется на глазах: игра сама покажет шкалу перегрева. Чуть ниже предела, чтобы
             // разрушение оставалось за этим счётом.

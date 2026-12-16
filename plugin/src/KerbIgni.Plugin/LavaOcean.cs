@@ -1,5 +1,3 @@
-using System.Collections.Generic;
-using System.IO;
 using UnityEngine;
 
 namespace KerbIgni
@@ -18,7 +16,6 @@ namespace KerbIgni
         private static Material _material;
         private static bool _loaded;
 
-        private readonly List<MeshRenderer> _renderers = new List<MeshRenderer>();
         private CelestialBody _body;
         private PQS _ocean;
 
@@ -56,10 +53,22 @@ namespace KerbIgni
             if (_ocean == null) _ocean = FindOcean(_body);
             if (_ocean == null) return;
 
-            // Каждый кадр: куски берутся из пула, и новый кусок приходит со стоковым материалом.
-            _ocean.GetComponentsInChildren(true, _renderers);
-            foreach (MeshRenderer r in _renderers)
-                if (r.sharedMaterial != _material) r.sharedMaterial = _material;
+            // Каждый кадр: куски берутся из пула, и новый кусок приходит со стоковым материалом. Обход по дереву
+            // кусков, а не по дочерним объектам сферы: ближние куски игра переносит в LocalSpacePQStorage, и
+            // 2026-12-16 вокруг аппарата оставался квадрат старой лавы.
+            if (_ocean.quads == null) return;
+            foreach (PQ quad in _ocean.quads)
+                Paint(quad);
+        }
+
+        private static void Paint(PQ quad)
+        {
+            if (quad == null) return;
+            MeshRenderer r = quad.meshRenderer;
+            if (r != null && r.sharedMaterial != _material) r.sharedMaterial = _material;
+            if (!quad.isSubdivided || quad.subNodes == null) return;
+            foreach (PQ node in quad.subNodes)
+                Paint(node);
         }
 
         private static Material Load()
@@ -67,27 +76,14 @@ namespace KerbIgni
             if (_loaded) return _material;
             _loaded = true;
 
-            string data = KSPUtil.ApplicationRootPath + "GameData/KerbIgni/PluginData/";
-            AssetBundle bundle = AssetBundle.LoadFromFile(data + "igni_shaders.bundle");
-            Shader[] shaders = bundle == null ? null : bundle.LoadAllAssets<Shader>();
-            if (shaders == null || shaders.Length == 0 || !shaders[0].isSupported)
-            {
-                Debug.LogError("[KerbIgni] Шейдер лавы не загрузился из " + data);
-                return null;
-            }
-
-            string path = data + "Igni_scaled_color.png";
-            var map = new Texture2D(2, 2, TextureFormat.RGBA32, true);
-            if (!File.Exists(path) || !map.LoadImage(File.ReadAllBytes(path)))
-            {
-                Debug.LogError("[KerbIgni] Карта для шейдера лавы не прочиталась: " + path);
-                return null;
-            }
+            Shader shader = LavaAssets.Shader("KerbIgni/LavaSurface");
+            Texture2D map = shader == null ? null : LavaAssets.Image("Igni_scaled_color.png");
+            if (map == null) return null;
             // Сжатая карта занимает в видеопамяти 11 МБ вместо 43.
             map.Compress(true);
             map.Apply(false, true);
 
-            _material = new Material(shaders[0]);
+            _material = new Material(shader);
             _material.SetTexture("_ColorMap", map);
             Object.DontDestroyOnLoad(_material);
             Object.DontDestroyOnLoad(map);

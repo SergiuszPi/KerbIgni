@@ -24,7 +24,11 @@ public static class Build
     {
         string temp = Path.Combine(Repo, "tools/LavaShader/out/bundle");
         Directory.CreateDirectory(temp);
-        var build = new AssetBundleBuild { assetBundleName = BundleName, assetNames = new[] { ShaderPath } };
+        var build = new AssetBundleBuild
+        {
+            assetBundleName = BundleName,
+            assetNames = new[] { ShaderPath, "Assets/KerbIgni/ScaledGlow.shader" }
+        };
         var result = BuildPipeline.BuildAssetBundles(temp, new[] { build },
             BuildAssetBundleOptions.ForceRebuildAssetBundle, BuildTarget.StandaloneWindows64);
         if (result == null) throw new Exception("Набор не собрался");
@@ -83,6 +87,8 @@ public static class Build
         Shot(camera, outDir, "200km", 200000, 90);
         sun.transform.rotation = Quaternion.Euler(-60, 30, 0);
         Shot(camera, outDir, "night_1km", 1000, 40);
+        Shot(camera, outDir, "night_50km", 50000, 90);
+        Shot(camera, outDir, "night_200km", 200000, 90);
     }
 
     // Суша - всё выше уровня океана на карте высот (код 28,5 из 255, Params.cs).

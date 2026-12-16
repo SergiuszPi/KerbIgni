@@ -99,6 +99,12 @@ Shader "KerbIgni/LavaSurface"
                 return float2(sqrt(second) - sqrt(first), id);
             }
 
+            float2 MapUv(float3 dir)
+            {
+                float lon = atan2(dir.z, dir.x) / (2 * UNITY_PI);
+                return float2(frac(0.25 - lon), asin(clamp(dir.y, -1, 1)) / UNITY_PI + 0.5);
+            }
+
             // Вес слоя: мельче пары пикселей слой превращается в рябь, поэтому уступает своему среднему.
             float Detail(float size, float footprint)
             {
@@ -121,9 +127,13 @@ Shader "KerbIgni/LavaSurface"
                 float t = _Time.y;
 
                 // Карта вида с орбиты: долгота карты = -90 - долгота игры, строка 0 - север.
-                float lon = atan2(dir.z, dir.x) / (2 * UNITY_PI);
-                float2 uv = float2(frac(0.25 - lon), asin(clamp(dir.y, -1, 1)) / UNITY_PI + 0.5);
-                clip(0.5 - tex2Dlod(_LandMask, float4(uv, 0, 0)).r);
+                clip(0.5 - tex2Dlod(_LandMask, float4(MapUv(dir), 0, 0)).r);
+                // Точка выборки искривлена на размер точки карты: без этого на 35-50 км проступали квадраты
+                // (2026-12-16). Издалека точка карты мельче пикселя, и искривление сходит на нет - берег не
+                // набирает цвет суши.
+                float warp = saturate(2 - footprint / 150);
+                float3 bent = p + warp * ((Noise3(p / 330) - 0.5) * 520 + (Noise3(p / 130) - 0.5) * 200);
+                float2 uv = MapUv(normalize(bent));
                 // Уровень уменьшения задан явно: по производным uv на линии смены долготы вышел бы шов.
                 float texel = 2 * UNITY_PI * _IgniRadius * _ColorMap_TexelSize.x;
                 float3 map = tex2Dlod(_ColorMap, float4(uv, 0, max(log2(footprint / texel), 0))).rgb;
@@ -190,7 +200,9 @@ Shader "KerbIgni/LavaSurface"
                 float molten = smoothstep(0.02, 0.30, heat);
                 float3 near = lerp(crust * light, Molten(heat), molten);
 
-                float3 far = map * (day * _LightColor0.rgb + 0.12);
+                // Открытая лава светится и издалека (2026-12-16): при одном солнечном свете свечение пропадало с
+                // высотой, и в тени море было тёмным.
+                float3 far = map * lerp(light, max(light, 1.1), bright);
 
                 float farness = smoothstep(18, 110, footprint);
                 return float4(lerp(near, far, farness), 1);
