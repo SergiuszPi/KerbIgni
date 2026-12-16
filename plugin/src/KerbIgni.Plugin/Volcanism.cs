@@ -32,6 +32,7 @@ namespace KerbIgni
             public Vector3d Body;   // место в осях тела, м
             public bool Large, Far;
             public float Strength;
+            public double Priority;   // кто остаётся, когда струй на панели меньше, чем мест
         }
 
         // null - в ячейке фумаролы нет; хранится, чтобы не спрашивать высоту рельефа заново.
@@ -142,7 +143,8 @@ namespace KerbIgni
             _hisses.RemoveAll(h => h == null);
         }
 
-        // Ближайшие фумаролы яруса, не больше most.
+        // Фумаролы яруса по всей дальности, не больше most. Остаются по жребию места, а не по близости: раньше брались
+        // ближайшие, и ползунок числа стягивал кольцо к аппарату вместо прореживания (замечено автором 2026-12-16).
         private void Collect(Vector3d here, Dictionary<Vector3Int, Vent> cells, bool far, double cell, double range, int most)
         {
             int reach = (int)Math.Ceiling(range / cell);
@@ -157,12 +159,12 @@ namespace KerbIgni
                 if (!cells.TryGetValue(key, out Vent vent)) cells[key] = vent = Make(key, far);
                 if (vent != null && (vent.Body - here).magnitude < range) _near.Add(vent);
             }
-            // Крупные видно издалека, поэтому они в очереди первыми, будто вдвое ближе.
-            _near.Sort((a, b) => Rank(a, here).CompareTo(Rank(b, here)));
+            _near.Sort((a, b) => Rank(a).CompareTo(Rank(b)));
             for (int i = 0; i < _near.Count && i < most; i++) _wanted.Add(_near[i]);
         }
 
-        private static double Rank(Vent vent, Vector3d here) => (vent.Body - here).magnitude * (vent.Large ? 0.5 : 1);
+        // Крупные видно издалека, поэтому прореживаются вдвое реже.
+        private static double Rank(Vent vent) => vent.Priority * (vent.Large ? 0.5 : 1);
 
         private Vent Make(Vector3Int key, bool far)
         {
@@ -203,6 +205,7 @@ namespace KerbIgni
                 Body = dir * (_body.Radius + ground),
                 Large = large,
                 Far = far,
+                Priority = random.NextDouble(),
                 Strength = (float)(0.7 + 0.6 * random.NextDouble()) * (volcano ? 1.4f : 1)
             };
         }
@@ -252,17 +255,19 @@ namespace KerbIgni
                 Fog(go, (Vector3)up, vent, light);
                 return go;
             }
-            var color = new Color(0.93f * light, 0.85f * light, 0.50f * light, Mathf.Clamp01((vent.Large ? 0.36f : 0.30f) * VolcanoTuning.SteamAlpha));
+            var color = new Color(0.93f * light, 0.85f * light, 0.50f * light, Mathf.Clamp01((vent.Large ? 0.22f : 0.18f) * VolcanoTuning.SteamAlpha));
             color.b *= VolcanoTuning.SteamWhite;
 
             float s = vent.Strength * (vent.Large ? 4 : 1);
-            float life = vent.Large ? 12 : 8;
+            float life = vent.Large ? 16 : 12;
+            float speed = 9 * Mathf.Sqrt(s) * VolcanoTuning.SteamSpeed;
+            // Клубы растут вшестеро: у жерла плотный узкий ствол, наверху шапка. Размер здесь - конечный.
+            float size = 30 * Mathf.Sqrt(s) * VolcanoTuning.SteamSize;
             ParticleSystem steam = LavaFx.Emitter(go.transform, _body, (Vector3)up, false, color, life * 0.7f, life * 1.3f,
-                5 * Mathf.Sqrt(s) * VolcanoTuning.SteamSpeed,
-                10 * Mathf.Sqrt(s) * VolcanoTuning.SteamSpeed, 2.5f * s * VolcanoTuning.SteamSize,
-                5 * s * VolcanoTuning.SteamSize, vent.Large ? 9 : 7, 0.5f * s, 4, 0);
+                0.8f * speed, 1.2f * speed, 0.7f * size, 1.3f * size, 5, 0.8f * Mathf.Sqrt(s), 6, 0);
             if (steam == null) return go;
-            Steady(steam, life, (vent.Large ? 8 : 5) * VolcanoTuning.SteamRate, 160);
+            Shape(steam, (Vector3)up, speed, life);
+            Steady(steam, life, (vent.Large ? 10 : 7) * VolcanoTuning.SteamRate, 260);
             if (vent.Large) Hiss(go);
             return go;
         }
@@ -275,7 +280,34 @@ namespace KerbIgni
             const float life = 30;
             ParticleSystem fog = LavaFx.Emitter(go.transform, _body, up, false, color, life * 0.7f, life * 1.3f,
                 3, 18, 180 * size, 380 * size, 35, 120, 3, 0);
-            if (fog != null) Steady(fog, life, 0.8f, 36);
+            if (fog == null) return;
+            Drift(fog, up, 0, 0.25f);
+            Steady(fog, life, 0.8f, 36);
+        }
+
+        // Пар тормозит кверху и копится там шапкой, ветер кренит струю, шум клубит её края. Было (2026-12-16) - ровные
+        // столбики из отдельных шариков.
+        private void Shape(ParticleSystem ps, Vector3 up, float speed, float life)
+        {
+            Drift(ps, up, 0.75f * speed / life, 0.35f * speed / life);
+            var noise = ps.noise;
+            noise.enabled = true;
+            noise.strength = 0.18f * speed;
+            noise.frequency = 0.03f;
+            noise.scrollSpeed = 0.15f;
+            noise.quality = ParticleSystemNoiseQuality.Medium;
+        }
+
+        // Торможение вверх и ветер. Ветер у всех один, на север тела: эмиттер повёрнут осью y на север.
+        private void Drift(ParticleSystem ps, Vector3 up, float brake, float wind)
+        {
+            ps.transform.rotation = Quaternion.LookRotation(up, (Vector3)_body.GetSurfaceNVector(90, 0));
+            var force = ps.forceOverLifetime;
+            force.enabled = true;
+            force.space = ParticleSystemSimulationSpace.Local;
+            force.x = 0f;
+            force.y = wind;
+            force.z = -brake;
         }
 
         // Ровная струя, которая уже стоит, когда аппарат подлетает, а не вырастает на глазах.
@@ -285,7 +317,8 @@ namespace KerbIgni
             var fade = ps.colorOverLifetime;
             var gradient = new Gradient();
             gradient.SetKeys(new[] { new GradientColorKey(Color.white, 0), new GradientColorKey(Color.white, 1) },
-                new[] { new GradientAlphaKey(0, 0), new GradientAlphaKey(1, 0.12f), new GradientAlphaKey(0, 1) });
+                new[] { new GradientAlphaKey(0, 0), new GradientAlphaKey(1, 0.05f), new GradientAlphaKey(0.6f, 0.55f),
+                    new GradientAlphaKey(0, 1) });
             fade.color = gradient;
 
             var main = ps.main;

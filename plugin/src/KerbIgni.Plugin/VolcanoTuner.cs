@@ -14,8 +14,8 @@ namespace KerbIgni
     {
         public static float Bubbles = 1, BubbleSize = 1, BubbleRate = 1;
         public static float SprayRate = 1, SpraySpeed = 1, SpraySize = 1;
-        public static float FogVents = 60, FogAlpha = 1, FogSize = 1;
-        public static float MaxVents = 40, VentChance = 1, SteamSpeed = 1, SteamSize = 1, SteamRate = 1,
+        public static float FogVents = 120, FogAlpha = 1, FogSize = 1;
+        public static float MaxVents = 70, VentChance = 1, SteamSpeed = 1, SteamSize = 1, SteamRate = 1,
             SteamAlpha = 1, SteamWhite = 1;
         public static float HissVolume = 1, HissDistance = 450;
 
@@ -74,14 +74,14 @@ namespace KerbIgni
             S("SprayRate", "Брызги: частота", 0, 4, () => VolcanoTuning.SprayRate, v => VolcanoTuning.SprayRate = v),
             S("SpraySpeed", "Брызги: высота", 0.3f, 3, () => VolcanoTuning.SpraySpeed, v => VolcanoTuning.SpraySpeed = v),
             S("SpraySize", "Брызги: размер", 0.3f, 3, () => VolcanoTuning.SpraySize, v => VolcanoTuning.SpraySize = v),
-            S("MaxVents", "Струи: не больше", 0, 100, () => VolcanoTuning.MaxVents, v => VolcanoTuning.MaxVents = v, true),
+            S("MaxVents", "Струи: не больше", 0, 200, () => VolcanoTuning.MaxVents, v => VolcanoTuning.MaxVents = v, true),
             S("VentChance", "Струи: густота мест", 0, 4, () => VolcanoTuning.VentChance, v => VolcanoTuning.VentChance = v, true),
             S("SteamSpeed", "Пар: высота", 0.2f, 3, () => VolcanoTuning.SteamSpeed, v => VolcanoTuning.SteamSpeed = v, true),
             S("SteamSize", "Пар: толщина", 0.2f, 3, () => VolcanoTuning.SteamSize, v => VolcanoTuning.SteamSize = v, true),
             S("SteamRate", "Пар: клубов в секунду", 0.2f, 3, () => VolcanoTuning.SteamRate, v => VolcanoTuning.SteamRate = v, true),
             S("SteamAlpha", "Пар: плотность", 0, 3, () => VolcanoTuning.SteamAlpha, v => VolcanoTuning.SteamAlpha = v, true),
             S("SteamWhite", "Пар: белизна (меньше - желтее)", 0.3f, 1.5f, () => VolcanoTuning.SteamWhite, v => VolcanoTuning.SteamWhite = v, true),
-            S("FogVents", "Туман: число клубов", 0, 150, () => VolcanoTuning.FogVents, v => VolcanoTuning.FogVents = v, true),
+            S("FogVents", "Туман: число клубов", 0, 300, () => VolcanoTuning.FogVents, v => VolcanoTuning.FogVents = v, true),
             S("FogAlpha", "Туман: плотность", 0, 4, () => VolcanoTuning.FogAlpha, v => VolcanoTuning.FogAlpha = v, true),
             S("FogSize", "Туман: размер клубов", 0.2f, 3, () => VolcanoTuning.FogSize, v => VolcanoTuning.FogSize = v, true),
             S("HissVolume", "Шипение: громкость", 0, 2, () => VolcanoTuning.HissVolume, v => VolcanoTuning.HissVolume = v),
