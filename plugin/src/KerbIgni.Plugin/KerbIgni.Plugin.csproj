@@ -27,6 +27,10 @@
       <HintPath>$(KSPManaged)\UnityEngine.AssetBundleModule.dll</HintPath>
       <Private>false</Private>
     </Reference>
+    <Reference Include="UnityEngine.InputLegacyModule">
+      <HintPath>$(KSPManaged)\UnityEngine.InputLegacyModule.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
     <Reference Include="UnityEngine.ImageConversionModule">
       <HintPath>$(KSPManaged)\UnityEngine.ImageConversionModule.dll</HintPath>
       <Private>false</Private>
