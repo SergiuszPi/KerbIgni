@@ -129,7 +129,10 @@ Shader "KerbIgni/LavaSurface"
             float4 frag(v2f i) : SV_Target
             {
                 float3 dir = normalize(i.body);
-                if (_Lake > 0.5) clip(_LakeLevel - (length(i.body) - _IgniRadius));
+                // 2026-12-16: куски рельефа берутся из общего запаса и уносят материал озера с собой, а высотой равнину
+                // от кратера не отличить - на ней лежали квадраты лавы. Поэтому озеро обрезается и по месту: центр
+                // кратера в осях тела - (0, 0, -1), широта 0, долгота -90; 0.998885 = cos(8500 м / 180 км).
+                if (_Lake > 0.5) clip(min(_LakeLevel - (length(i.body) - _IgniRadius), (-dir.z - 0.998885) * _IgniRadius));
                 float3 p = dir * _IgniRadius;
                 float footprint = max(length(fwidth(i.body)), 0.01);
                 float t = _Time.y;

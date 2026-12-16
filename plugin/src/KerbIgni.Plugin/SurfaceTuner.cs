@@ -203,7 +203,7 @@ namespace KerbIgni
             float red = Mathf.Max(c.r, 0.001f);
             float yellow = Mathf.Clamp01((c.g / red - 0.66f) / 0.1f) * Mathf.Clamp01((0.6f - c.b / red) / 0.15f);
             // Тёмный и не синий: ночная сторона синее, лава ярче.
-            float dark = Mathf.Clamp01((0.40f - c.r) / 0.1f) * Mathf.Clamp01((c.r - c.b + 0.01f) / 0.02f) * (1 - yellow);
+            float dark = Mathf.Clamp01((0.40f - c.r) / 0.1f) * Mathf.Clamp01((c.r - c.b + 0.02f) / 0.02f) * (1 - yellow);
 
             float grey = c.grayscale;
             Color sulfur = new Color(grey + (c.r - grey) * Saturation, grey + (c.g - grey) * Saturation,
