@@ -8,6 +8,10 @@ Shader "KerbIgni/LavaSurface"
         _ColorMap ("Карта цвета планеты", 2D) = "black" {}
         // Только для картинок: в игре сушу закрывает рельеф, а на картинках её вырезает эта маска.
         _LandMask ("Маска суши", 2D) = "black" {}
+        // Озеро в кратере рисуется на кусках рельефа: только ниже уровня и со сдвигом по глубине.
+        _Lake ("Озеро", Float) = 0
+        _LakeLevel ("Уровень озера, м", Float) = 0
+        _DepthOffset ("Сдвиг по глубине", Float) = 0
     }
     SubShader
     {
@@ -16,6 +20,7 @@ Shader "KerbIgni/LavaSurface"
         {
             Tags { "LightMode" = "ForwardBase" }
             ZWrite On
+            Offset [_DepthOffset], [_DepthOffset]
 
             CGPROGRAM
             #pragma vertex vert
@@ -33,6 +38,8 @@ Shader "KerbIgni/LavaSurface"
             float4 _IgniCenter;
             float4x4 _IgniFrame;
             float _IgniRadius;
+            float _Lake;
+            float _LakeLevel;
 
             struct v2f
             {
@@ -122,6 +129,7 @@ Shader "KerbIgni/LavaSurface"
             float4 frag(v2f i) : SV_Target
             {
                 float3 dir = normalize(i.body);
+                if (_Lake > 0.5) clip(_LakeLevel - (length(i.body) - _IgniRadius));
                 float3 p = dir * _IgniRadius;
                 float footprint = max(length(fwidth(i.body)), 0.01);
                 float t = _Time.y;

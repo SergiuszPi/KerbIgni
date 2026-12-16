@@ -106,7 +106,7 @@ namespace KerbIgni
         private void Step(Part part, double seconds)
         {
             if (part == null) return;
-            bool inLava = part.WaterContact || part.submergedPortion > 0;
+            bool inLava = part.WaterContact || part.submergedPortion > 0 || LavaLake.Touches(part);
             _heat.TryGetValue(part, out double heat);
             if (!inLava && heat <= 0) return;
             if (inLava) Warn(part.vessel);

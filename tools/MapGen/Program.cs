@@ -531,7 +531,7 @@ class World
             Biome.VolcanoCrater => (60, 30, 25),
             Biome.VolcanoSlopes => (70, 45, 38),
             Biome.LavaSeas => (45, 22, 16),
-            Biome.HotPlain => (115, 62, 42),
+            Biome.HotPlain => (58, 45, 39),
             Biome.Rift => (55, 38, 36),
             Biome.MountainBelt => (100, 92, 86),
             Biome.TwilightValleys => (92, 76, 66),
@@ -545,7 +545,7 @@ class World
         {
             double th = theta[i];
             double kb = M.Smooth(62, 82, th), kn = M.Smooth(104, 122, th);
-            (double r, double g, double bl) day = (115, 62, 42), belt = (100, 92, 86), night = (52, 52, 58);
+            (double r, double g, double bl) day = (58, 45, 39), belt = (100, 92, 86), night = (52, 52, 58);
             double r0 = M.Lerp(M.Lerp(day.r, belt.r, kb), night.r, kn), g0 = M.Lerp(M.Lerp(day.g, belt.g, kb), night.g, kn),
                    b0 = M.Lerp(M.Lerp(day.bl, belt.bl, kb), night.bl, kn);
             // 2026-12-15: тёмные пятна застывшей лавы были с резким краем по границе биома (мультяшно); теперь мягкий переход по тому же шуму
@@ -556,7 +556,14 @@ class World
         else if (b == Biome.VolcanoSlopes)
         {
             double k = M.Smooth(0.4, 1.0, theta[i] * M.Deg * P.Radius / P.VolcanoBaseR);
-            base_ = (M.Lerp(70, 115, k), M.Lerp(45, 62, k), M.Lerp(38, 42, k));
+            base_ = (M.Lerp(62, 58, k), M.Lerp(42, 45, k), M.Lerp(36, 39, k));
+        }
+        // Дневной базальт (2026-12-16): рыжая равнина читалась как Дюна. Изредка на нём ржавые пятна.
+        bool dayLand = b == Biome.HotPlain || b == Biome.VolcanoSlopes || b == Biome.MountainBelt || b == Biome.TwilightValleys;
+        if (dayLand)
+        {
+            double rust = M.Smooth(0.12, 0.34, noise.Fbm(v.X + 140, v.Y, v.Z, 4, 6)) * M.Smooth(95, 60, theta[i]) * 0.6;
+            base_ = (M.Lerp(base_.r, 104, rust), M.Lerp(base_.g, 56, rust), M.Lerp(base_.bl, 38, rust));
         }
         // крупные пятна: базальт темнее и бурее, пыль светлее и жёлтее
         double big = noise.Fbm(v.X + 90, v.Y, v.Z, 4, 2.2) * 0.5 + 0.5;
@@ -568,6 +575,20 @@ class World
         if (b == Biome.OreCraters || (b == Biome.Rift && riftTt[i] > 0.3 && Hgt[i] > 100))
         {
             r *= 1.15; g *= 1.0; bl *= 0.8;
+        }
+
+        // Осадки серы (решено автором 2026-12-16): жёлтые пятна с рваным краем и светлой серединой, гуще у вулкана и
+        // разлома, к границе дня и ночи сходят на нет. Лава ниже их закрывает.
+        if (dayLand)
+        {
+            double field = noise.Fbm(v.X + 200, v.Y, v.Z, 4, 8) + 0.35 * noise.Fbm(v.X, v.Y + 200, v.Z, 3, 45);
+            double near = Math.Max(M.Smooth(50, 20, theta[i]), M.Smooth(30_000, 8_000, M.Angle(v, riftC) * P.Radius));
+            double reach = M.Smooth(100, 75, theta[i]);
+            double s = M.Smooth(0.20 - 0.08 * near, 0.36 - 0.08 * near, field) * reach;
+            double core = M.Smooth(0.34, 0.55, field) * reach;
+            r = M.Lerp(r, M.Lerp(168, 214, core) * shade, s * 0.85);
+            g = M.Lerp(g, M.Lerp(128, 188, core) * shade, s * 0.85);
+            bl = M.Lerp(bl, M.Lerp(40, 86, core) * shade, s * 0.85);
         }
 
         // 2026-12-15, автор: с орбиты Игни мультяшнее Муны. Причины в цвете: плоское оранжевое пятно лавы с резким краем,

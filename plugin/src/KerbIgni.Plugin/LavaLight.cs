@@ -48,6 +48,9 @@ namespace KerbIgni
                 double near = 1 - vessel.altitude / FadeAltitude;
                 double sea = 1 - vessel.terrainAltitude / ShoreHeight;
                 target = Mathf.Clamp01((float)near) * Mathf.Clamp01((float)sea);
+                // Над озером в кратере «море» на своей высоте.
+                if (LavaLake.Above(vessel.mainBody, vessel.CoMD))
+                    target = Mathf.Max(target, Mathf.Clamp01((float)(1 - (vessel.altitude - LavaLake.Level) / FadeAltitude)));
                 target *= target;
                 // Свет идёт вверх - от лавы к аппарату.
                 _light.transform.rotation = Quaternion.LookRotation((Vector3)vessel.upAxis);

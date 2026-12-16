@@ -71,7 +71,7 @@ namespace KerbIgni
                 Paint(node);
         }
 
-        private static Material Load()
+        internal static Material Load()
         {
             if (_loaded) return _material;
             _loaded = true;
