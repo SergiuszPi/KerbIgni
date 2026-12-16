@@ -7,16 +7,16 @@ using UnityEngine;
 namespace KerbIgni
 {
     /// <summary>
-    /// Числа кипения, брызг, фумарол и шипения, которые меняет отладочная панель. Всё, кроме числа струй, - множители:
-    /// единица означает вид мода.
+    /// Числа кипения, брызг, фумарол и шипения, которые меняет панель. Всё, кроме числа струй и дальности шипения, -
+    /// множители чисел в коде. Значения по умолчанию подобраны автором на панели 2026-12-16.
     /// </summary>
     internal static class VolcanoTuning
     {
-        public static float Bubbles = 1, BubbleSize = 1, BubbleRate = 1;
-        public static float SprayRate = 1, SpraySpeed = 1, SpraySize = 1;
-        public static float MidVents = 80, FogVents = 120, FogAlpha = 1, FogSize = 1;
-        public static float MaxVents = 70, VentChance = 1, SteamSpeed = 1, SteamSize = 1, SteamRate = 1,
-            SteamAlpha = 1, SteamWhite = 1;
+        public static float Bubbles = 2.5f, BubbleSize = 3, BubbleRate = 1;
+        public static float SprayRate = 4, SpraySpeed = 3, SpraySize = 3;
+        public static float MidVents = 80, FogVents = 120, FogAlpha = 2.65f, FogSize = 1.5f;
+        public static float MaxVents = 108, VentChance = 1.21f, SteamSpeed = 2.04f, SteamSize = 1.075f, SteamRate = 3,
+            SteamAlpha = 1.74f, SteamWhite = 1;
         public static float HissVolume = 1, HissDistance = 450;
 
         /// <summary>Растёт, когда струи надо собрать заново.</summary>
