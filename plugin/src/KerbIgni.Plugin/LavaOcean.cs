@@ -87,6 +87,7 @@ namespace KerbIgni
             _material.SetTexture("_ColorMap", map);
             Object.DontDestroyOnLoad(_material);
             Object.DontDestroyOnLoad(map);
+            VolcanoTuning.ApplyBubbles();
             Debug.Log("[KerbIgni] Шейдер лавы загружен");
             return _material;
         }

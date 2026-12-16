@@ -59,6 +59,9 @@ public static class Build
         Shader.SetGlobalMatrix("_IgniFrame", frame);
         Shader.SetGlobalVector("_IgniCenter", new Vector4(0, -Radius, 0, 0));
         Shader.SetGlobalFloat("_IgniRadius", Radius);
+        Shader.SetGlobalFloat("_IgniBubbles", 1);
+        Shader.SetGlobalFloat("_IgniBubbleSize", 1);
+        Shader.SetGlobalFloat("_IgniBubbleRate", 1);
 
         var sphere = new GameObject("sea");
         sphere.AddComponent<MeshFilter>().sharedMesh = Cap(420, 720, 100);
@@ -80,6 +83,7 @@ public static class Build
         string outDir = Path.Combine(Repo, "tools/LavaShader/out");
         Directory.CreateDirectory(outDir);
         sun.transform.rotation = Quaternion.Euler(55, 30, 0);
+        Shot(camera, outDir, "boil", 14, 35);
         Shot(camera, outDir, "30m", 30, 18);
         Shot(camera, outDir, "1km", 1000, 40);
         Shot(camera, outDir, "10km", 10000, 90);

@@ -40,6 +40,8 @@ Shader "KerbIgni/LavaSurface"
             float _IgniRadius;
             float _Lake;
             float _LakeLevel;
+            // Пузыри: яркость, размер и скорость. Задаёт плагин (VolcanoTuning): незаданное равно нулю, и пузырей нет.
+            float _IgniBubbles, _IgniBubbleSize, _IgniBubbleRate;
 
             struct v2f
             {
@@ -126,6 +128,36 @@ Shader "KerbIgni/LavaSurface"
                 return lerp(c, float3(1.0, 0.82, 0.30), saturate(t * 3 - 2.1));
             }
 
+            // Пузыри кипения (2026-12-16): в ячейке со стороной size вздувается купол, лопается и расходится светлым
+            // кольцом. Возвращает прибавку жара (под краем купола - убавку). Центр не ближе наибольшего радиуса к
+            // стенке ячейки, поэтому соседние ячейки перебирать не нужно.
+            float Bubbles(float3 p, float size, float t)
+            {
+                int3 cell = (int3)floor(p / size);
+                float3 h = Hash3(cell);
+                // Своя длина цикла, 2,5-6 с; номер цикла меняет место и размер следующего пузыря.
+                float phase = t / lerp(2.5, 6, h.x) + h.y;
+                float3 r = Hash3(cell + int3((int)floor(phase) * 71, 0, 0));
+                float life = frac(phase);
+                float3 center = (cell + 0.3 + 0.4 * r) * size;
+                float radius = size * (0.14 + 0.14 * r.x * r.x);
+                float d = length(p - center) / radius;
+                if (life < 0.75)
+                {
+                    float grow = sqrt(life / 0.75);
+                    float x = d / max(grow, 0.05);
+                    // Купол: тонкая верхушка светлее, вокруг тёмный обод - иначе на ярком озере пузыря не видно.
+                    float dome = sqrt(saturate(1 - x * x)) * 0.45;
+                    float rim = smoothstep(0.75, 1.0, x) * (1 - smoothstep(1.0, 1.35, x)) * 0.35;
+                    return (dome - rim) * saturate(life * 8);
+                }
+                // Лопнул: яркое пятно гаснет, кольцо уходит наружу.
+                float burst = (life - 0.75) / 0.25;
+                float ring = 1 - smoothstep(0, 0.25, abs(d - 1 - 0.7 * burst));
+                float flash = saturate(1 - d) * saturate(1 - burst * 3);
+                return (ring * 0.45 + flash * 0.6) * (1 - burst);
+            }
+
             float4 frag(v2f i) : SV_Target
             {
                 float3 dir = normalize(i.body);
@@ -194,6 +226,18 @@ Shader "KerbIgni/LavaSurface"
                 // Дальше, чем пласт различим: тот же средний жар, без узора.
                 heat = lerp(0.16 + 0.10 * open + 0.45 * pool, heat, wBig);
                 heat = max(heat, rift * (0.55 + 0.3 * churn));
+
+                // Кипят открытые озёра; дальше пары сотен метров пузыри мельче пикселя и гаснут.
+                float boil = pool * (1 - raft) * wBig;
+                if (boil > 0.01)
+                {
+                    float size = max(_IgniBubbleSize, 0.1), pace = t * _IgniBubbleRate;
+                    float wLarge = Detail(5 * size, footprint), wFine = Detail(1.6 * size, footprint);
+                    float bubble = 0;
+                    if (wLarge > 0) bubble = Bubbles(p, 11 * size, pace) * wLarge;
+                    if (wFine > 0) bubble += Bubbles(p + 5.3, 3.5 * size, pace * 1.4) * wFine;
+                    heat = saturate(heat + bubble * boil * _IgniBubbles);
+                }
 
                 float grain = Noise(q / 6) * 0.5 + Noise(q / 1.7) * 0.5;
                 grain = lerp(0.5, grain, Detail(6, footprint));
