@@ -95,6 +95,52 @@ public static class Build
         Shot(camera, outDir, "night_200km", 200000, 90);
     }
 
+    // Слой земли в отложенном проходе поверх чёрной сферы: так же, как в игре поверх стокового материала. Точка
+    // съёмки - игровые широта 25 и долгота -89,75. Отдельный запуск: -executeMethod Build.Ground.
+    public static void Ground()
+    {
+        var map = new Texture2D(2, 2, TextureFormat.RGBA32, true);
+        map.LoadImage(File.ReadAllBytes(Path.Combine(Repo, "mod/KerbIgni/PluginData/Igni_scaled_color.png")));
+        var layer = new Material(AssetDatabase.LoadAssetAtPath<Shader>("Assets/KerbIgni/SurfaceLayer.shader"));
+        layer.SetTexture("_ColorMap", map);
+        var land = new Material(Shader.Find("Standard")) { color = Color.black };
+        land.SetFloat("_Glossiness", 0);
+
+        Vector3 up = Dir(25, -89.75);
+        Vector3 east = Vector3.Cross(Vector3.up, up).normalized;
+        Matrix4x4 frame = Matrix4x4.identity;
+        frame.SetColumn(0, east);
+        frame.SetColumn(1, up);
+        frame.SetColumn(2, Vector3.Cross(up, east));
+        Shader.SetGlobalMatrix("_IgniFrame", frame);
+        Shader.SetGlobalVector("_IgniCenter", new Vector4(0, -Radius, 0, 0));
+        Shader.SetGlobalFloat("_IgniRadius", Radius);
+        foreach (string name in new[] { "_IgniBasalt", "_IgniSulfur", "_IgniSaturation", "_IgniGain" })
+            Shader.SetGlobalFloat(name, 1);
+
+        var sphere = new GameObject("land");
+        sphere.AddComponent<MeshFilter>().sharedMesh = Cap(420, 720, 100);
+        sphere.AddComponent<MeshRenderer>().sharedMaterials = new[] { land, layer };
+
+        var sun = new GameObject("sun").AddComponent<Light>();
+        sun.type = LightType.Directional;
+        sun.transform.rotation = Quaternion.Euler(70, 30, 0);
+        RenderSettings.ambientMode = AmbientMode.Flat;
+        RenderSettings.ambientLight = new Color(0.3f, 0.3f, 0.3f);
+
+        var camera = new GameObject("camera").AddComponent<Camera>();
+        camera.clearFlags = CameraClearFlags.SolidColor;
+        camera.backgroundColor = Color.black;
+        camera.fieldOfView = 60;
+        camera.allowHDR = false;
+        camera.renderingPath = RenderingPath.DeferredShading;
+
+        string outDir = Path.Combine(Repo, "tools/LavaShader/out");
+        Directory.CreateDirectory(outDir);
+        Shot(camera, outDir, "ground_2km", 2000, 90);
+        Shot(camera, outDir, "ground_50km", 50000, 90);
+    }
+
     // Суша - всё выше уровня океана на карте высот (код 28,5 из 255, Params.cs).
     private static Texture2D LandMask()
     {

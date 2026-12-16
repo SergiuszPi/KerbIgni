@@ -228,14 +228,17 @@ Shader "KerbIgni/LavaSurface"
                 heat = max(heat, rift * (0.55 + 0.3 * churn));
 
                 // Кипят открытые озёра; дальше пары сотен метров пузыри мельче пикселя и гаснут.
-                float boil = pool * (1 - raft) * wBig;
+                float boil = pool * (1 - raft);
                 if (boil > 0.01)
                 {
                     float size = max(_IgniBubbleSize, 0.1), pace = t * _IgniBubbleRate;
                     float wLarge = Detail(5 * size, footprint), wFine = Detail(1.6 * size, footprint);
+                    // Большие купола видно за километры (2026-12-16): мелкие пропадают уже в сотнях метров.
+                    float wDome = Detail(24 * size, footprint);
                     float bubble = 0;
                     if (wLarge > 0) bubble = Bubbles(p, 11 * size, pace) * wLarge;
                     if (wFine > 0) bubble += Bubbles(p + 5.3, 3.5 * size, pace * 1.4) * wFine;
+                    if (wDome > 0) bubble += Bubbles(p + 11.7, 48 * size, pace * 0.5) * wDome;
                     heat = saturate(heat + bubble * boil * _IgniBubbles);
                 }
 
