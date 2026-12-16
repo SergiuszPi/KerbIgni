@@ -26,8 +26,6 @@ var world = new World(width, height);
 world.Compute();
 world.WriteAll(outDir);
 
-LavaTex.Write(modDir ?? outDir);
-
 if (modDir != null)
 {
     Directory.CreateDirectory(modDir);
@@ -85,6 +83,7 @@ class World
     // Поля по пикселям
     public float[] Hgt;        // высота, м
     float[] riftW, riftTt, theta, crack, oreIn, lava;
+    float[] sink;              // на сколько метров рельеф был бы ниже нуля: задаёт биом морей и корку у берега
     Biome[] biome;
 
     static readonly (byte R, byte G, byte B)[] BiomeColor =
@@ -148,7 +147,7 @@ class World
     {
         int n = W * H;
         Hgt = new float[n]; riftW = new float[n]; riftTt = new float[n]; theta = new float[n];
-        crack = new float[n]; oreIn = new float[n]; lava = new float[n]; biome = new Biome[n];
+        crack = new float[n]; oreIn = new float[n]; lava = new float[n]; sink = new float[n]; biome = new Biome[n];
 
         Parallel.For(0, H, y =>
         {
@@ -156,7 +155,10 @@ class World
             {
                 var v = PixelDir(x, y, out _, out _);
                 int i = y * W + x;
-                Hgt[i] = (float)Height(v, out riftW[i], out riftTt[i], out theta[i], out oreIn[i]);
+                double raw = Height(v, out riftW[i], out riftTt[i], out theta[i], out oreIn[i]);
+                sink[i] = (float)Math.Max(0, -raw);
+                // 2026-12-16: океана нет, всё ниже нуля залито ровной твёрдой лавой, как озеро в кратере
+                Hgt[i] = (float)Math.Max(raw, P.LavaLevel);
                 crack[i] = (float)Crack(v);
             }
         });
@@ -176,7 +178,7 @@ class World
                 else if (dm < P.VolcanoBaseR) b = Biome.VolcanoSlopes;
                 else if (riftW[i] > 0.35f) b = Biome.Rift;
                 else if (oreIn[i] > 0.5f) b = Biome.OreCraters;
-                else if (h < 0 && th < P.NightFrom) b = Biome.LavaSeas;
+                else if (sink[i] > 0 && th < P.NightFrom) b = Biome.LavaSeas;
                 else if (th < 75) b = Biome.HotPlain;
                 else if (th < 105) b = h > 1400 ? Biome.MountainBelt : Biome.TwilightValleys;
                 else if (th < P.NightFrom) b = Biome.TwilightValleys;
@@ -310,7 +312,7 @@ class World
                         double d = Math.Sqrt((px - ox) * (px - ox) + (py - oy) * (py - oy) + (pz - oz) * (pz - oz)) / rCells;
                         if (d > 1.6) continue;
                         double rM = rCells * cellM[sc];
-                        double depth = Math.Min(0.10 * rM, 450); // дно выше нуля: ночные низины океан не заливает (§2)
+                        double depth = Math.Min(0.10 * rM, 450); // дно выше нуля: ночные низины лава не заливает (§2)
                         sum -= depth * Math.Max(0, 1 - d * d);
                         sum += 0.30 * depth * M.Bell(d, 1.12, 0.35);
                     }
@@ -354,7 +356,7 @@ class World
         if (L <= 0) return 0;
         double h = Hgt[i];
         double depth;
-        if (b == Biome.LavaSeas || (b == Biome.Rift && h < 100)) depth = M.Clamp01(-h / 350);
+        if (b == Biome.LavaSeas || (b == Biome.Rift && h < 100)) depth = M.Clamp01(sink[i] / 350);
         else if (b == Biome.VolcanoCrater && h < P.LavaLakeLevel - 50) depth = M.Clamp01((P.LavaLakeLevel - h) / 300);
         else return M.Clamp01(crack[i] * L * 1.3);
 
@@ -667,13 +669,13 @@ class World
         for (int i = 0; i < Hgt.Length; i++)
         {
             mx = Math.Max(mx, Hgt[i]); mn = Math.Min(mn, Hgt[i]);
-            if (Hgt[i] < 0) below++;
-            if (theta[i] < 90) { day++; if (Hgt[i] < 0) belowDay++; }
+            if (sink[i] > 0) below++;
+            if (theta[i] < 90) { day++; if (sink[i] > 0) belowDay++; }
             counts[(int)biome[i]]++;
         }
-        Console.WriteLine($"Высота: {mn:F0} .. {mx:F0} м; уровень океана на карте высот = {(0 - P.MinHeight) / (P.MaxHeight - P.MinHeight) * 255:F1} из 255");
+        Console.WriteLine($"Высота: {mn:F0} .. {mx:F0} м; уровень лавы {P.LavaLevel:F1} м, на карте высот = {(P.LavaLevel - P.MinHeight) / (P.MaxHeight - P.MinHeight) * 255:F2} из 255");
         Console.WriteLine($"Шаг карты высот: {(P.MaxHeight - P.MinHeight) / 255:F1} м на ступень");
-        Console.WriteLine($"Ниже океана: {100.0 * below / Hgt.Length:F1} % планеты, {100.0 * belowDay / day:F1} % дневного полушария");
+        Console.WriteLine($"Залито лавой в низинах: {100.0 * below / Hgt.Length:F1} % планеты, {100.0 * belowDay / day:F1} % дневного полушария");
         foreach (Biome b in Enum.GetValues(typeof(Biome)))
             Console.WriteLine($"  {b,-18} {100.0 * counts[(int)b] / Hgt.Length,5:F1} %");
     }
