@@ -12,3 +12,11 @@ out/
 
 # Личное, в репозиторий не уходит
 /.claude/
+
+# Проект Unity для шейдера: всё, что редактор создаёт сам
+tools/LavaShader/Library/
+tools/LavaShader/Temp/
+tools/LavaShader/Logs/
+tools/LavaShader/Packages/
+tools/LavaShader/ProjectSettings/
+tools/LavaShader/UserSettings/

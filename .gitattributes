@@ -5,3 +5,4 @@
 *.png binary
 *.bin binary
 *.dll binary
+*.bundle binary
