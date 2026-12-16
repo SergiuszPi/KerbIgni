@@ -107,6 +107,7 @@ namespace KerbIgni
             if (_alphaMod != null) _alphaMod.order = _alphaOrder;
             if (_surface == null) return;
             _surface.surfaceMaterial.SetFloat("_albedoBrightness", _albedoStart);
+            SurfaceLayer.Tune(1, 1, 1, 1);
             if (rebuild) Rebuild();
         }
 
@@ -147,6 +148,7 @@ namespace KerbIgni
                     HighLogic.Skin.horizontalSliderThumb);
             }
             _surface.surfaceMaterial.SetFloat("_albedoBrightness", _albedoStart * _albedo.Value);
+            SurfaceLayer.Tune(_basalt.Value, _sulfur.Value, _saturation.Value, _albedo.Value);
             if (GUILayout.Button("Применить", HighLogic.Skin.button)) Apply();
             if (GUILayout.Button("Сбросить", HighLogic.Skin.button))
             {

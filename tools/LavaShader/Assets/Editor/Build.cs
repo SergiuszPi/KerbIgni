@@ -27,7 +27,7 @@ public static class Build
         var build = new AssetBundleBuild
         {
             assetBundleName = BundleName,
-            assetNames = new[] { ShaderPath, "Assets/KerbIgni/ScaledGlow.shader" }
+            assetNames = new[] { ShaderPath, "Assets/KerbIgni/ScaledGlow.shader", "Assets/KerbIgni/SurfaceLayer.shader" }
         };
         var result = BuildPipeline.BuildAssetBundles(temp, new[] { build },
             BuildAssetBundleOptions.ForceRebuildAssetBundle, BuildTarget.StandaloneWindows64);

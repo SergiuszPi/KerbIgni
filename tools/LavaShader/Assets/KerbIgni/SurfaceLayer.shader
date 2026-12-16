@@ -1,0 +1,148 @@
+// Цвет дневной земли Игни по каждой точке экрана (2026-12-16). Стоковый материал берёт цвет из вершин рельефа, а с
+// высоты игра ставит их через сотни метров: пятна серы и жилы расплывались. Слой идёт в том же отложенном проходе
+// после земли и заменяет только её альбедо, поэтому свет, тени, нормали и дымка остаются стоковыми. Без отложенного
+// рендера (мод Deferred) прохода нет, и земля выглядит как без слоя.
+Shader "KerbIgni/SurfaceLayer"
+{
+    SubShader
+    {
+        Tags { "Queue" = "Geometry+1" "RenderType" = "Opaque" }
+
+        Pass
+        {
+            Tags { "LightMode" = "Deferred" }
+            // Цвет: новый + старый * (1 - вес). Прозрачность каждой цели (окклюзия, гладкость) не трогается. В целях
+            // 1-3 пишется чёрный с весом ноль, то есть они остаются как были.
+            Blend One SrcAlpha, Zero One
+            ZWrite Off
+            ZTest LEqual
+            Offset -1, -1
+
+            CGPROGRAM
+            #pragma vertex vert
+            #pragma fragment frag
+            #pragma target 4.0
+            #include "UnityCG.cginc"
+
+            sampler2D _ColorMap;
+            float4 _ColorMap_TexelSize;
+
+            // Оси и центр тела задаёт плагин (LavaOcean), остальное - панель цвета поверхности (SurfaceTuner).
+            float4 _IgniCenter;
+            float4x4 _IgniFrame;
+            float _IgniRadius;
+            float _IgniBasalt, _IgniSulfur, _IgniSaturation, _IgniGain;
+
+            struct v2f
+            {
+                float4 pos : SV_POSITION;
+                float3 body : TEXCOORD0;
+            };
+
+            struct targets
+            {
+                float4 albedo : SV_Target0;
+                float4 specular : SV_Target1;
+                float4 normal : SV_Target2;
+                float4 emission : SV_Target3;
+            };
+
+            v2f vert(appdata_base v)
+            {
+                v2f o;
+                float3 world = mul(unity_ObjectToWorld, v.vertex).xyz;
+                o.pos = UnityObjectToClipPos(v.vertex);
+                o.body = mul((float3x3)_IgniFrame, world - _IgniCenter.xyz);
+                return o;
+            }
+
+            float Hash(int3 c)
+            {
+                uint3 v = uint3(c + 32768);
+                v = v * 1664525u + 1013904223u;
+                v.x += v.y * v.z; v.y += v.z * v.x; v.z += v.x * v.y;
+                v ^= v >> 16u;
+                v.x += v.y * v.z;
+                return (v.x >> 8u) / 16777215.0;
+            }
+
+            float Noise(float3 p)
+            {
+                int3 i = (int3)floor(p);
+                float3 f = p - floor(p);
+                f = f * f * (3 - 2 * f);
+                float a = Hash(i), b = Hash(i + int3(1, 0, 0));
+                float c = Hash(i + int3(0, 1, 0)), d = Hash(i + int3(1, 1, 0));
+                float e = Hash(i + int3(0, 0, 1)), g = Hash(i + int3(1, 0, 1));
+                float h = Hash(i + int3(0, 1, 1)), k = Hash(i + int3(1, 1, 1));
+                return lerp(lerp(lerp(a, b, f.x), lerp(c, d, f.x), f.y), lerp(lerp(e, g, f.x), lerp(h, k, f.x), f.y), f.z);
+            }
+
+            float2 MapUv(float3 dir)
+            {
+                float lon = atan2(dir.z, dir.x) / (2 * UNITY_PI);
+                return float2(frac(0.25 - lon), asin(clamp(dir.y, -1, 1)) / UNITY_PI + 0.5);
+            }
+
+            // Мельче пары пикселей узор превращается в рябь, поэтому гаснет.
+            float Detail(float size, float footprint)
+            {
+                return saturate(2 - footprint * 4 / size);
+            }
+
+            // Шум от -1 до 1, затухающий там, где его не различить.
+            float Wave(float3 p, float size, float footprint)
+            {
+                return (Noise(p / size) * 2 - 1) * Detail(size, footprint);
+            }
+
+            targets frag(v2f i)
+            {
+                float3 dir = normalize(i.body);
+                // Подсолнечная точка - (0, 0, -1). Слой нужен там, где базальт и сера: до 62 градусов от неё
+                // целиком, к 75 сходит на нет, дальше пояс и ночь остаются стоковыми.
+                float weight = smoothstep(0.259, 0.469, -dir.z);
+                clip(weight - 0.001);
+
+                float3 p = dir * _IgniRadius;
+                float footprint = max(length(fwidth(i.body)), 0.01);
+
+                // Точка выборки искривлена на размер точки карты, иначе вдоль жил и пятен видны её квадраты.
+                float3 bend = float3(Noise(p / 330), Noise(p / 330 + 19.7), Noise(p / 330 + 47.3)) - 0.5;
+                float3 bent = p + bend * 300 * saturate(2 - footprint / 150);
+                float texel = 2 * UNITY_PI * _IgniRadius * _ColorMap_TexelSize.x;
+                float3 map = tex2Dlod(_ColorMap, float4(MapUv(normalize(bent)), 0, max(log2(footprint / texel), 0))).rgb;
+
+                // Сколько в точке серы, и тот же переход базальт - сера, но резкий и изрезанный (SulfurDetail.cs
+                // делает то же по вершинам, там, где слоя нет).
+                const float3 basalt = float3(10, 9, 9) / 255, sulfur = float3(205, 172, 30) / 255;
+                float red = max(map.r, 0.001);
+                float hue = saturate((map.g / red - 0.64) / 0.08) * saturate((0.68 - map.b / red) / 0.1);
+                float amount = saturate((map.r - basalt.r) / (sulfur.r - basalt.r)) * hue;
+                float ragged = 0.40 * Wave(p, 300, footprint) + 0.28 * Wave(p, 130, footprint)
+                    + 0.18 * Wave(p, 55, footprint) + 0.12 * Wave(p, 22, footprint) + 0.08 * Wave(p, 9, footprint);
+                float level = amount + ragged * 0.7 * saturate(amount / 0.2);
+                float band = 0.03 + saturate(footprint / 600) * 0.15;
+                float sharp = smoothstep(0.5 - band, 0.5 + band, level);
+
+                float3 color = map + (sulfur - basalt) * (sharp - amount) * hue;
+                float yellow = saturate(sharp * hue);
+                float grey = dot(color, float3(0.299, 0.587, 0.114));
+                color = lerp(color, (grey + (color - grey) * _IgniSaturation) * _IgniSulfur, yellow);
+                color *= lerp(_IgniBasalt, 1, max(yellow, saturate((map.r - 0.4) / 0.1)));
+
+                // Зерно вместо фактуры стокового материала, которую слой закрывает.
+                float grain = Wave(p, 40, footprint) * 0.5 + Wave(p, 9, footprint) * 0.3 + Wave(p, 2.2, footprint) * 0.2;
+                color *= 1 + grain * 0.22;
+                // Та же серая прибавка, что у шума цвета в Config/Igni.cfg: без неё слой темнее земли за его краем.
+                color = lerp(color, float3(0.27, 0.24, 0.22), 0.12) * _IgniGain;
+
+                targets o;
+                o.albedo = float4(saturate(color) * weight, 1 - weight);
+                o.specular = o.normal = o.emission = float4(0, 0, 0, 1);
+                return o;
+            }
+            ENDCG
+        }
+    }
+}

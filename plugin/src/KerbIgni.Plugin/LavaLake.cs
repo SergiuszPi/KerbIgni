@@ -1,4 +1,3 @@
-using System.Collections.Generic;
 using UnityEngine;
 
 namespace KerbIgni
@@ -19,9 +18,9 @@ namespace KerbIgni
         // Дальше от центра склоны снаружи вулкана тоже ниже уровня, м.
         private const double Radius = 8500;
 
-        private readonly List<Material> _materials = new List<Material>();
         private CelestialBody _body;
-        private Material _lake;
+        // Один на весь запуск: уничтоженный материал остался бы на кусках пустым местом.
+        private static Material _lake;
 
         private void Start()
         {
@@ -32,17 +31,15 @@ namespace KerbIgni
                 enabled = false;
                 return;
             }
+            if (_lake != null) return;
             _lake = new Material(sea);
+            DontDestroyOnLoad(_lake);
             _lake.SetFloat("_Lake", 1);
             _lake.SetFloat("_LakeLevel", (float)Level);
             // Та же поверхность, что у земли: сдвиг по глубине, чтобы лава не мерцала с ней.
             _lake.SetFloat("_DepthOffset", -2);
         }
 
-        private void OnDestroy()
-        {
-            if (_lake != null) Destroy(_lake);
-        }
 
         /// <summary>Точка над чашей озера: расстояние по поверхности от центра кратера меньше радиуса.</summary>
         public static bool Above(CelestialBody body, Vector3d position)
@@ -80,18 +77,7 @@ namespace KerbIgni
                 Bounds bounds = r.bounds;
                 if ((bounds.center - center).magnitude < Radius + bounds.extents.magnitude)
                 {
-                    r.GetSharedMaterials(_materials);
-                    if (_materials.Count == 1)
-                    {
-                        _materials.Add(_lake);
-                        r.sharedMaterials = _materials.ToArray();
-                    }
-                    else if (_materials.Count > 1 && _materials[_materials.Count - 1] != _lake)
-                    {
-                        // Материал прошлого полёта уничтожен вместе со сценой.
-                        _materials[_materials.Count - 1] = _lake;
-                        r.sharedMaterials = _materials.ToArray();
-                    }
+                    SurfaceLayer.Add(r, _lake);
                 }
             }
             if (!quad.isSubdivided || quad.subNodes == null) return;
