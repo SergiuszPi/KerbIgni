@@ -13,7 +13,7 @@ namespace KerbIgni
     /// через конфиг стоила бы перезапуска игры. Когда цифры подобраны и перенесены в Scatterer/Igni_atmo.cfg,
     /// файл удалить. Подписи не переведены: игрок эту панель не увидит.
     /// Scatterer берётся рефлексией: без него мод должен работать. Видна в полёте и на станции слежения, когда в
-    /// настройках включены отладка и эта панель (IgniSettings); Alt+Y прячет на время.
+    /// отладке Kerb Navigator включена эта панель (IgniSettings); Alt+Y прячет на время.
     /// </summary>
     [KSPAddon(KSPAddon.Startup.EveryScene, false)]
     public class AtmoTuner : MonoBehaviour
@@ -170,7 +170,7 @@ namespace KerbIgni
 
         private void OnGUI()
         {
-            bool visible = _shown && _node != null && IgniSettings.PanelOn(s => s.atmoPanel);
+            bool visible = _shown && _node != null && IgniSettings.AtmoPanel;
             if (visible)
             {
                 GUI.skin = HighLogic.Skin;

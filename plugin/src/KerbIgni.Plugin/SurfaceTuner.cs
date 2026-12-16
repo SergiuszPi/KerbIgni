@@ -51,7 +51,7 @@ namespace KerbIgni
         private void Update()
         {
             CelestialBody body = FlightGlobals.currentMainBody;
-            bool wanted = body != null && body.bodyName == BodyName && IgniSettings.PanelOn(s => s.surfacePanel);
+            bool wanted = body != null && body.bodyName == BodyName && IgniSettings.SurfacePanel;
             if (wanted && !_on) TurnOn(body.pqsController);
             else if (!wanted && _on) TurnOff(true);
         }
