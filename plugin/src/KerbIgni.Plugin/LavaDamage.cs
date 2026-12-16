@@ -50,7 +50,8 @@ namespace KerbIgni
         private void HideUI() => _hidden = true;
         private void ShowUI() => _hidden = false;
 
-        // Белые буквы с чёрной обводкой по центру экрана: видны и на лаве, и на небе.
+        // Белые буквы с чёрной обводкой видны и на лаве, и на небе. Стоят в верхней части экрана: по центру они
+        // закрывали сам горящий аппарат (замечено автором 2026-12-16).
         private void OnGUI()
         {
             if (_hidden || FlightDriver.Pause || Time.time - _warned > 0.5f) return;
@@ -59,7 +60,7 @@ namespace KerbIgni
             _style.fontSize = Mathf.RoundToInt(48 * GameSettings.UI_SCALE);
 
             string text = Localizer.Format("#LOC_KerbIgni_LavaWarning");
-            var area = new Rect(0, 0, Screen.width, Screen.height);
+            var area = new Rect(0, 0, Screen.width, Screen.height * 0.36f);
             float outline = 3 * GameSettings.UI_SCALE;
             _style.normal.textColor = Color.black;
             for (int x = -1; x <= 1; x++)

@@ -14,7 +14,7 @@ namespace KerbIgni
     {
         public static float Bubbles = 1, BubbleSize = 1, BubbleRate = 1;
         public static float SprayRate = 1, SpraySpeed = 1, SpraySize = 1;
-        public static float FogVents = 120, FogAlpha = 1, FogSize = 1;
+        public static float MidVents = 80, FogVents = 120, FogAlpha = 1, FogSize = 1;
         public static float MaxVents = 70, VentChance = 1, SteamSpeed = 1, SteamSize = 1, SteamRate = 1,
             SteamAlpha = 1, SteamWhite = 1;
         public static float HissVolume = 1, HissDistance = 450;
@@ -81,6 +81,7 @@ namespace KerbIgni
             S("SteamRate", "Пар: клубов в секунду", 0.2f, 3, () => VolcanoTuning.SteamRate, v => VolcanoTuning.SteamRate = v, true),
             S("SteamAlpha", "Пар: плотность", 0, 3, () => VolcanoTuning.SteamAlpha, v => VolcanoTuning.SteamAlpha = v, true),
             S("SteamWhite", "Пар: белизна (меньше - желтее)", 0.3f, 1.5f, () => VolcanoTuning.SteamWhite, v => VolcanoTuning.SteamWhite = v, true),
+            S("MidVents", "Дальние струи: не больше", 0, 200, () => VolcanoTuning.MidVents, v => VolcanoTuning.MidVents = v, true),
             S("FogVents", "Туман: число клубов", 0, 300, () => VolcanoTuning.FogVents, v => VolcanoTuning.FogVents = v, true),
             S("FogAlpha", "Туман: плотность", 0, 4, () => VolcanoTuning.FogAlpha, v => VolcanoTuning.FogAlpha = v, true),
             S("FogSize", "Туман: размер клубов", 0.2f, 3, () => VolcanoTuning.FogSize, v => VolcanoTuning.FogSize = v, true),

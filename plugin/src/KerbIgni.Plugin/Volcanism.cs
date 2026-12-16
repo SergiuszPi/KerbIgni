@@ -7,8 +7,9 @@ namespace KerbIgni
 {
     /// <summary>
     /// Серные фумаролы и брызги кипящей лавы вокруг аппарата у Игни (решено автором 2026-12-16): ими держится
-    /// атмосфера планеты. Струи двух ярусов: частые вблизи и огромные редкие вдаль, из них над землёй складывается
-    /// жёлтый туман; с орбиты их не видно. Было (2026-12-16) только по 2,5 км, и пар кончался рядом с аппаратом. Фумарола стоит там, где выпала по хешу
+    /// атмосфера планеты. Ярусы: частые струи вблизи, крупные до горизонта и огромные редкие клубы, из которых над
+    /// землёй складывается жёлтый туман; с орбиты их не видно. Было (2026-12-16) струи только по 3 км: с высоты они
+    /// стояли пятачком вокруг аппарата. Фумарола стоит там, где выпала по хешу
     /// места, поэтому после загрузки и у другого аппарата она та же.
     /// </summary>
     [KSPAddon(KSPAddon.Startup.Flight, false)]
@@ -21,6 +22,9 @@ namespace KerbIgni
         private const double Cell = 220;
         // Дальше струи не ставятся, м; частицы стоят кадров, поэтому и число источников ограничено.
         private const double Range = 3000;
+        // Средний ярус: те же струи, но крупнее и реже. Мелкими ячейками 12 км - это сотни тысяч переборов в секунду.
+        private const double MidCell = 700, MidRange = 12000;
+        private const float MidScale = 3;
         // Дальний ярус: клубы в сотни метров, поэтому ячейки крупные.
         private const double FarCell = 900, FarRange = 15000;
         // Выше этой высоты над землёй струи убираются, м.
@@ -30,13 +34,14 @@ namespace KerbIgni
         private sealed class Vent
         {
             public Vector3d Body;   // место в осях тела, м
-            public bool Large, Far;
+            public bool Large, Far, Mid;
             public float Strength;
             public double Priority;   // кто остаётся, когда струй на панели меньше, чем мест
         }
 
         // null - в ячейке фумаролы нет; хранится, чтобы не спрашивать высоту рельефа заново.
         private readonly Dictionary<Vector3Int, Vent> _cells = new Dictionary<Vector3Int, Vent>();
+        private readonly Dictionary<Vector3Int, Vent> _midCells = new Dictionary<Vector3Int, Vent>();
         private readonly Dictionary<Vector3Int, Vent> _farCells = new Dictionary<Vector3Int, Vent>();
         private readonly List<Vent> _wanted = new List<Vent>();
         private readonly Dictionary<Vent, GameObject> _active = new Dictionary<Vent, GameObject>();
@@ -75,6 +80,7 @@ namespace KerbIgni
                 // Панель поменяла струи: собрать заново, вместе с выпавшими местами.
                 _version = VolcanoTuning.Version;
                 _cells.Clear();
+                _midCells.Clear();
                 _farCells.Clear();
                 Clear();
             }
@@ -123,12 +129,14 @@ namespace KerbIgni
             if (_map == null && !LoadMap()) return;
             // Долгий перелёт не должен копить ячейки без конца.
             if (_cells.Count > 200000) _cells.Clear();
+            if (_midCells.Count > 200000) _midCells.Clear();
             if (_farCells.Count > 200000) _farCells.Clear();
 
             Vector3d here = VesselBody(vessel);
             _wanted.Clear();
-            Collect(here, _cells, false, Cell, Range, Mathf.RoundToInt(VolcanoTuning.MaxVents));
-            Collect(here, _farCells, true, FarCell, FarRange, Mathf.RoundToInt(VolcanoTuning.FogVents));
+            Collect(here, _cells, Cell, Range, false, false, Mathf.RoundToInt(VolcanoTuning.MaxVents));
+            Collect(here, _midCells, MidCell, MidRange, true, false, Mathf.RoundToInt(VolcanoTuning.MidVents));
+            Collect(here, _farCells, FarCell, FarRange, false, true, Mathf.RoundToInt(VolcanoTuning.FogVents));
 
             _gone.Clear();
             foreach (Vent vent in _active.Keys)
@@ -145,7 +153,8 @@ namespace KerbIgni
 
         // Фумаролы яруса по всей дальности, не больше most. Остаются по жребию места, а не по близости: раньше брались
         // ближайшие, и ползунок числа стягивал кольцо к аппарату вместо прореживания (замечено автором 2026-12-16).
-        private void Collect(Vector3d here, Dictionary<Vector3Int, Vent> cells, bool far, double cell, double range, int most)
+        private void Collect(Vector3d here, Dictionary<Vector3Int, Vent> cells, double cell, double range, bool mid, bool far,
+            int most)
         {
             int reach = (int)Math.Ceiling(range / cell);
             var center = new Vector3Int((int)Math.Floor(here.x / cell), (int)Math.Floor(here.y / cell),
@@ -156,7 +165,7 @@ namespace KerbIgni
             for (int z = -reach; z <= reach; z++)
             {
                 var key = center + new Vector3Int(x, y, z);
-                if (!cells.TryGetValue(key, out Vent vent)) cells[key] = vent = Make(key, far);
+                if (!cells.TryGetValue(key, out Vent vent)) cells[key] = vent = Make(key, cell, mid, far);
                 if (vent != null && (vent.Body - here).magnitude < range) _near.Add(vent);
             }
             _near.Sort((a, b) => Rank(a).CompareTo(Rank(b)));
@@ -166,9 +175,8 @@ namespace KerbIgni
         // Крупные видно издалека, поэтому прореживаются вдвое реже.
         private static double Rank(Vent vent) => vent.Priority * (vent.Large ? 0.5 : 1);
 
-        private Vent Make(Vector3Int key, bool far)
+        private Vent Make(Vector3Int key, double cell, bool mid, bool far)
         {
-            double cell = far ? FarCell : Cell;
             var random = new System.Random(unchecked(key.x * 73856093 ^ key.y * 19349663 ^ key.z * 83492791));
             var point = new Vector3d(key.x + random.NextDouble(), key.y + random.NextDouble(),
                 key.z + random.NextDouble()) * cell;
@@ -205,6 +213,7 @@ namespace KerbIgni
                 Body = dir * (_body.Radius + ground),
                 Large = large,
                 Far = far,
+                Mid = mid,
                 Priority = random.NextDouble(),
                 Strength = (float)(0.7 + 0.6 * random.NextDouble()) * (volcano ? 1.4f : 1)
             };
@@ -258,7 +267,7 @@ namespace KerbIgni
             var color = new Color(0.93f * light, 0.85f * light, 0.50f * light, Mathf.Clamp01((vent.Large ? 0.22f : 0.18f) * VolcanoTuning.SteamAlpha));
             color.b *= VolcanoTuning.SteamWhite;
 
-            float s = vent.Strength * (vent.Large ? 4 : 1);
+            float s = vent.Strength * (vent.Large ? 4 : 1) * (vent.Mid ? MidScale : 1);
             float life = vent.Large ? 16 : 12;
             float speed = 9 * Mathf.Sqrt(s) * VolcanoTuning.SteamSpeed;
             // Клубы растут вшестеро: у жерла плотный узкий ствол, наверху шапка. Размер здесь - конечный.
@@ -267,8 +276,9 @@ namespace KerbIgni
                 0.8f * speed, 1.2f * speed, 0.7f * size, 1.3f * size, 5, 0.8f * Mathf.Sqrt(s), 6, 0);
             if (steam == null) return go;
             Shape(steam, (Vector3)up, speed, life);
-            Steady(steam, life, (vent.Large ? 10 : 7) * VolcanoTuning.SteamRate, 260);
-            if (vent.Large) Hiss(go);
+            // Дальней струе частиц нужно меньше: клубы крупнее и смотрят на неё издалека.
+            Steady(steam, life, (vent.Mid ? 4 : vent.Large ? 10 : 7) * VolcanoTuning.SteamRate, vent.Mid ? 120 : 260);
+            if (vent.Large && !vent.Mid) Hiss(go);
             return go;
         }
 
