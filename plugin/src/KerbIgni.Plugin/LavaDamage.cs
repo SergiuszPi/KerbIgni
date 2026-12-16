@@ -29,8 +29,45 @@ namespace KerbIgni
         private readonly Dictionary<Part, LavaFire> _fires = new Dictionary<Part, LavaFire>();
         // Больше огней разом ничего не добавляют, а частицы стоят кадров.
         private const int MaxFires = 12;
-        private ScreenMessage _warning;
+        // Надпись своя, а не ScreenMessages: та мелкая, сверху и оранжевая, и на фоне лавы её было не видно
+        // (2026-12-16).
         private float _warned = -10;
+        private bool _hidden;
+        private GUIStyle _style;
+
+        private void Start()
+        {
+            GameEvents.onHideUI.Add(HideUI);
+            GameEvents.onShowUI.Add(ShowUI);
+        }
+
+        private void OnDestroy()
+        {
+            GameEvents.onHideUI.Remove(HideUI);
+            GameEvents.onShowUI.Remove(ShowUI);
+        }
+
+        private void HideUI() => _hidden = true;
+        private void ShowUI() => _hidden = false;
+
+        // Белые буквы с чёрной обводкой по центру экрана: видны и на лаве, и на небе.
+        private void OnGUI()
+        {
+            if (_hidden || FlightDriver.Pause || Time.time - _warned > 0.5f) return;
+            if (_style == null)
+                _style = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, fontStyle = FontStyle.Bold, wordWrap = false };
+            _style.fontSize = Mathf.RoundToInt(48 * GameSettings.UI_SCALE);
+
+            string text = Localizer.Format("#LOC_KerbIgni_LavaWarning");
+            var area = new Rect(0, 0, Screen.width, Screen.height);
+            float outline = 3 * GameSettings.UI_SCALE;
+            _style.normal.textColor = Color.black;
+            for (int x = -1; x <= 1; x++)
+            for (int y = -1; y <= 1; y++)
+                if (x != 0 || y != 0) GUI.Label(new Rect(x * outline, y * outline, area.width, area.height), text, _style);
+            _style.normal.textColor = Color.white;
+            GUI.Label(area, text, _style);
+        }
 
         private void FixedUpdate()
         {
@@ -50,10 +87,7 @@ namespace KerbIgni
 
         private void Warn(Vessel vessel)
         {
-            if (vessel != FlightGlobals.ActiveVessel || Time.time - _warned < 0.5f) return;
-            _warned = Time.time;
-            _warning = ScreenMessages.PostScreenMessage("<color=#ff7a20>" + Localizer.Format("#LOC_KerbIgni_LavaWarning")
-                + "</color>", 1.5f, ScreenMessageStyle.UPPER_CENTER, _warning);
+            if (vessel == FlightGlobals.ActiveVessel) _warned = Time.time;
         }
 
         private void Burn(Part part, double heat)

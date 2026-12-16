@@ -81,10 +81,12 @@ class World
     Vector3[] seaDir;
     double[] seaR;
     readonly List<(Vector3 Dir, double R)> ore = new();
+    readonly List<(Vector3 C, Vector3 T, Vector3 N, double Half, double Width)> nightRifts = new();
 
     // Поля по пикселям
     public float[] Hgt;        // высота, м
     float[] riftW, riftTt, theta, crack, oreIn, lava;
+    float[] nightW;            // 1 на дне малого разлома, 0 вне его
     Biome[] biome;
 
     static readonly (byte R, byte G, byte B)[] BiomeColor =
@@ -135,6 +137,22 @@ class World
             double r = P.OreCraterMinR + rng.NextDouble() * (P.OreCraterMaxR - P.OreCraterMinR);
             ore.Add((d, r));
         }
+        // Своё зерно: добавка разломов не двигает моря и рудные кратеры.
+        var rr = new Random(P.Seed + 2);
+        for (int tries = 0; nightRifts.Count < P.NightRifts && tries < 5000; tries++)
+        {
+            var d = M.Dir(Math.Asin(rr.NextDouble() * 1.5 - 0.75) / M.Deg, rr.NextDouble() * 360 - 180);
+            double half = M.Lerp(P.NightRiftMinLen, P.NightRiftMaxLen, rr.NextDouble()) / 2 / P.Radius;
+            double width = M.Lerp(P.NightRiftMinWidth, P.NightRiftMaxWidth, rr.NextDouble());
+            double turn = rr.NextDouble() * Math.PI;
+            if (M.Angle(d, sun) / M.Deg < 125) continue;
+            if (ore.Any(o => M.Angle(o.Dir, d) * P.Radius < o.R + half * P.Radius + 6000)) continue;
+            if (nightRifts.Any(o => M.Angle(o.C, d) * P.Radius < (o.Half + half) * P.Radius + 25_000)) continue;
+            var east = Vector3.Normalize(Vector3.Cross(new Vector3(0, 1, 0), d));
+            var t = east * (float)Math.Cos(turn) + Vector3.Cross(d, east) * (float)Math.Sin(turn);
+            nightRifts.Add((d, t, Vector3.Cross(d, t), half, width));
+            Console.WriteLine($"Разлом ночи: широта {Math.Asin(d.Y) / M.Deg:F1}, долгота {Math.Atan2(d.Z, d.X) / M.Deg:F1}, длина {2 * half * P.Radius / 1000:F0} км");
+        }
     }
 
     Vector3 PixelDir(int x, int y, out double lat, out double lon)
@@ -149,6 +167,7 @@ class World
         int n = W * H;
         Hgt = new float[n]; riftW = new float[n]; riftTt = new float[n]; theta = new float[n];
         crack = new float[n]; oreIn = new float[n]; lava = new float[n]; biome = new Biome[n];
+        nightW = new float[n];
 
         Parallel.For(0, H, y =>
         {
@@ -158,6 +177,7 @@ class World
                 int i = y * W + x;
                 Hgt[i] = (float)Height(v, out riftW[i], out riftTt[i], out theta[i], out oreIn[i]);
                 crack[i] = (float)Crack(v);
+                Hgt[i] = (float)NightRift(v, Hgt[i], out nightW[i]);
             }
         });
 
@@ -182,9 +202,32 @@ class World
                 else if (th < P.NightFrom) b = Biome.TwilightValleys;
                 else b = noise.Fbm(v.X + 7, v.Y, v.Z, 4, 5) > 0.12 ? Biome.FrozenLava : Biome.NightPlain;
                 biome[i] = b;
-                lava[i] = (float)LavaAmount(i, b);
+                lava[i] = IsNightRift(i) ? 1 : (float)LavaAmount(i, b);
             }
         });
+    }
+
+    bool IsNightRift(int i) => nightW[i] > 0 && Hgt[i] < 0;
+
+    // Малый разлом: дуга большого круга с извилинами, к концам сужается и мелеет.
+    double NightRift(Vector3 v, double h, out float floorW)
+    {
+        floorW = 0;
+        foreach (var (c, t, n, half, width) in nightRifts)
+        {
+            if (Vector3.Dot(v, c) < Math.Cos(half + 0.05)) continue;
+            double along = Math.Atan2(Vector3.Dot(v, t), Vector3.Dot(v, c)) / half;
+            if (Math.Abs(along) >= 1) continue;
+            double cross = Math.Asin(Math.Clamp(Vector3.Dot(v, n), -1f, 1f)) * P.Radius
+                           + 1800 * noise.Fbm(v.X + 41, v.Y, v.Z, 3, 22) + 500 * noise.Fbm(v.X, v.Y + 41, v.Z, 2, 90);
+            double taper = Math.Sqrt(1 - along * along);
+            double hw = width / 2 * taper;
+            double w = (1 - M.Smooth(hw, hw + P.NightRiftWall * taper, Math.Abs(cross))) * M.Smooth(0, 0.35, taper);
+            if (w <= 0) continue;
+            h = M.Lerp(h, Math.Min(h, P.NightRiftFloor), w);
+            floorW = Math.Max(floorW, (float)w);
+        }
+        return h;
     }
 
     // Высота в точке и вспомогательные поля
@@ -354,7 +397,8 @@ class World
         if (L <= 0) return 0;
         double h = Hgt[i];
         double depth;
-        if (b == Biome.LavaSeas || (b == Biome.Rift && h < 100)) depth = M.Clamp01(-h / 350);
+        if (IsNightRift(i)) depth = M.Clamp01(-h / 150);
+        else if (b == Biome.LavaSeas || (b == Biome.Rift && h < 100)) depth = M.Clamp01(-h / 350);
         else if (b == Biome.VolcanoCrater && h < P.LavaLakeLevel - 50) depth = M.Clamp01((P.LavaLakeLevel - h) / 300);
         else return M.Clamp01(crack[i] * L * 1.3);
 
@@ -448,7 +492,7 @@ class World
                 // Свечение: лава, умноженная на жар; у терминатора добавляется полоса по трещинам
                 double th = theta[i];
                 double band = M.Bell(th, 98, 11);
-                double g = Molten(i, v, biome[i]) * Heat(th);
+                double g = Molten(i, v, biome[i]) * (IsNightRift(i) ? 1 : Heat(th));
                 g = Math.Max(g, band * crack[i] * 0.2 * (biome[i] == Biome.NightPlain || biome[i] == Biome.FrozenLava ? 0 : 1));
                 glow[i] = g;
                 normal[i * 4] = (byte)Math.Round((nx * 0.5 + 0.5) * 255);
@@ -537,7 +581,7 @@ class World
         if (mk > 0)
         {
             // Лава: от тёмно-красной корки к оранжевой и жёлтой середине жил
-            double heat = 0.6 + 0.4 * Heat(theta[i]);
+            double heat = IsNightRift(i) ? 1 : 0.6 + 0.4 * Heat(theta[i]);
             double t = M.Clamp01(mk * heat * 0.95);
             double lr, lg, lb;
             if (t < 0.5) { double u = t / 0.5; lr = M.Lerp(r, 190, u); lg = M.Lerp(g, 48, u); lb = M.Lerp(bl, 12, u); }

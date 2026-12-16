@@ -37,6 +37,13 @@ static class P
     public const double SeaRingMin = 26, SeaRingMax = 62;
 
     // Рудные кратеры на ночной стороне
+    // Малые разломы ночной стороны (2026-12-16): ночью нигде ничего не светилось. Дно ниже нуля, и их заливает океан:
+    // свечение, шейдер лавы и разрушение там те же, что в морях. Длина и ширина залитого дна, м.
+    public const int NightRifts = 8;
+    public const double NightRiftMinLen = 15_000, NightRiftMaxLen = 35_000;
+    public const double NightRiftMinWidth = 800, NightRiftMaxWidth = 1_600;
+    public const double NightRiftFloor = -150, NightRiftWall = 1_200;   // дно и ширина откоса с каждой стороны
+
     public const int OreCraters = 9;
     public const double OreCraterMinR = 3_000, OreCraterMaxR = 8_000;
 
