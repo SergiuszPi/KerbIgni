@@ -33,8 +33,7 @@ namespace KerbIgni
     /// ВРЕМЕННАЯ панель (2026-12-16): ползунки кипения и серных выбросов в полёте у Игни, по образцу AtmoTuner.
     /// Плотность и громкость без игры не увидеть, а каждая проба через код стоила бы перезапуска. Когда цифры
     /// подобраны и перенесены в Volcanism и VolcanoTuning, панель удалить. Подписи не переведены: игрок её не увидит.
-    /// Включается переключателем IgniSettings.VolcanoPanel; пока Kerb Navigator его не рисует, открывается по Alt+U
-    /// при включённой любой другой панели Игни.
+    /// Видна, когда в отладке Kerb Navigator включена эта панель (IgniSettings); Alt+U прячет на время.
     /// </summary>
     [KSPAddon(KSPAddon.Startup.Flight, false)]
     public class VolcanoTuner : MonoBehaviour
@@ -53,7 +52,7 @@ namespace KerbIgni
 
         private static Slider[] _sliders;
 
-        private bool _toggled;
+        private bool _shown = true;
         private bool _locked;
         // Когда пересобрать струи: не на каждом шаге ползунка, а после паузы.
         private float _rebuildAt = -1;
@@ -87,7 +86,7 @@ namespace KerbIgni
 
         private void Update()
         {
-            if (Input.GetKey(KeyCode.LeftAlt) && Input.GetKeyDown(KeyCode.U)) _toggled = !_toggled;
+            if (Input.GetKey(KeyCode.LeftAlt) && Input.GetKeyDown(KeyCode.U)) _shown = !_shown;
             if (_rebuildAt >= 0 && Time.unscaledTime >= _rebuildAt)
             {
                 _rebuildAt = -1;
@@ -100,9 +99,7 @@ namespace KerbIgni
             get
             {
                 CelestialBody body = FlightGlobals.currentMainBody;
-                if (body == null || body.bodyName != BodyName) return false;
-                if (IgniSettings.VolcanoPanel) return !_toggled;
-                return _toggled && (IgniSettings.AtmoPanel || IgniSettings.SurfacePanel);
+                return _shown && IgniSettings.VolcanoPanel && body != null && body.bodyName == BodyName;
             }
         }
 
