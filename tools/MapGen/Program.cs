@@ -259,8 +259,13 @@ class World
         for (int s = 0; s < seaDir.Length; s++)
         {
             double ds = M.Angle(v, seaDir[s]) * P.Radius;
-            double r = seaR[s] * (1 + 0.28 * noise.Fbm(v.X + s * 11, v.Y, v.Z, 4, 9));
+            if (ds > seaR[s] * 1.9) continue;
+            // Заливы и мысы трёх масштабов (2026-12-16): с одним крупным шумом моря с высоты были одинаковыми кругами.
+            double r = seaR[s] * (1 + 0.34 * noise.Fbm(v.X + s * 11, v.Y, v.Z, 4, 9) + 0.30 * noise.Fbm(v.X, v.Y + s * 7, v.Z, 4, 28)
+                                  + 0.14 * noise.Fbm(v.X, v.Y, v.Z + s * 5, 3, 80));
             double w = 1 - M.Smooth(0.82, 0.97, ds / r); // крутой берег: полоса у нуля узкая
+            // Островки, ближе к берегу чаще.
+            if (w > 0) w *= 1 - M.Smooth(0.30, 0.42, noise.Fbm(v.X + 61, v.Y, v.Z, 4, 42)) * M.Smooth(0.25, 0.55, ds / r);
             if (w > 0)
             {
                 double bottom = P.SeaFloor + 120 * noise.Fbm(v.X, v.Y + 5, v.Z, 3, 20);
@@ -577,22 +582,9 @@ class World
             r *= 1.15; g *= 1.0; bl *= 0.8;
         }
 
-        // Осадки серы (решено автором 2026-12-16): жёлтые пятна с рваным краем и светлой серединой, гуще у вулкана и
-        // разлома, к границе дня и ночи сходят на нет. Лава ниже их закрывает.
-        if (dayLand)
-        {
-            double field = noise.Fbm(v.X + 200, v.Y, v.Z, 4, 8) + 0.35 * noise.Fbm(v.X, v.Y + 200, v.Z, 3, 45);
-            double near = Math.Max(M.Smooth(50, 20, theta[i]), M.Smooth(30_000, 8_000, M.Angle(v, riftC) * P.Radius));
-            double reach = M.Smooth(100, 75, theta[i]);
-            double s = M.Smooth(0.20 - 0.08 * near, 0.36 - 0.08 * near, field) * reach;
-            double core = M.Smooth(0.34, 0.55, field) * reach;
-            // Мелкие пятна по 1-2 км (2026-12-16): крупные поля с земли почти не встречались.
-            double spots = M.Smooth(0.22, 0.34, noise.Fbm(v.X, v.Y, v.Z + 200, 3, 110)) * M.Smooth(-0.15, 0.15, field) * reach;
-            s = Math.Max(s, spots);
-            r = M.Lerp(r, M.Lerp(220, 246, core) * shade, s * 0.92);
-            g = M.Lerp(g, M.Lerp(184, 218, core) * shade, s * 0.92);
-            bl = M.Lerp(bl, M.Lerp(26, 46, core) * shade, s * 0.92);
-        }
+        // Осадки серы (решено автором 2026-12-16): жёлтые пятна, гуще у вулкана и разлома, к границе дня и ночи сходят
+        // на нет. Лава ниже их закрывает.
+        if (dayLand) Sulfur(v, theta[i], shade, ref r, ref g, ref bl);
 
         // 2026-12-15, автор: с орбиты Игни мультяшнее Муны. Причины в цвете: плоское оранжевое пятно лавы с резким краем,
         // ровный базальт без зерна, кратеры не видны без освещения. Поэтому: мелкое зерно, кратеры с тёмным дном,
@@ -614,6 +606,35 @@ class World
             r = M.Lerp(r, lr, a); g = M.Lerp(g, lg, a); bl = M.Lerp(bl, lb, a);
         }
         return ((byte)Math.Clamp(r, 0, 255), (byte)Math.Clamp(g, 0, 255), (byte)Math.Clamp(bl, 0, 255));
+    }
+
+    // Слои от края к середине: бурый налёт, охра, жёлтый. Было (2026-12-16) два ровных цвета с резким краем, и с
+    // высоты пятна читались наклейками; белёсые середины из первой пробы автор отверг: не похоже на серу.
+    void Sulfur(Vector3 v, double th, double shade, ref double r, ref double g, ref double bl)
+    {
+        double near = Math.Max(M.Smooth(50, 20, th), M.Smooth(30_000, 8_000, M.Angle(v, riftC) * P.Radius));
+        double reach = M.Smooth(100, 75, th);
+        // Координаты чуть изогнуты шумом: край пятна тянется языками.
+        double wx = v.X + 0.015 * noise.Fbm(v.X + 17, v.Y, v.Z, 4, 14), wy = v.Y + 0.015 * noise.Fbm(v.X, v.Y + 17, v.Z, 4, 14),
+               wz = v.Z + 0.015 * noise.Fbm(v.X, v.Y, v.Z + 17, 4, 14);
+        double fine = noise.Fbm(v.X, v.Y + 90, v.Z, 4, 70);
+        double field = noise.Fbm(wx + 200, wy, wz, 5, 8) + 0.35 * noise.Fbm(wx, wy + 200, wz, 3, 45) + 0.03 * fine + 0.08 * near;
+        // Мелкие пятна по 1-2 км (2026-12-16): крупные поля с земли почти не встречались.
+        double spots = noise.Fbm(wx, wy, wz + 200, 2, 110) + 0.6 * M.Smooth(-0.3, 0.2, field) - 0.6;
+        double f = Math.Max(field, spots - 0.01);
+
+        double outR = r, outG = g, outB = bl;
+        void Layer(double cr, double cg, double cb, double k)
+        {
+            k *= reach;
+            outR = M.Lerp(outR, cr * shade, k); outG = M.Lerp(outG, cg * shade, k); outB = M.Lerp(outB, cb * shade, k);
+        }
+        Layer(66, 44, 14, M.Smooth(-0.06, 0.20, f) * 0.8);
+        Layer(134, 100, 16, M.Smooth(0.11, 0.28, f) * 0.85);
+        Layer(190, 160, 24, M.Smooth(0.20, 0.33, f + 0.02 * fine) * 0.92);
+        Layer(208, 180, 34, M.Smooth(0.34, 0.52, f) * 0.8);
+        Layer(212, 192, 70, M.Smooth(0.48, 0.64, f) * 0.6);
+        r = outR; g = outG; bl = outB;
     }
 
     // Четыре вида шара (ортографическая проекция) с освещением по карте нормалей: смотреть форму

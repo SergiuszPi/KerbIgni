@@ -5,8 +5,8 @@ namespace KerbIgni
     /// <summary>
     /// Рваные края пятен серы (2026-12-16). Карта цвета даёт точку на 276 м, и жёлтые пятна в несколько точек на
     /// чёрном базальте выглядели размытой текстурой низкого разрешения. Карта вдвое подробнее заняла бы вчетверо
-    /// больше памяти, поэтому край дорисовывается шумом по вершинам рельефа: размытый переход становится резкой
-    /// изрезанной границей. Вершины на самом подробном уровне стоят примерно через 80 м, мельче деталь не выйдет.
+    /// больше памяти, поэтому край дорисовывается шумом по вершинам рельефа: переход рябит мелкими языками и пятнами.
+    /// Резкий порог убран 2026-12-16: вместе с ним пропадал мягкий налёт вокруг пятен. Вершины на самом подробном уровне стоят примерно через 80 м, мельче деталь не выйдет.
     /// </summary>
     public class SulfurDetail : PQSMod
     {
@@ -35,15 +35,16 @@ namespace KerbIgni
             float amount = Mathf.Clamp01((c.r - Basalt.r) / (Sulfur.r - Basalt.r));
             if (hue <= 0 || amount <= 0) return;
 
-            // Где пятна нет, шум его не создаёт: у чистого базальта размах сходит к нулю.
-            float noise = (float)_noise.noise(data.directionFromCenter) * 0.6f * Mathf.Clamp01(amount / 0.2f);
-            float sharp = Mathf.SmoothStep(0, 1, Mathf.Clamp01((amount + noise - 0.42f) / 0.16f));
+            // Где пятна нет, шум его не создаёт: у чистого базальта размах сходит к нулю, в середине пятна тоже.
+            float noise = (float)_noise.noise(data.directionFromCenter) * 0.5f * Mathf.Clamp01(amount / 0.2f)
+                * Mathf.Clamp01((1 - amount) * 2);
+            float level = Mathf.Clamp01(amount + noise);
             // На грубых уровнях вершины редки, и шум превратился бы в мерцающую рябь.
             float fine = data.buildQuad == null
                 ? 1
                 : Mathf.Clamp01((data.buildQuad.subdivision - (sphere.maxLevel - 4)) / 3f);
 
-            Color moved = c + (Sulfur - Basalt) * ((sharp - amount) * hue * fine);
+            Color moved = c + (Sulfur - Basalt) * ((level - amount) * hue * fine);
             moved.a = c.a;
             data.vertColor = moved;
         }

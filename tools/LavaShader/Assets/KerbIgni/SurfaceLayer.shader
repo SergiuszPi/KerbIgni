@@ -113,20 +113,19 @@ Shader "KerbIgni/SurfaceLayer"
                 float texel = 2 * UNITY_PI * _IgniRadius * _ColorMap_TexelSize.x;
                 float3 map = tex2Dlod(_ColorMap, float4(MapUv(normalize(bent)), 0, max(log2(footprint / texel), 0))).rgb;
 
-                // Сколько в точке серы, и тот же переход базальт - сера, но резкий и изрезанный (SulfurDetail.cs
-                // делает то же по вершинам, там, где слоя нет).
+                // Сколько в точке серы, и шум по краям пятен (SulfurDetail.cs делает то же по вершинам, там, где слоя
+                // нет). Без порога: с ним мягкий налёт вокруг пятен пропадал бы.
                 const float3 basalt = float3(10, 9, 9) / 255, sulfur = float3(205, 172, 30) / 255;
                 float red = max(map.r, 0.001);
                 float hue = saturate((map.g / red - 0.64) / 0.08) * saturate((0.68 - map.b / red) / 0.1);
                 float amount = saturate((map.r - basalt.r) / (sulfur.r - basalt.r)) * hue;
                 float ragged = 0.40 * Wave(p, 300, footprint) + 0.28 * Wave(p, 130, footprint)
                     + 0.18 * Wave(p, 55, footprint) + 0.12 * Wave(p, 22, footprint) + 0.08 * Wave(p, 9, footprint);
-                float level = amount + ragged * 0.7 * saturate(amount / 0.2);
-                float band = 0.03 + saturate(footprint / 600) * 0.15;
-                float sharp = smoothstep(0.5 - band, 0.5 + band, level);
+                // В сплошной середине пятна рябь гаснет, у чистого базальта тоже.
+                float level = saturate(amount + ragged * 0.6 * saturate(amount / 0.2) * saturate((1 - amount) * 2));
 
-                float3 color = map + (sulfur - basalt) * (sharp - amount) * hue;
-                float yellow = saturate(sharp * hue);
+                float3 color = map + (sulfur - basalt) * (level - amount) * hue;
+                float yellow = saturate(level * hue);
                 float grey = dot(color, float3(0.299, 0.587, 0.114));
                 color = lerp(color, (grey + (color - grey) * _IgniSaturation) * _IgniSulfur, yellow);
                 color *= lerp(_IgniBasalt, 1, max(yellow, saturate((map.r - 0.4) / 0.1)));
