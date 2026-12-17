@@ -158,14 +158,26 @@ namespace KerbIgni
             Debug.Log("[KerbIgni] Россыпи включены");
         }
 
+        // Число кристаллов в кусте и шпиле заложено в сетку: при смене ползунка сетки строятся заново.
+        private void RebuildCrystalMeshes()
+        {
+            foreach (Group group in new[] { Group.Cluster, Group.Spire })
+            for (int v = 0; v < 2; v++)
+            {
+                int slot = (int)group * 2 + v;
+                if (_meshes[slot] != null) Destroy(_meshes[slot]);
+                _meshes[slot] = MakeMesh((int)group, v);
+            }
+        }
+
         private static Mesh MakeMesh(int group, int variant)
         {
             switch ((Group)group)
             {
                 case Group.Rock: return ScatterMeshes.Rock(variant);
                 case Group.Slab: return ScatterMeshes.Slab(variant);
-                case Group.Cluster: return ScatterMeshes.Cluster(variant);
-                case Group.Spire: return ScatterMeshes.Spire(variant);
+                case Group.Cluster: return ScatterMeshes.Cluster(variant, (int)VolcanoTuning.ClusterCrystals);
+                case Group.Spire: return ScatterMeshes.Spire(variant, (int)VolcanoTuning.SpireCrystals);
                 case Group.Gravel: return ScatterMeshes.Gravel(variant, false);
                 case Group.GravelFine: return ScatterMeshes.Gravel(variant, true);
                 default: return ScatterMeshes.Boulder(variant);
@@ -196,7 +208,7 @@ namespace KerbIgni
         {
             Vessel vessel = FlightGlobals.ActiveVessel;
             _active = vessel != null && vessel.mainBody == _body && _body.pqsController != null
-                && vessel.radarAltitude < MaxRadarAltitude && VolcanoTuning.ScatterDensity > 0 && !MapView.MapIsEnabled;
+                && vessel.radarAltitude < MaxRadarAltitude && (VolcanoTuning.ScatterDensity > 0 || VolcanoTuning.ClusterDensity > 0 || VolcanoTuning.SpireDensity > 0) && !MapView.MapIsEnabled;
             if (!_active)
             {
                 if (_chunks[0].Count + _chunks[1].Count > 0 && (vessel == null || vessel.mainBody != _body)) Clear();
@@ -206,6 +218,7 @@ namespace KerbIgni
             {
                 _version = VolcanoTuning.Version;
                 Clear();
+                RebuildCrystalMeshes();
             }
             if (!GroundMap.Ready)
             {
@@ -242,12 +255,12 @@ namespace KerbIgni
                 v.z + qw * tz + (qx * ty - qy * tx));
         }
 
-        // Множитель числа предметов группы: у кристаллов свои ползунки.
+        // Множитель числа предметов группы: у кристаллов свои ползунки, общая густота на них не действует.
         private static double GroupCount(Group group)
         {
-            if (group == Group.Cluster) return VolcanoTuning.ClusterCount;
-            if (group == Group.Spire) return VolcanoTuning.SpireCount;
-            return 1;
+            if (group == Group.Cluster) return VolcanoTuning.ClusterDensity;
+            if (group == Group.Spire) return VolcanoTuning.SpireDensity;
+            return VolcanoTuning.ScatterDensity;
         }
 
         // Правила участка, дальность которых достаёт до аппарата: остальные строятся, когда он подлетит.
@@ -350,7 +363,7 @@ namespace KerbIgni
                 var random = new System.Random(unchecked(key.x * 73856093 ^ key.y * 19349663 ^ key.z * 83492791
                     ^ tierIndex * 1597334677 ^ r * 668265263));
                 // Кандидатов берётся вдвое больше, чем в среднем: место с хорошим совпадением принимает почти всех.
-                double count = rule.Density * 2 * cell * cell * VolcanoTuning.ScatterDensity * GroupCount(rule.Group);
+                double count = rule.Density * 2 * cell * cell * GroupCount(rule.Group);
                 int n = (int)count + (random.NextDouble() < count - Math.Floor(count) ? 1 : 0);
                 for (int i = 0; i < n; i++)
                 {
@@ -408,7 +421,8 @@ namespace KerbIgni
 
                 var turn = Quaternion.Euler((c.B - 0.5f) * 2 * rule.Tilt, c.A * 360, (c.D - 0.5f) * 2 * rule.Tilt);
                 Quaternion orientation = Quaternion.FromToRotation(Vector3.up, upBody) * turn;
-                float size = Mathf.Lerp(rule.Min, rule.Max, c.C * c.C) * VolcanoTuning.ScatterSize;
+                bool crystal = rule.Group == Group.Cluster || rule.Group == Group.Spire;
+                float size = Mathf.Lerp(rule.Min, rule.Max, c.C * c.C) * (crystal ? 1 : VolcanoTuning.ScatterSize);
                 Vector3 scale;
                 switch (rule.Group)
                 {

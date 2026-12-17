@@ -19,11 +19,13 @@ namespace KerbIgni
             SteamAlpha = 1.74f, SteamWhite = 1;
         public static float HissVolume = 1, HissDistance = 450;
         // Размер конуса и глыб у жерла, 0 - без них.
-        public static float RockSize = 1;
+        public static float RockSize = 1.56f;
         // Россыпи по земле (ScatterField): густота, размер, дальность (множители) и тени, 0 или 1.
-        public static float ScatterDensity = 1, ScatterSize = 1, ScatterRange = 1, ScatterShadows = 1, ScatterBump = 1;
-        // Серные кристаллы: высота и число кустов и шпилей, множители.
-        public static float ClusterHeight = 1, ClusterCount = 1, SpireHeight = 1, SpireCount = 1;
+        public static float ScatterDensity = 1.94f, ScatterSize = 1.29f, ScatterRange = 1, ScatterShadows = 1, ScatterBump = 1;
+        // Серные кристаллы (2026-12-17): высота и густота - множители, число - кристаллов в кусте и в шпиле с спутниками.
+        // Общие густота и размер россыпи на них не действуют: автору было не подобрать, когда ползунки множат друг друга.
+        public static float ClusterHeight = 2.32f, ClusterDensity = 3.18f, ClusterCrystals = 10;
+        public static float SpireHeight = 2.53f, SpireDensity = 0.64f, SpireCrystals = 5;
 
         /// <summary>Растёт, когда струи надо собрать заново.</summary>
         public static int Version;
@@ -65,12 +67,16 @@ namespace KerbIgni
         private float _rebuildAt = -1;
         private Rect _window = new Rect(500, 100, 430, 0);
         private Rect _crystalWindow = new Rect(950, 100, 430, 0);
-        private static Slider[] _crystalSliders;
+        private static Slider[] _crystalSliders, _fountainSliders;
+        private Rect _fountainWindow = new Rect(1400, 100, 430, 0);
 
         private static Slider S(string key, string label, float min, float max, Func<float> get, Action<float> set,
             bool vents = false)
         {
-            return new Slider { Key = key, Label = label, Min = min, Max = max, Start = get(), Get = get, Set = set, Vents = vents };
+            // Исходное значение стоит в середине шкалы (просьба автора 2026-12-17): шкала симметрична вокруг него, от min до 2*start-min.
+            float start = get();
+            float top = 2 * start - min > min ? 2 * start - min : max;
+            return new Slider { Key = key, Label = label, Min = min, Max = top, Start = start, Get = get, Set = set, Vents = vents };
         }
 
         // Один раз за запуск: исходные значения берутся до первой правки.
@@ -106,10 +112,27 @@ namespace KerbIgni
         // Серные кристаллы (2026-12-17): высота и число отдельно для кустов (до 330 м) и шпилей (до 1,5 км).
         private static Slider[] CrystalSliders => _crystalSliders ?? (_crystalSliders = new[]
         {
-            S("ClusterHeight", "Кусты: высота (1 - как в моде)", 0.2f, 4, () => VolcanoTuning.ClusterHeight, v => VolcanoTuning.ClusterHeight = v, true),
-            S("ClusterCount", "Кусты: число (0 - нет)", 0, 5, () => VolcanoTuning.ClusterCount, v => VolcanoTuning.ClusterCount = v, true),
-            S("SpireHeight", "Шпили: высота (1 - как в моде)", 0.2f, 4, () => VolcanoTuning.SpireHeight, v => VolcanoTuning.SpireHeight = v, true),
-            S("SpireCount", "Шпили: число (0 - нет)", 0, 8, () => VolcanoTuning.SpireCount, v => VolcanoTuning.SpireCount = v, true),
+            S("ClusterHeight", "Кусты: высота", 0.2f, 4, () => VolcanoTuning.ClusterHeight, v => VolcanoTuning.ClusterHeight = v, true),
+            S("ClusterDensity", "Кусты: густота (0 - нет)", 0, 5, () => VolcanoTuning.ClusterDensity, v => VolcanoTuning.ClusterDensity = v, true),
+            S("ClusterCrystals", "Кусты: кристаллов в кусте", 1, 16, () => VolcanoTuning.ClusterCrystals, v => VolcanoTuning.ClusterCrystals = Mathf.Round(v), true),
+            S("SpireHeight", "Шпили: высота", 0.2f, 4, () => VolcanoTuning.SpireHeight, v => VolcanoTuning.SpireHeight = v, true),
+            S("SpireDensity", "Шпили: густота (0 - нет)", 0, 5, () => VolcanoTuning.SpireDensity, v => VolcanoTuning.SpireDensity = v, true),
+            S("SpireCrystals", "Шпили: кристаллов в шпиле", 1, 8, () => VolcanoTuning.SpireCrystals, v => VolcanoTuning.SpireCrystals = Mathf.Round(v), true),
+        });
+
+        // Лавовые фонтаны (2026-12-17): свой переключатель в Kerb Navigator (FountainPanel) и своя запись.
+        private static Slider[] FountainSliders => _fountainSliders ?? (_fountainSliders = new[]
+        {
+            S("MinHeight", "Высота: от, м", 5, 150, () => FountainTuning.MinHeight, v => FountainTuning.MinHeight = v),
+            S("MaxHeight", "Высота: до, м", 5, 300, () => FountainTuning.MaxHeight, v => FountainTuning.MaxHeight = v),
+            S("Height", "Высота: множитель", 0.3f, 3, () => FountainTuning.Height, v => FountainTuning.Height = v),
+            S("Rate", "Частота (в секунду, 0 - нет)", 0, 3, () => FountainTuning.Rate, v => FountainTuning.Rate = v),
+            S("MaxActive", "Одновременно не больше", 1, 20, () => FountainTuning.MaxActive, v => FountainTuning.MaxActive = Mathf.Round(v)),
+            S("Range", "Дальность, м", 500, 12000, () => FountainTuning.Range, v => FountainTuning.Range = v),
+            S("Duration", "Длительность струи, с", 0.5f, 10, () => FountainTuning.Duration, v => FountainTuning.Duration = v),
+            S("DropSize", "Капли: размер", 0.3f, 4, () => FountainTuning.DropSize, v => FountainTuning.DropSize = v),
+            S("Glow", "Яркость и густота", 0.2f, 3, () => FountainTuning.Glow, v => FountainTuning.Glow = v),
+            S("Volume", "Звук: громкость", 0, 2, () => FountainTuning.Volume, v => FountainTuning.Volume = v),
         });
 
         private void Update()
@@ -122,39 +145,76 @@ namespace KerbIgni
             }
         }
 
-        private bool Visible
+        private bool OnIgni
         {
             get
             {
                 CelestialBody body = FlightGlobals.currentMainBody;
-                return _shown && IgniSettings.VolcanoPanel && body != null && body.bodyName == BodyName;
+                return _shown && body != null && body.bodyName == BodyName;
             }
         }
 
+        // Окно кристаллов включается своим переключателем в Kerb Navigator (CrystalPanel), независимо от панели вулканов.
         private void OnGUI()
         {
-            bool visible = Visible;
-            if (visible)
-            {
-                GUI.skin = HighLogic.Skin;
-                _window = GUILayout.Window(GetInstanceID(), _window, Draw, "Игни: вулканы (Alt+U)", GUILayout.Width(430));
-                _crystalWindow = GUILayout.Window(GetInstanceID() + 1, _crystalWindow, DrawCrystals, "Игни: серные кристаллы",
+            bool volcano = OnIgni && IgniSettings.VolcanoPanel;
+            bool crystal = OnIgni && IgniSettings.CrystalPanel;
+            bool fountain = OnIgni && IgniSettings.FountainPanel;
+            if (volcano || crystal || fountain) GUI.skin = HighLogic.Skin;
+            if (fountain)
+                _fountainWindow = GUILayout.Window(GetInstanceID() + 2, _fountainWindow, DrawFountains,
+                    "Игни: лавовые фонтаны (Alt+U)", GUILayout.Width(430));
+            if (volcano)
+                _window = GUILayout.Window(GetInstanceID(), _window, Draw, "Игни: эффекты и камни (Alt+U)", GUILayout.Width(430));
+            if (crystal)
+                _crystalWindow = GUILayout.Window(GetInstanceID() + 1, _crystalWindow, DrawCrystals, "Игни: серные кристаллы (Alt+U)",
                     GUILayout.Width(430));
-            }
             // Без замка колесо мыши над окном заодно крутит камеру.
-            bool over = visible && (_window.Contains(Event.current.mousePosition)
-                || _crystalWindow.Contains(Event.current.mousePosition));
+            bool over = (volcano && _window.Contains(Event.current.mousePosition))
+                || (crystal && _crystalWindow.Contains(Event.current.mousePosition))
+                || (fountain && _fountainWindow.Contains(Event.current.mousePosition));
             if (over == _locked) return;
             _locked = over;
             if (over) InputLockManager.SetControlLock(ControlTypes.CAMERACONTROLS | ControlTypes.MAP_UI, Lock);
             else InputLockManager.RemoveControlLock(Lock);
         }
 
+        private void DrawFountains(int id)
+        {
+            DrawSliders(FountainSliders);
+            GUILayout.BeginHorizontal();
+            if (GUILayout.Button("Записать")) SaveFountains();
+            if (GUILayout.Button("Вернуть исходное"))
+                foreach (Slider s in FountainSliders) Change(s, s.Start);
+            GUILayout.EndHorizontal();
+            GUI.DragWindow();
+        }
+
+        private static void SaveFountains()
+        {
+            var text = new StringBuilder();
+            foreach (Slider s in FountainSliders)
+                text.Append(s.Key).Append(" = ").Append(s.Get().ToString("0.###", CultureInfo.InvariantCulture)).Append('\n');
+            try
+            {
+                File.WriteAllText(LavaAssets.Data + "fountain_tuned.txt", text.ToString(), new UTF8Encoding(false));
+                ScreenMessages.PostScreenMessage("Записано в PluginData/fountain_tuned.txt", 4f);
+            }
+            catch (IOException e)
+            {
+                ScreenMessages.PostScreenMessage("Не записалось: " + e.Message, 6f);
+            }
+            Debug.Log("[KerbIgni] Подобранные фонтаны:\n" + text);
+        }
+
         private void DrawCrystals(int id)
         {
             DrawSliders(CrystalSliders);
+            GUILayout.BeginHorizontal();
+            if (GUILayout.Button("Записать")) Save();
             if (GUILayout.Button("Вернуть исходное"))
                 foreach (Slider s in CrystalSliders) Change(s, s.Start);
+            GUILayout.EndHorizontal();
             GUI.DragWindow();
         }
 

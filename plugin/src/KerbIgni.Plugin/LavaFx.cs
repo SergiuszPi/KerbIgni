@@ -131,6 +131,8 @@ namespace KerbIgni
         }
 
         // Глухой удар и затухающее шипение с потрескиванием, 1,8 с.
+        public static AudioClip HissClip() => Hiss();
+
         private static AudioClip Hiss()
         {
             if (_hiss != null) return _hiss;

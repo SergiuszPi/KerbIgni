@@ -102,12 +102,13 @@ namespace KerbIgni
         }
 
         /// <summary>Куст серных кристаллов: шестигранные столбики с острыми концами, веером, высотой до 1.</summary>
-        public static Mesh Cluster(int variant)
+        public static Mesh Cluster(int variant, int crystals = 10)
         {
             var random = new System.Random(7300 + variant * 71);
             var b = new Builder();
             Color baseColor = variant == 0 ? CrystalBase : PaleBase, tipColor = variant == 0 ? CrystalTip : PaleTip;
-            int count = 5 + random.Next(4);
+            random.Next(4); // раньше число кристаллов брали отсюда; вызов остаётся, чтобы формы остальных не сдвинулись
+            int count = Mathf.Max(1, crystals);
             for (int i = 0; i < count; i++)
             {
                 float tall = i == 0 ? 1 : 0.35f + 0.45f * (float)random.NextDouble();
@@ -122,15 +123,16 @@ namespace KerbIgni
         }
 
         /// <summary>Высокий шпиль: один толстый кристалл высотой около 4 и два спутника, как столбы на Мохо.</summary>
-        public static Mesh Spire(int variant)
+        public static Mesh Spire(int variant, int crystals = 5)
         {
             var random = new System.Random(8800 + variant * 29);
             var b = new Builder();
             Color baseColor = variant == 0 ? PaleBase : CrystalBase, tipColor = variant == 0 ? PaleTip : CrystalTip;
             Crystal(random, b, new Vector3(0, -0.6f, 0), Vector3.up, 4.2f, 0.38f, baseColor, tipColor, 1.1f);
-            for (int i = 0; i < 2; i++)
+            int companions = Mathf.Max(0, crystals - 1);
+            for (int i = 0; i < companions; i++)
             {
-                float around = (i + (float)random.NextDouble()) * Mathf.PI;
+                float around = (i + (float)random.NextDouble()) * Mathf.PI * 2 / companions;
                 float lean = 0.18f + 0.2f * (float)random.NextDouble();
                 Vector3 axis = new Vector3(Mathf.Sin(lean) * Mathf.Cos(around), Mathf.Cos(lean), Mathf.Sin(lean) * Mathf.Sin(around));
                 Crystal(random, b, new Vector3(Mathf.Cos(around) * 0.45f, -0.6f, Mathf.Sin(around) * 0.45f), axis,
