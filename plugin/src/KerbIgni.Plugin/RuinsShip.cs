@@ -19,7 +19,8 @@ namespace KerbIgni
         private const string BodyName = "Igni";
         // Слой «Local Scenery»: на нём коллайдеры рельефа, с ним сталкиваются аппараты и кербонавты.
         private const int SceneryLayer = 15;
-        private const float Length = 100, Width = 20, Height = 20;
+        private const float Length = 100, Width = 20;
+        public const float Height = 20;
         // Корпус заглублен в землю: на склоне щели под ним не будет.
         private const float Sink = 3;
 
