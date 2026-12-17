@@ -11,6 +11,13 @@ namespace KerbIgni
     {
         private const string Prefix = "#LOC_KerbIgni_Panel_";
 
+        /// <summary>Подпись звездолёта (Чертежи): ключ #LOC_KerbIgni_Blueprints_ плюс ключ.</summary>
+        public static string Blueprints(string key, string fallback)
+        {
+            string text = Localizer.Format("#LOC_KerbIgni_Blueprints_" + key);
+            return text.StartsWith("#LOC_") ? fallback : text;
+        }
+
         /// <summary>Текст по ключу; fallback - запасной, с «{0}» вместо подставляемых значений.</summary>
         public static string T(string key, string fallback, params object[] args)
         {

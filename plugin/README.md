@@ -26,6 +26,8 @@
 | `LavaGlow` | свечение лавы на виде с орбиты и на карте |
 | `LavaOcean` | заменяет материал океана Игни своим шейдером лавы из `PluginData/igni_shaders.bundle` |
 | `AtmoTuner` | панель ползунков свечения атмосферы (Scatterer), включается в отладке Kerb Navigator, Alt+Y; остаётся в релизе (`DEVELOPMENT.md` §9) |
+| `BlueprintsPatch` | этап 6: два постфикса Harmony: узлы «Чертежи», двигателя и топлива в дереве (`RDTechTree.GetTechNodesFromDB`) и запись `ProtoTechNode` в старых сохранениях (`ResearchAndDevelopment.OnLoad`); `Unlock()` открывает «Чертежи» |
+| `BlueprintsFinder` | аддон полёта: кербонавт на EVA ближе 150 м по поверхности к `RuinsSite.Latitude/Longitude` открывает «Чертежи» и видит сообщение |
 | `Loc` | подписи панелей на языке игры из `Localization/IgniPanels.cfg`, русский текст в коде запасной |
 | `TuningLoader`, `TunedFile` | при запуске применяют числа вулканов, кристаллов и фонтанов из `PluginData/*_tuned.txt` (файл с другой `Version` пропускается); атмосферу и цвет земли применяют `AtmoTuner` и `SurfaceTuner` |
 | `IgniSettings` | переключатели отладочных панелей; их рисует окно настроек Kerb Navigator |
@@ -66,6 +68,12 @@
 **`RuinsSite`** (2026-12-17). Список кандидатов `PluginData/Igni_ruins.csv` пишет генератор (`--mod`), зерно создаётся при первом запуске.
 В `KSP.log` строка `[KerbIgni] Развалины: кандидат N из M` с широтой и долготой игры; пока в `Igni.cfg` нет блока `City2` с
 `objectName = KerbIgniRuins` (этап 5), в конце «блоков City2 обновлено: 0». Удалить `ruins_seed.txt` - место сменится.
+
+**`BlueprintsPatch`, `BlueprintsFinder`** (2026-12-17). Строки «Узел «Чертежи» и сохранения», «Чертежи у развалин» и «Детали антиматерии»
+в таблице проверок `DEVELOPMENT.md`. В `KSP.log`: два `[KerbIgni] Патч Harmony` (`RDTechTree.GetTechNodesFromDB`,
+`ResearchAndDevelopment.OnLoad`), «Узлов звездолёта добавлено в сохранение», при находке «Чертежи найдены». Подписи узлов, деталей
+и ресурса - `Localization/IgniBlueprints.cfg` (ключи `#LOC_KerbIgni_Blueprints_`, в коде `Loc.Blueprints`). Радиус открытия -
+`BlueprintsFinder.Radius`. Детали и ресурс лежат в `mod/KerbIgni/Parts` и `Resources`, числа в них - заглушки до этапа 8.
 
 **`SurfaceTuner`** (2026-12-16). Панель цвета земли: в настройках Kerb Navigator включить «Включить отладку», затем
 «Панель цвета поверхности». Ползунки меняют базальт, серу и шум цвета после «Применить» (рельеф строится заново),
