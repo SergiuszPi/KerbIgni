@@ -28,7 +28,7 @@ namespace KerbIgni
                 if (BlueprintsPatch.IsUnlocked()) { _done = true; return; }
                 Vessel vessel = FlightGlobals.ActiveVessel;
                 if (vessel == null || !vessel.isEVA || vessel.mainBody == null || vessel.mainBody.bodyName != BodyName) return;
-                if (Distance(vessel.mainBody.Radius, vessel.latitude, vessel.longitude) > Radius) return;
+                if (RuinsSite.SurfaceDistance(vessel.mainBody.Radius,vessel.latitude, vessel.longitude) > Radius) return;
                 if (!BlueprintsPatch.Unlock()) return;
                 _done = true;
                 Debug.Log("[KerbIgni] Чертежи найдены: " + vessel.vesselName + " у развалин, узел " + BlueprintsPatch.BlueprintsId + " открыт");
@@ -40,15 +40,6 @@ namespace KerbIgni
                 _done = true;
                 Debug.LogError("[KerbIgni] Поиск чертежей остановлен: " + e);
             }
-        }
-
-        // Расстояние по поверхности, метры (формула гаверсинусов).
-        private static double Distance(double radius, double lat, double lon)
-        {
-            double p1 = lat * Math.PI / 180, p2 = RuinsSite.Latitude * Math.PI / 180;
-            double dp = p2 - p1, dl = (RuinsSite.Longitude - lon) * Math.PI / 180;
-            double a = Math.Sin(dp / 2) * Math.Sin(dp / 2) + Math.Cos(p1) * Math.Cos(p2) * Math.Sin(dl / 2) * Math.Sin(dl / 2);
-            return 2 * radius * Math.Asin(Math.Min(1, Math.Sqrt(a)));
         }
     }
 }

@@ -10,18 +10,25 @@ namespace KerbIgni
     /// Случайное место развалин звездолёта (решено автором 2026-12-15, DEVELOPMENT.md §10). Список кандидатов в
     /// сумеречных долинах готовит генератор карт (PluginData/Igni_ruins.csv, широта и долгота карты), зерно лежит в
     /// PluginData/ruins_seed.txt и создаётся при первом запуске: у разных сохранений игрока место общее, а удалённый
-    /// файл даёт новое. Выбор идёт в ModuleManagerPostLoad: Kopernicus читает тела на секунды позже (§7), так что
-    /// широта и долгота успевают попасть в блок City2 тела Игни.
-    /// Блока City2 с objectName = KerbIgniRuins в Igni.cfg пока нет (этап 5, модель): без него место лишь пишется в
-    /// KSP.log и остаётся в Latitude и Longitude.
+    /// файл даёт новое. Выбор идёт в ModuleManagerPostLoad. До 2026-12-17 широта и долгота писались в блок City2 тела
+    /// Игни (модель .mu); решено строить звездолёт кодом (RuinsShip), блок City2 не нужен: место лишь пишется в KSP.log
+    /// и остаётся в Latitude и Longitude.
     /// </summary>
     public static class RuinsSite
     {
-        private const string BodyName = "Igni", ObjectName = "KerbIgniRuins";
 
         /// <summary>Выбранное место в координатах игры, градусы. Chosen - false, пока ModuleManager не вызвал выбор.</summary>
         public static bool Chosen;
         public static double Latitude, Longitude;
+
+        // Расстояние по поверхности от места развалин до точки, метры (формула гаверсинусов; высота не считается).
+        public static double SurfaceDistance(double radius, double lat, double lon)
+        {
+            double p1 = lat * Math.PI / 180, p2 = Latitude * Math.PI / 180;
+            double dp = p2 - p1, dl = (Longitude - lon) * Math.PI / 180;
+            double a = Math.Sin(dp / 2) * Math.Sin(dp / 2) + Math.Cos(p1) * Math.Cos(p2) * Math.Sin(dl / 2) * Math.Sin(dl / 2);
+            return 2 * radius * Math.Asin(Math.Min(1, Math.Sqrt(a)));
+        }
 
         // Метод зовёт ModuleManager у каждой сборки: он публичный, статический и без параметров (§7).
         public static void ModuleManagerPostLoad()
@@ -61,15 +68,11 @@ namespace KerbIgni
             while (Longitude > 180) Longitude -= 360;
             Chosen = true;
 
-            int written = 0;
-            foreach (UrlDir.UrlConfig url in GameDatabase.Instance.GetConfigs("Kopernicus"))
-                foreach (ConfigNode body in url.config.GetNodes("Body"))
-                    if (body.GetValue("name") == BodyName) written += Write(body);
             Debug.Log("[KerbIgni] Развалины: кандидат " + (index + 1) + " из " + count + ", зерно " + seed
                 + ", широта " + Latitude.ToString("0.###", CultureInfo.InvariantCulture)
                 + ", долгота " + Longitude.ToString("0.###", CultureInfo.InvariantCulture)
                 + " (карта " + mapLat.ToString("0.###", CultureInfo.InvariantCulture) + ", "
-                + mapLon.ToString("0.###", CultureInfo.InvariantCulture) + "); блоков City2 обновлено: " + written);
+                + mapLon.ToString("0.###", CultureInfo.InvariantCulture) + ")");
         }
 
         // Зерно из файла; нет файла - новое случайное, записанное в него. Не записалось - живёт до конца запуска.
@@ -89,20 +92,6 @@ namespace KerbIgni
                 Debug.LogWarning("[KerbIgni] Зерно развалин не записалось: " + e.Message);
             }
             return seed;
-        }
-
-        // Блоки City2 с нашим objectName на любой глубине узла тела; возвращает, сколько обновлено.
-        private static int Write(ConfigNode node)
-        {
-            int written = 0;
-            if (node.name == "City2" && node.GetValue("objectName") == ObjectName)
-            {
-                node.SetValue("lat", Latitude.ToString("R", CultureInfo.InvariantCulture), true);
-                node.SetValue("lon", Longitude.ToString("R", CultureInfo.InvariantCulture), true);
-                written++;
-            }
-            foreach (ConfigNode child in node.GetNodes()) written += Write(child);
-            return written;
         }
     }
 }
