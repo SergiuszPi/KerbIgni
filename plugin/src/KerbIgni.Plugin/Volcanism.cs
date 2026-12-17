@@ -264,6 +264,9 @@ namespace KerbIgni
                 Fog(go, (Vector3)up, vent, light);
                 return go;
             }
+            // Конус с глыбами у жерла (2026-12-17): раньше пар шёл из голой земли. Размер идёт за струёй.
+            VentRocks.Add(go, (Vector3)up, 3.5f * Mathf.Sqrt(vent.Strength) * (vent.Large ? 2 : 1) * (vent.Mid ? MidScale : 1)
+                * VolcanoTuning.RockSize, vent.Priority);
             var color = new Color(0.93f * light, 0.85f * light, 0.50f * light, Mathf.Clamp01((vent.Large ? 0.22f : 0.18f) * VolcanoTuning.SteamAlpha));
             color.b *= VolcanoTuning.SteamWhite;
 

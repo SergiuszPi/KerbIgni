@@ -18,6 +18,8 @@ namespace KerbIgni
         public static float MaxVents = 108, VentChance = 1.21f, SteamSpeed = 2.04f, SteamSize = 1.075f, SteamRate = 3,
             SteamAlpha = 1.74f, SteamWhite = 1;
         public static float HissVolume = 1, HissDistance = 450;
+        // Размер конуса и глыб у жерла, 0 - без них.
+        public static float RockSize = 1;
 
         /// <summary>Растёт, когда струи надо собрать заново.</summary>
         public static int Version;
@@ -81,6 +83,7 @@ namespace KerbIgni
             S("SteamRate", "Пар: клубов в секунду", 0.2f, 3, () => VolcanoTuning.SteamRate, v => VolcanoTuning.SteamRate = v, true),
             S("SteamAlpha", "Пар: плотность", 0, 3, () => VolcanoTuning.SteamAlpha, v => VolcanoTuning.SteamAlpha = v, true),
             S("SteamWhite", "Пар: белизна (меньше - желтее)", 0.3f, 1.5f, () => VolcanoTuning.SteamWhite, v => VolcanoTuning.SteamWhite = v, true),
+            S("RockSize", "Глыбы у жерла: размер (0 - нет)", 0, 3, () => VolcanoTuning.RockSize, v => VolcanoTuning.RockSize = v, true),
             S("MidVents", "Дальние струи: не больше", 0, 200, () => VolcanoTuning.MidVents, v => VolcanoTuning.MidVents = v, true),
             S("FogVents", "Туман: число клубов", 0, 300, () => VolcanoTuning.FogVents, v => VolcanoTuning.FogVents = v, true),
             S("FogAlpha", "Туман: плотность", 0, 4, () => VolcanoTuning.FogAlpha, v => VolcanoTuning.FogAlpha = v, true),
