@@ -8,7 +8,7 @@ namespace KerbIgni
 {
     /// <summary>
     /// Панель отладки (2026-12-16): цвет земли Игни ползунками прямо в полёте - каждая проба через карты и конфиг
-    /// стоила бы перезапуска. «Сохранить» пишет числа в файл, оттуда они переносятся в мод. Пока панель выключена в
+    /// стоила бы перезапуска. «Сохранить» пишет числа в файл; записанные числа действуют и при закрытой панели (2026-12-17). Пока файла нет и панель выключена в
     /// настройках, планета выглядит как без неё. Подписи не переведены: панель только для отладки.
     /// </summary>
     [KSPAddon(KSPAddon.Startup.Flight, false)]
@@ -43,15 +43,20 @@ namespace KerbIgni
 
         private static string FilePath => LavaAssets.Data + "surface_tuned.txt";
 
+        // Один раз за запуск: файл текущей версии есть, значит, числа применяются и при закрытой панели.
+        private static bool? _hasSaved;
+        private static bool HasSaved => (_hasSaved ?? (_hasSaved = TunedFile.ReadCurrent("surface_tuned.txt").Count > 0)).Value;
+
         private static Slider S(string key, string label, float min, float max)
         {
-            return new Slider { Key = key, Label = label, Min = min, Max = max, Value = 1, Start = 1 };
+            return new Slider { Key = key, Label = Loc.T(key, label), Min = min, Max = max, Value = 1, Start = 1 };
         }
 
         private void Update()
         {
             CelestialBody body = FlightGlobals.currentMainBody;
-            bool wanted = body != null && body.bodyName == BodyName && IgniSettings.SurfacePanel;
+            // Записанные числа действуют и при закрытой панели (2026-12-17): панели остаются в релизе.
+            bool wanted = body != null && body.bodyName == BodyName && (IgniSettings.SurfacePanel || HasSaved);
             if (wanted && !_on) TurnOn(body.pqsController);
             else if (!wanted && _on) TurnOff(true);
         }
@@ -90,6 +95,7 @@ namespace KerbIgni
             _noiseMod.order = _noiseOrder + 1;
             _alphaMod.order = _noiseOrder + 2;
             _on = true;
+            ApplyLive();
             Apply();
         }
 
@@ -109,6 +115,13 @@ namespace KerbIgni
             _surface.surfaceMaterial.SetFloat("_albedoBrightness", _albedoStart);
             SurfaceLayer.Tune(1, 1, 1, 1);
             if (rebuild) Rebuild();
+        }
+
+        // Действует сразу, без перестройки рельефа; зовётся и из окна на каждом кадре, и при включении (без окна).
+        private void ApplyLive()
+        {
+            _surface.surfaceMaterial.SetFloat("_albedoBrightness", _albedoStart * _albedo.Value);
+            SurfaceLayer.Tune(_basalt.Value, _sulfur.Value, _saturation.Value, _albedo.Value);
         }
 
         private void Apply()
@@ -135,8 +148,8 @@ namespace KerbIgni
 
         private void OnGUI()
         {
-            if (!_on) return;
-            _window = GUILayout.Window(12180717, _window, Draw, "Игни: цвет земли", HighLogic.Skin.window);
+            if (!_on || !IgniSettings.SurfacePanel) return;
+            _window = GUILayout.Window(12180717, _window, Draw, Loc.T("title_surface", "Игни: цвет земли"), HighLogic.Skin.window);
         }
 
         private void Draw(int id)
@@ -147,48 +160,42 @@ namespace KerbIgni
                 s.Value = GUILayout.HorizontalSlider(s.Value, s.Min, s.Max, HighLogic.Skin.horizontalSlider,
                     HighLogic.Skin.horizontalSliderThumb);
             }
-            _surface.surfaceMaterial.SetFloat("_albedoBrightness", _albedoStart * _albedo.Value);
-            SurfaceLayer.Tune(_basalt.Value, _sulfur.Value, _saturation.Value, _albedo.Value);
-            if (GUILayout.Button("Применить", HighLogic.Skin.button)) Apply();
-            if (GUILayout.Button("Сбросить", HighLogic.Skin.button))
+            ApplyLive();
+            if (GUILayout.Button(Loc.T("btn_apply", "Применить"), HighLogic.Skin.button)) Apply();
+            if (GUILayout.Button(Loc.T("btn_clear", "Сбросить"), HighLogic.Skin.button))
             {
                 foreach (Slider s in All) s.Value = s.Start;
                 Apply();
             }
-            if (GUILayout.Button("Сохранить", HighLogic.Skin.button)) Save();
+            if (GUILayout.Button(Loc.T("btn_save", "Записать"), HighLogic.Skin.button)) Save();
             if (_status.Length > 0) GUILayout.Label(_status, HighLogic.Skin.label);
             GUI.DragWindow();
         }
 
         private void Save()
         {
-            var text = new StringBuilder();
+            var text = new StringBuilder(TunedFile.Header);
             foreach (Slider s in All)
                 text.Append(s.Key).Append(" = ").Append(s.Value.ToString("F3", CultureInfo.InvariantCulture)).Append('\n');
             try
             {
                 File.WriteAllText(FilePath, text.ToString(), new UTF8Encoding(false));
-                _status = "Сохранено в PluginData/surface_tuned.txt";
+                _status = Loc.T("msg_saved", "Записано в PluginData/{0}", "surface_tuned.txt");
+                _hasSaved = true;
             }
             catch (IOException e)
             {
-                _status = "Не записалось: " + e.Message;
+                _status = Loc.T("msg_failed", "Не записалось: {0}", e.Message);
             }
             Debug.Log("[KerbIgni] Цвет земли:\n" + text);
         }
 
         private void Load()
         {
-            if (!File.Exists(FilePath)) return;
-            foreach (string line in File.ReadAllLines(FilePath))
-            {
-                string[] pair = line.Split('=');
-                if (pair.Length != 2) continue;
-                foreach (Slider s in All)
-                    if (s.Key == pair[0].Trim()
-                        && float.TryParse(pair[1].Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out float v))
-                        s.Value = Mathf.Clamp(v, s.Min, s.Max);
-            }
+            var values = TunedFile.ReadCurrent("surface_tuned.txt");
+            foreach (Slider s in All)
+                if (values.TryGetValue(s.Key, out string text) && TunedFile.TryFloat(text, out float v))
+                    s.Value = Mathf.Clamp(v, s.Min, s.Max);
         }
     }
 

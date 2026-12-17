@@ -62,7 +62,7 @@ namespace KerbIgni
         private Rect _window = new Rect(60, 100, 430, 0);
 
         private static Slider S(string field, string label, int axis, float max)
-            => new Slider { Field = field, Label = label, Axis = axis, Max = max };
+            => new Slider { Field = field, Label = Loc.T(axis < 0 ? field : field + axis, label), Axis = axis, Max = max };
 
         private void Update()
         {
@@ -71,7 +71,9 @@ namespace KerbIgni
             if (_node != null || Time.unscaledTime < _nextSearch) return;
             _nextSearch = Time.unscaledTime + 1;
             _node = FindNode();
-            if (_node != null) ReadValues();
+            if (_node == null) return;
+            ReadValues();
+            LoadSaved();
         }
 
         private static Component FindNode()
@@ -109,6 +111,43 @@ namespace KerbIgni
             {
                 object target = i < PointFields ? Points[0] : _node;
                 _fast[i].Value = _fast[i].Start = (float)Get(target, _fast[i].Field);
+            }
+        }
+
+        // Числа из atmo_tuned.txt (2026-12-17): применяются, как только найден узел Scatterer, без открытия панели.
+        // Start остаётся значением из записи мода, поэтому «Вернуть исходное» возвращает вид мода.
+        private void LoadSaved()
+        {
+            var values = TunedFile.Read("atmo_tuned.txt");
+            if (values.Count == 0) return;
+            try
+            {
+                int applied = 0;
+                foreach (Slider s in _slow)
+                {
+                    if (!values.TryGetValue(s.Field, out string text)) continue;
+                    string[] parts = text.Split(',');
+                    int index = s.Axis < 0 ? 0 : s.Axis;
+                    if (index < parts.Length && TunedFile.TryFloat(parts[index].Trim(), out float v))
+                    {
+                        s.Value = v;
+                        applied++;
+                    }
+                }
+                foreach (Slider s in _fast)
+                    if (values.TryGetValue(s.Field, out string text) && TunedFile.TryFloat(text, out float v))
+                    {
+                        s.Value = v;
+                        applied++;
+                    }
+                ApplyFast();
+                Recompute();
+                Debug.Log("[KerbIgni] Сохранённая атмосфера atmo_tuned.txt: применено " + applied + " из "
+                    + (_slow.Length + _fast.Length));
+            }
+            catch (Exception e)
+            {
+                Debug.LogError("[KerbIgni] Сохранённая атмосфера не применилась: " + e);
             }
         }
 
@@ -165,7 +204,7 @@ namespace KerbIgni
             string report = Report();
             File.WriteAllText(path, report, new UTF8Encoding(false));
             Debug.Log("[KerbIgni] Подобранная атмосфера:\n" + report);
-            ScreenMessages.PostScreenMessage("Записано в PluginData/atmo_tuned.txt", 4f);
+            ScreenMessages.PostScreenMessage(Loc.T("msg_saved", "Записано в PluginData/{0}", "atmo_tuned.txt"), 4f);
         }
 
         private void OnGUI()
@@ -174,7 +213,7 @@ namespace KerbIgni
             if (visible)
             {
                 GUI.skin = HighLogic.Skin;
-                _window = GUILayout.Window(GetInstanceID(), _window, Draw, "Игни: свечение (Alt+Y)",
+                _window = GUILayout.Window(GetInstanceID(), _window, Draw, Loc.T("title_atmo", "Игни: свечение") + " (Alt+Y)",
                     GUILayout.Width(430));
             }
             // Без замка колесо мыши над окном заодно крутит камеру.
@@ -187,18 +226,18 @@ namespace KerbIgni
 
         private void Draw(int id)
         {
-            GUILayout.Label("Сразу:");
+            GUILayout.Label(Loc.T("lbl_now", "Сразу:"));
             bool changed = false;
             foreach (Slider s in _fast) changed |= Row(s);
             if (changed) ApplyFast();
 
-            GUILayout.Label("Цвет (после кнопки «Пересчитать»):");
+            GUILayout.Label(Loc.T("lbl_color", "Цвет (после кнопки «Пересчитать»):"));
             foreach (Slider s in _slow) Row(s);
-            if (GUILayout.Button("Пересчитать")) Recompute();
+            if (GUILayout.Button(Loc.T("btn_recompute", "Пересчитать"))) Recompute();
 
             GUILayout.BeginHorizontal();
-            if (GUILayout.Button("Записать")) Save();
-            if (GUILayout.Button("Вернуть исходное"))
+            if (GUILayout.Button(Loc.T("btn_save", "Записать"))) Save();
+            if (GUILayout.Button(Loc.T("btn_reset", "Вернуть исходное")))
             {
                 foreach (Slider s in _slow) s.Value = s.Start;
                 foreach (Slider s in _fast) s.Value = s.Start;

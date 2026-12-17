@@ -7,19 +7,22 @@ using UnityEngine;
 namespace KerbIgni
 {
     /// <summary>
-    /// Числа кипения, брызг, фумарол и шипения, которые меняет панель. Всё, кроме числа струй и дальности шипения, -
-    /// множители чисел в коде. Значения по умолчанию подобраны автором на панели 2026-12-16.
+    /// Числа кипения, брызг, фумарол и шипения, которые меняет панель. С 2026-12-17 это сами величины в метрах,
+    /// секундах и долях, а не множители кода (запись панели не зависит от базы, которую потом поменяют в коде):
+    /// брызги, пар, туман, шипение и глыбы. Множителями остаются пузыри (параметры шейдера), густота мест струй и
+    /// россыпи: у них в коде таблица правил, единого числа нет. Значения по умолчанию подобраны автором на панели
+    /// 2026-12-16 и пересчитаны в единицы без смены вида (база x множитель).
     /// </summary>
     internal static class VolcanoTuning
     {
         public static float Bubbles = 2.5f, BubbleSize = 3, BubbleRate = 1;
-        public static float SprayRate = 4, SpraySpeed = 3, SpraySize = 3;
-        public static float MidVents = 80, FogVents = 120, FogAlpha = 2.65f, FogSize = 1.5f;
-        public static float MaxVents = 108, VentChance = 1.21f, SteamSpeed = 2.04f, SteamSize = 1.075f, SteamRate = 3,
-            SteamAlpha = 1.74f, SteamWhite = 1;
-        public static float HissVolume = 1, HissDistance = 450;
-        // Размер конуса и глыб у жерла, 0 - без них.
-        public static float RockSize = 1.56f;
+        public static float SprayRate = 88.89f, SpraySpeed = 21, SpraySize = 3.6f;
+        public static float MidVents = 80, FogVents = 120, FogAlpha = 0.3445f, FogSize = 270;
+        public static float MaxVents = 108, VentChance = 1.21f, SteamSpeed = 18.36f, SteamSize = 32.25f, SteamRate = 21,
+            SteamAlpha = 0.3132f, SteamWhite = 1;
+        public static float HissVolume = 0.5f, HissDistance = 450;
+        // Размер конуса и глыб у жерла у струи силы 1, м; 0 - без них.
+        public static float RockSize = 5.46f;
         // Россыпи по земле (ScatterField): густота, размер, дальность (множители) и тени, 0 или 1.
         public static float ScatterDensity = 1.94f, ScatterSize = 1.29f, ScatterRange = 1, ScatterShadows = 1, ScatterBump = 1;
         // Серные кристаллы (2026-12-17): высота и густота - множители, число - кристаллов в кусте и в шпиле с спутниками.
@@ -76,7 +79,7 @@ namespace KerbIgni
             // Исходное значение стоит в середине шкалы (просьба автора 2026-12-17): шкала симметрична вокруг него, от min до 2*start-min.
             float start = get();
             float top = 2 * start - min > min ? 2 * start - min : max;
-            return new Slider { Key = key, Label = label, Min = min, Max = top, Start = start, Get = get, Set = set, Vents = vents };
+            return new Slider { Key = key, Label = Loc.T(key, label), Min = min, Max = top, Start = start, Get = get, Set = set, Vents = vents };
         }
 
         // Один раз за запуск: исходные значения берутся до первой правки.
@@ -85,17 +88,17 @@ namespace KerbIgni
             S("Bubbles", "Пузыри: заметность", 0, 2.5f, () => VolcanoTuning.Bubbles, v => VolcanoTuning.Bubbles = v),
             S("BubbleSize", "Пузыри: размер", 0.3f, 3, () => VolcanoTuning.BubbleSize, v => VolcanoTuning.BubbleSize = v),
             S("BubbleRate", "Пузыри: скорость", 0, 3, () => VolcanoTuning.BubbleRate, v => VolcanoTuning.BubbleRate = v),
-            S("SprayRate", "Брызги: частота", 0, 4, () => VolcanoTuning.SprayRate, v => VolcanoTuning.SprayRate = v),
-            S("SpraySpeed", "Брызги: высота", 0.3f, 3, () => VolcanoTuning.SpraySpeed, v => VolcanoTuning.SpraySpeed = v),
-            S("SpraySize", "Брызги: размер", 0.3f, 3, () => VolcanoTuning.SpraySize, v => VolcanoTuning.SpraySize = v),
+            S("SprayRate", "Брызги: всплесков в секунду", 0, 200, () => VolcanoTuning.SprayRate, v => VolcanoTuning.SprayRate = v),
+            S("SpraySpeed", "Брызги: скорость, м/с", 6, 60, () => VolcanoTuning.SpraySpeed, v => VolcanoTuning.SpraySpeed = v),
+            S("SpraySize", "Брызги: размер, м", 1, 10, () => VolcanoTuning.SpraySize, v => VolcanoTuning.SpraySize = v),
             S("MaxVents", "Струи: не больше", 0, 200, () => VolcanoTuning.MaxVents, v => VolcanoTuning.MaxVents = v, true),
             S("VentChance", "Струи: густота мест", 0, 4, () => VolcanoTuning.VentChance, v => VolcanoTuning.VentChance = v, true),
-            S("SteamSpeed", "Пар: высота", 0.2f, 3, () => VolcanoTuning.SteamSpeed, v => VolcanoTuning.SteamSpeed = v, true),
-            S("SteamSize", "Пар: толщина", 0.2f, 3, () => VolcanoTuning.SteamSize, v => VolcanoTuning.SteamSize = v, true),
-            S("SteamRate", "Пар: клубов в секунду", 0.2f, 3, () => VolcanoTuning.SteamRate, v => VolcanoTuning.SteamRate = v, true),
-            S("SteamAlpha", "Пар: плотность", 0, 3, () => VolcanoTuning.SteamAlpha, v => VolcanoTuning.SteamAlpha = v, true),
+            S("SteamSpeed", "Пар: скорость, м/с", 3, 54, () => VolcanoTuning.SteamSpeed, v => VolcanoTuning.SteamSpeed = v, true),
+            S("SteamSize", "Пар: размер клуба, м", 6, 90, () => VolcanoTuning.SteamSize, v => VolcanoTuning.SteamSize = v, true),
+            S("SteamRate", "Пар: клубов в секунду", 4, 60, () => VolcanoTuning.SteamRate, v => VolcanoTuning.SteamRate = v, true),
+            S("SteamAlpha", "Пар: плотность", 0, 1, () => VolcanoTuning.SteamAlpha, v => VolcanoTuning.SteamAlpha = v, true),
             S("SteamWhite", "Пар: белизна (меньше - желтее)", 0.3f, 1.5f, () => VolcanoTuning.SteamWhite, v => VolcanoTuning.SteamWhite = v, true),
-            S("RockSize", "Глыбы у жерла: размер (0 - нет)", 0, 3, () => VolcanoTuning.RockSize, v => VolcanoTuning.RockSize = v, true),
+            S("RockSize", "Глыбы у жерла: размер, м (0 - нет)", 0, 10, () => VolcanoTuning.RockSize, v => VolcanoTuning.RockSize = v, true),
             S("ScatterDensity", "Россыпи: густота (0 - нет)", 0, 4, () => VolcanoTuning.ScatterDensity, v => VolcanoTuning.ScatterDensity = v, true),
             S("ScatterSize", "Россыпи: размер", 0.3f, 3, () => VolcanoTuning.ScatterSize, v => VolcanoTuning.ScatterSize = v, true),
             S("ScatterRange", "Россыпи: дальность", 0.3f, 2, () => VolcanoTuning.ScatterRange, v => VolcanoTuning.ScatterRange = v, true),
@@ -103,9 +106,9 @@ namespace KerbIgni
             S("ScatterBump", "Россыпи: рельеф камня", 0, 3, () => VolcanoTuning.ScatterBump, v => VolcanoTuning.ScatterBump = v),
             S("MidVents", "Дальние струи: не больше", 0, 200, () => VolcanoTuning.MidVents, v => VolcanoTuning.MidVents = v, true),
             S("FogVents", "Туман: число клубов", 0, 300, () => VolcanoTuning.FogVents, v => VolcanoTuning.FogVents = v, true),
-            S("FogAlpha", "Туман: плотность", 0, 4, () => VolcanoTuning.FogAlpha, v => VolcanoTuning.FogAlpha = v, true),
-            S("FogSize", "Туман: размер клубов", 0.2f, 3, () => VolcanoTuning.FogSize, v => VolcanoTuning.FogSize = v, true),
-            S("HissVolume", "Шипение: громкость", 0, 2, () => VolcanoTuning.HissVolume, v => VolcanoTuning.HissVolume = v),
+            S("FogAlpha", "Туман: плотность", 0, 1, () => VolcanoTuning.FogAlpha, v => VolcanoTuning.FogAlpha = v, true),
+            S("FogSize", "Туман: размер клубов, м", 40, 600, () => VolcanoTuning.FogSize, v => VolcanoTuning.FogSize = v, true),
+            S("HissVolume", "Шипение: громкость", 0, 1, () => VolcanoTuning.HissVolume, v => VolcanoTuning.HissVolume = v),
             S("HissDistance", "Шипение: дальность, м", 50, 1500, () => VolcanoTuning.HissDistance, v => VolcanoTuning.HissDistance = v),
         });
 
@@ -119,6 +122,33 @@ namespace KerbIgni
             S("SpireDensity", "Шпили: густота (0 - нет)", 0, 5, () => VolcanoTuning.SpireDensity, v => VolcanoTuning.SpireDensity = v, true),
             S("SpireCrystals", "Шпили: кристаллов в шпиле", 1, 8, () => VolcanoTuning.SpireCrystals, v => VolcanoTuning.SpireCrystals = Mathf.Round(v), true),
         });
+
+        /// <summary>
+        /// Применяет числа из volcano_tuned.txt и fountain_tuned.txt, которые игрок записал кнопкой «Записать»
+        /// (2026-12-17). Списки ползунков строятся до этого, поэтому «Вернуть исходное» возвращает вид мода, а не
+        /// сохранённый. Ключи, которых в файле нет или которые не разобрались, остаются как есть.
+        /// </summary>
+        internal static void LoadSaved()
+        {
+            ApplySaved(Sliders, "volcano_tuned.txt");
+            ApplySaved(CrystalSliders, "volcano_tuned.txt");
+            ApplySaved(FountainSliders, "fountain_tuned.txt");
+            VolcanoTuning.ApplyBubbles();
+        }
+
+        private static void ApplySaved(Slider[] list, string file)
+        {
+            var values = TunedFile.ReadCurrent(file);
+            if (values.Count == 0) return;
+            int applied = 0;
+            foreach (Slider s in list)
+                if (values.TryGetValue(s.Key, out string text) && TunedFile.TryFloat(text, out float value))
+                {
+                    s.Set(value);
+                    applied++;
+                }
+            Debug.Log("[KerbIgni] Сохранённые числа " + file + ": применено " + applied + " из " + list.Length);
+        }
 
         // Лавовые фонтаны (2026-12-17): свой переключатель в Kerb Navigator (FountainPanel) и своя запись.
         private static Slider[] FountainSliders => _fountainSliders ?? (_fountainSliders = new[]
@@ -163,11 +193,11 @@ namespace KerbIgni
             if (volcano || crystal || fountain) GUI.skin = HighLogic.Skin;
             if (fountain)
                 _fountainWindow = GUILayout.Window(GetInstanceID() + 2, _fountainWindow, DrawFountains,
-                    "Игни: лавовые фонтаны (Alt+U)", GUILayout.Width(430));
+                    Loc.T("title_fountain", "Игни: лавовые фонтаны") + " (Alt+U)", GUILayout.Width(430));
             if (volcano)
-                _window = GUILayout.Window(GetInstanceID(), _window, Draw, "Игни: эффекты и камни (Alt+U)", GUILayout.Width(430));
+                _window = GUILayout.Window(GetInstanceID(), _window, Draw, Loc.T("title_volcano", "Игни: эффекты и камни") + " (Alt+U)", GUILayout.Width(430));
             if (crystal)
-                _crystalWindow = GUILayout.Window(GetInstanceID() + 1, _crystalWindow, DrawCrystals, "Игни: серные кристаллы (Alt+U)",
+                _crystalWindow = GUILayout.Window(GetInstanceID() + 1, _crystalWindow, DrawCrystals, Loc.T("title_crystal", "Игни: серные кристаллы") + " (Alt+U)",
                     GUILayout.Width(430));
             // Без замка колесо мыши над окном заодно крутит камеру.
             bool over = (volcano && _window.Contains(Event.current.mousePosition))
@@ -183,8 +213,8 @@ namespace KerbIgni
         {
             DrawSliders(FountainSliders);
             GUILayout.BeginHorizontal();
-            if (GUILayout.Button("Записать")) SaveFountains();
-            if (GUILayout.Button("Вернуть исходное"))
+            if (GUILayout.Button(Loc.T("btn_save", "Записать"))) SaveFountains();
+            if (GUILayout.Button(Loc.T("btn_reset", "Вернуть исходное")))
                 foreach (Slider s in FountainSliders) Change(s, s.Start);
             GUILayout.EndHorizontal();
             GUI.DragWindow();
@@ -192,17 +222,17 @@ namespace KerbIgni
 
         private static void SaveFountains()
         {
-            var text = new StringBuilder();
+            var text = new StringBuilder(TunedFile.Header);
             foreach (Slider s in FountainSliders)
                 text.Append(s.Key).Append(" = ").Append(s.Get().ToString("0.###", CultureInfo.InvariantCulture)).Append('\n');
             try
             {
                 File.WriteAllText(LavaAssets.Data + "fountain_tuned.txt", text.ToString(), new UTF8Encoding(false));
-                ScreenMessages.PostScreenMessage("Записано в PluginData/fountain_tuned.txt", 4f);
+                ScreenMessages.PostScreenMessage(Loc.T("msg_saved", "Записано в PluginData/{0}", "fountain_tuned.txt"), 4f);
             }
             catch (IOException e)
             {
-                ScreenMessages.PostScreenMessage("Не записалось: " + e.Message, 6f);
+                ScreenMessages.PostScreenMessage(Loc.T("msg_failed", "Не записалось: {0}", e.Message), 6f);
             }
             Debug.Log("[KerbIgni] Подобранные фонтаны:\n" + text);
         }
@@ -211,8 +241,8 @@ namespace KerbIgni
         {
             DrawSliders(CrystalSliders);
             GUILayout.BeginHorizontal();
-            if (GUILayout.Button("Записать")) Save();
-            if (GUILayout.Button("Вернуть исходное"))
+            if (GUILayout.Button(Loc.T("btn_save", "Записать"))) Save();
+            if (GUILayout.Button(Loc.T("btn_reset", "Вернуть исходное")))
                 foreach (Slider s in CrystalSliders) Change(s, s.Start);
             GUILayout.EndHorizontal();
             GUI.DragWindow();
@@ -223,8 +253,8 @@ namespace KerbIgni
             DrawSliders(Sliders);
 
             GUILayout.BeginHorizontal();
-            if (GUILayout.Button("Записать")) Save();
-            if (GUILayout.Button("Вернуть исходное"))
+            if (GUILayout.Button(Loc.T("btn_save", "Записать"))) Save();
+            if (GUILayout.Button(Loc.T("btn_reset", "Вернуть исходное")))
                 foreach (Slider s in Sliders) Change(s, s.Start);
             GUILayout.EndHorizontal();
             GUI.DragWindow();
@@ -253,7 +283,7 @@ namespace KerbIgni
 
         private static void Save()
         {
-            var text = new StringBuilder();
+            var text = new StringBuilder(TunedFile.Header);
             foreach (Slider s in Sliders)
                 text.Append(s.Key).Append(" = ").Append(s.Get().ToString("0.###", CultureInfo.InvariantCulture)).Append('\n');
             foreach (Slider s in CrystalSliders)
@@ -261,11 +291,11 @@ namespace KerbIgni
             try
             {
                 File.WriteAllText(LavaAssets.Data + "volcano_tuned.txt", text.ToString(), new UTF8Encoding(false));
-                ScreenMessages.PostScreenMessage("Записано в PluginData/volcano_tuned.txt", 4f);
+                ScreenMessages.PostScreenMessage(Loc.T("msg_saved", "Записано в PluginData/{0}", "volcano_tuned.txt"), 4f);
             }
             catch (IOException e)
             {
-                ScreenMessages.PostScreenMessage("Не записалось: " + e.Message, 6f);
+                ScreenMessages.PostScreenMessage(Loc.T("msg_failed", "Не записалось: {0}", e.Message), 6f);
             }
             Debug.Log("[KerbIgni] Подобранные вулканы:\n" + text);
         }

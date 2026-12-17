@@ -243,22 +243,22 @@ namespace KerbIgni
                 return go;
             }
             // Конус с глыбами у жерла (2026-12-17): раньше пар шёл из голой земли. Размер идёт за струёй.
-            VentRocks.Add(go, (Vector3)up, 3.5f * Mathf.Sqrt(vent.Strength) * (vent.Large ? 2 : 1) * (vent.Mid ? MidScale : 1)
+            VentRocks.Add(go, (Vector3)up, Mathf.Sqrt(vent.Strength) * (vent.Large ? 2 : 1) * (vent.Mid ? MidScale : 1)
                 * VolcanoTuning.RockSize, vent.Priority);
-            var color = new Color(0.93f * light, 0.85f * light, 0.50f * light, Mathf.Clamp01((vent.Large ? 0.22f : 0.18f) * VolcanoTuning.SteamAlpha));
+            var color = new Color(0.93f * light, 0.85f * light, 0.50f * light, Mathf.Clamp01((vent.Large ? 0.22f / 0.18f : 1) * VolcanoTuning.SteamAlpha));
             color.b *= VolcanoTuning.SteamWhite;
 
             float s = vent.Strength * (vent.Large ? 4 : 1) * (vent.Mid ? MidScale : 1);
             float life = vent.Large ? 16 : 12;
-            float speed = 9 * Mathf.Sqrt(s) * VolcanoTuning.SteamSpeed;
+            float speed = Mathf.Sqrt(s) * VolcanoTuning.SteamSpeed;
             // Клубы растут вшестеро: у жерла плотный узкий ствол, наверху шапка. Размер здесь - конечный.
-            float size = 30 * Mathf.Sqrt(s) * VolcanoTuning.SteamSize;
+            float size = Mathf.Sqrt(s) * VolcanoTuning.SteamSize;
             ParticleSystem steam = LavaFx.Emitter(go.transform, _body, (Vector3)up, false, color, life * 0.7f, life * 1.3f,
                 0.8f * speed, 1.2f * speed, 0.7f * size, 1.3f * size, 5, 0.8f * Mathf.Sqrt(s), 6, 0);
             if (steam == null) return go;
             Shape(steam, (Vector3)up, speed, life);
             // Дальней струе частиц нужно меньше: клубы крупнее и смотрят на неё издалека.
-            Steady(steam, life, (vent.Mid ? 4 : vent.Large ? 10 : 7) * VolcanoTuning.SteamRate, vent.Mid ? 120 : 260);
+            Steady(steam, life, (vent.Mid ? 4f / 7 : vent.Large ? 10f / 7 : 1) * VolcanoTuning.SteamRate, vent.Mid ? 120 : 260);
             if (vent.Large && !vent.Mid) Hiss(go);
             return go;
         }
@@ -266,11 +266,11 @@ namespace KerbIgni
         // Огромный редкий клуб: по одному их почти не видно, вместе они дают жёлтый туман над землёй.
         private void Fog(GameObject go, Vector3 up, Vent vent, float light)
         {
-            var color = new Color(0.90f * light, 0.76f * light, 0.30f * light, Mathf.Clamp01(0.13f * VolcanoTuning.FogAlpha));
+            var color = new Color(0.90f * light, 0.76f * light, 0.30f * light, Mathf.Clamp01(VolcanoTuning.FogAlpha));
             float size = VolcanoTuning.FogSize * vent.Strength;
             const float life = 30;
             ParticleSystem fog = LavaFx.Emitter(go.transform, _body, up, false, color, life * 0.7f, life * 1.3f,
-                3, 18, 180 * size, 380 * size, 35, 120, 3, 0);
+                3, 18, size, size * 380 / 180, 35, 120, 3, 0);
             if (fog == null) return;
             Drift(fog, up, 0, 0.25f);
             Steady(fog, life, 0.8f, 36);
@@ -342,7 +342,7 @@ namespace KerbIgni
         // В паузе и на карте игра звуки мода сама не глушит.
         private void Volume()
         {
-            float volume = FlightDriver.Pause || MapView.MapIsEnabled ? 0 : 0.5f * VolcanoTuning.HissVolume * GameSettings.SHIP_VOLUME;
+            float volume = FlightDriver.Pause || MapView.MapIsEnabled ? 0 : VolcanoTuning.HissVolume * GameSettings.SHIP_VOLUME;
             foreach (AudioSource source in _hisses)
                 if (source != null)
                 {
@@ -388,7 +388,8 @@ namespace KerbIgni
         private void Spray(Vessel vessel)
         {
             if (Time.time < _nextSpray || FlightDriver.Pause || VolcanoTuning.SprayRate <= 0) return;
-            _nextSpray = Time.time + Random.Range(0.02f, 0.07f) / VolcanoTuning.SprayRate;
+            // Разброс 0,44-1,56 от среднего интервала 1/частота (раньше 0,02-0,07 с, делённые на множитель).
+            _nextSpray = Time.time + Random.Range(0.444f, 1.556f) / VolcanoTuning.SprayRate;
 
             Vector3d here = VesselBody(vessel);
             Vector2 offset = Random.insideUnitCircle * (float)SprayRange;
@@ -419,8 +420,8 @@ namespace KerbIgni
             // Дальние всплески крупнее: капли в 20-80 см за сотни метров меньше пикселя.
             float grow = Mathf.Pow(Mathf.Max(1, offset.magnitude / 200), 0.7f);
             float speed = VolcanoTuning.SpraySpeed * Mathf.Sqrt(grow), size = VolcanoTuning.SpraySize * grow;
-            main.startSpeed = new ParticleSystem.MinMaxCurve(2 * speed, 7 * speed);
-            main.startSize = new ParticleSystem.MinMaxCurve(0.3f * size, 1.2f * size);
+            main.startSpeed = new ParticleSystem.MinMaxCurve(2f / 7 * speed, speed);
+            main.startSize = new ParticleSystem.MinMaxCurve(0.25f * size, size);
             _spray.Emit(Random.Range(5, 16));
         }
     }
