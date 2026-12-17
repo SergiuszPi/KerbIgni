@@ -50,8 +50,6 @@ namespace KerbIgni
         private readonly List<AudioSource> _hisses = new List<AudioSource>();
 
         private CelestialBody _body;
-        private Color32[] _map;
-        private int _width, _height;
         private ParticleSystem _spray;
         private float _nextScan, _nextSpray;
 
@@ -64,7 +62,11 @@ namespace KerbIgni
             if (_body == null) enabled = false;
         }
 
-        private void OnDestroy() => Clear();
+        private void OnDestroy()
+        {
+            Clear();
+            GroundMap.Release();
+        }
 
         private void LateUpdate()
         {
@@ -126,7 +128,11 @@ namespace KerbIgni
 
         private void Scan(Vessel vessel)
         {
-            if (_map == null && !LoadMap()) return;
+            if (!GroundMap.Ready)
+            {
+                enabled = false;
+                return;
+            }
             // Долгий перелёт не должен копить ячейки без конца.
             if (_cells.Count > 200000) _cells.Clear();
             if (_midCells.Count > 200000) _midCells.Clear();
@@ -192,7 +198,7 @@ namespace KerbIgni
             string biome = ScienceUtil.GetExperimentBiome(_body, lat, lon);
             bool volcano = fromSub < 70000;
             bool rift = biome == "GreatRift";
-            double sulfur = Sulfur(lat, lon);
+            double sulfur = GroundMap.Sulfur(lat, lon);
 
             // Из серных пятен и из трещин у вулкана и разлома; на чёрной равнине изредка.
             double chance = far ? 0.4 + 0.4 * sulfur : 0.1 + 0.6 * sulfur;
@@ -217,34 +223,6 @@ namespace KerbIgni
                 Priority = random.NextDouble(),
                 Strength = (float)(0.7 + 0.6 * random.NextDouble()) * (volcano ? 1.4f : 1)
             };
-        }
-
-        private bool LoadMap()
-        {
-            Texture2D image = LavaAssets.Image("Igni_scaled_color.png");
-            if (image == null)
-            {
-                enabled = false;
-                return false;
-            }
-            _width = image.width;
-            _height = image.height;
-            _map = image.GetPixels32();
-            Destroy(image);
-            return true;
-        }
-
-        // Сколько в точке серы по карте цвета, 0..1: те же средние цвета и отбор по тону, что в SulfurDetail.
-        private double Sulfur(double lat, double lon)
-        {
-            double u = 0.25 - lon / 360;
-            u -= Math.Floor(u);
-            int x = Math.Min(_width - 1, (int)(u * _width));
-            int y = Math.Max(0, Math.Min(_height - 1, (int)((lat / 180 + 0.5) * _height)));
-            Color32 c = _map[y * _width + x];
-            float red = Mathf.Max(c.r, 1);
-            float hue = Mathf.Clamp01((c.g / red - 0.64f) / 0.08f) * Mathf.Clamp01((0.68f - c.b / red) / 0.1f);
-            return hue * Mathf.Clamp01((c.r - 10) / 195f);
         }
 
         private GameObject Create(Vent vent)

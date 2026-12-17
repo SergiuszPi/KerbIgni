@@ -20,3 +20,7 @@ tools/LavaShader/Logs/
 tools/LavaShader/Packages/
 tools/LavaShader/ProjectSettings/
 tools/LavaShader/UserSettings/
+
+# Копия ScatterMeshes.cs из плагина для предпросмотра россыпей (скрипт tools/LavaShader/preview-scatter.sh)
+tools/LavaShader/Assets/Generated/
+tools/LavaShader/Assets/Generated.meta

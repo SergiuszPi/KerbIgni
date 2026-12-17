@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using UnityEditor;
 using UnityEngine;
@@ -27,7 +28,7 @@ public static class Build
         var build = new AssetBundleBuild
         {
             assetBundleName = BundleName,
-            assetNames = new[] { ShaderPath, "Assets/KerbIgni/ScaledGlow.shader", "Assets/KerbIgni/SurfaceLayer.shader" }
+            assetNames = new[] { ShaderPath, "Assets/KerbIgni/ScaledGlow.shader", "Assets/KerbIgni/SurfaceLayer.shader", "Assets/KerbIgni/Scatter.shader" }
         };
         var result = BuildPipeline.BuildAssetBundles(temp, new[] { build },
             BuildAssetBundleOptions.ForceRebuildAssetBundle, BuildTarget.StandaloneWindows64);
@@ -93,6 +94,156 @@ public static class Build
         Shot(camera, outDir, "night_1km", 1000, 40);
         Shot(camera, outDir, "night_50km", 50000, 90);
         Shot(camera, outDir, "night_200km", 200000, 90);
+    }
+
+
+    // Россыпи: тот же шейдер и те же сетки, что в игре (ScatterMeshes копируется в Assets/Generated скриптом перед
+    // запуском). Расстановка здесь простая, по сетке: цель - глянуть на формы, цвет и свет. Запуск: -executeMethod
+    // Build.Scatter, картинки scatter_*.png в out/.
+    public static void Scatter()
+    {
+        Shader shader = AssetDatabase.LoadAssetAtPath<Shader>("Assets/KerbIgni/Scatter.shader");
+        if (shader == null || !shader.isSupported) throw new Exception("Шейдер Scatter не собрался");
+        var material = new Material(shader);
+
+        var ground = new GameObject("ground");
+        ground.AddComponent<MeshFilter>().sharedMesh = Resources.GetBuiltinResource<Mesh>("Quad.fbx");
+        var groundMaterial = new Material(Shader.Find("Standard")) { color = new Color(0.16f, 0.13f, 0.10f) };
+        groundMaterial.SetFloat("_Glossiness", 0);
+        ground.AddComponent<MeshRenderer>().sharedMaterial = groundMaterial;
+        ground.transform.rotation = Quaternion.Euler(90, 0, 0);
+        ground.transform.localScale = new Vector3(8000, 8000, 1);
+
+        var sun = new GameObject("sun").AddComponent<Light>();
+        sun.type = LightType.Directional;
+        sun.color = new Color(1f, 0.95f, 0.85f);
+        sun.shadows = LightShadows.Soft;
+        RenderSettings.ambientMode = AmbientMode.Flat;
+        RenderSettings.ambientLight = new Color(0.18f, 0.17f, 0.16f);
+
+        var camera = new GameObject("camera").AddComponent<Camera>();
+        camera.clearFlags = CameraClearFlags.SolidColor;
+        camera.backgroundColor = new Color(0.05f, 0.05f, 0.06f);
+        camera.fieldOfView = 60;
+        camera.allowHDR = false;
+
+        // Россыпь примерно той плотности, что в игре: слева чёрная равнина с камнями и плитами, справа серные пятна с
+        // кустами и шпилями, вдали крупные плиты и шпили.
+        var kinds = new[]
+        {
+            // Витрина для снимка вплотную: валуны, плита и камень на известных местах.
+            new Group(KerbIgni.ScatterMeshes.Boulder(0), 1.3f, 1.3f, 1, 0, -2f, -2f, 6, 6, true),
+            new Group(KerbIgni.ScatterMeshes.Boulder(1), 1.2f, 1.2f, 1, 0, 0.2f, 0.2f, 6.5f, 6.5f, true),
+            new Group(KerbIgni.ScatterMeshes.Slab(0), 1.4f, 1.4f, 1, 0, 2.2f, 2.2f, 6, 6, true),
+            new Group(KerbIgni.ScatterMeshes.Rock(1), 0.5f, 0.5f, 1, 0, 1.0f, 1.0f, 4.2f, 4.2f, true),
+            // Ближняя россыпь, 60 x 45 м: площадь 2700 м2 по плотностям игры (с поправкой на сторону).
+            new Group(KerbIgni.ScatterMeshes.Rock(0), 0.15f, 0.7f, 28, 20, -30, 30, 3, 45, true),
+            new Group(KerbIgni.ScatterMeshes.Rock(1), 0.15f, 0.7f, 28, 20, -30, 30, 3, 45, true),
+            new Group(KerbIgni.ScatterMeshes.Boulder(0), 1f, 3f, 3, 15, -30, 30, 6, 45, true),
+            new Group(KerbIgni.ScatterMeshes.Boulder(1), 1f, 3f, 3, 15, -30, 30, 6, 45, true),
+            new Group(KerbIgni.ScatterMeshes.Slab(0), 0.8f, 2.6f, 5, 12, -30, 20, 3, 60, true),
+            new Group(KerbIgni.ScatterMeshes.Slab(1), 0.8f, 2.6f, 5, 12, -30, 20, 3, 60, true),
+            new Group(KerbIgni.ScatterMeshes.Gravel(0, false), 0.9f, 2.2f, 40, 20, -30, 30, 2, 45, true),
+            new Group(KerbIgni.ScatterMeshes.Gravel(1, false), 0.9f, 2.2f, 40, 20, -30, 30, 2, 45, true),
+            new Group(KerbIgni.ScatterMeshes.Gravel(0, true), 0.5f, 1.1f, 270, 20, -30, 30, 2, 40, true),
+            new Group(KerbIgni.ScatterMeshes.Gravel(1, true), 0.5f, 1.1f, 270, 20, -30, 30, 2, 40, true),
+            new Group(KerbIgni.ScatterMeshes.Cluster(0), 0.5f, 1.8f, 10, 14, 0, 30, 3, 60, false),
+            new Group(KerbIgni.ScatterMeshes.Cluster(1), 0.5f, 1.8f, 10, 14, 0, 30, 3, 60, false),
+            new Group(KerbIgni.ScatterMeshes.Spire(0), 1f, 3.3f, 3, 8, 4, 30, 14, 70, false),
+            new Group(KerbIgni.ScatterMeshes.Spire(1), 1f, 3.3f, 3, 8, 4, 30, 14, 70, false),
+            // Дальний план по настоящей плотности: тот же ярус, что в игре, до 1,5 км.
+            new Group(KerbIgni.ScatterMeshes.Gravel(0, false), 5f, 11f, 880, 12, -1500, 1500, 30, 1500, true),
+            new Group(KerbIgni.ScatterMeshes.Gravel(1, false), 5f, 11f, 880, 12, -1500, 1500, 30, 1500, true),
+            new Group(KerbIgni.ScatterMeshes.Slab(1), 4f, 12f, 350, 10, -1500, 1500, 30, 1500, true),
+            new Group(KerbIgni.ScatterMeshes.Spire(0), 1f, 3.3f, 110, 8, 0, 1500, 70, 1500, false),
+            new Group(KerbIgni.ScatterMeshes.Spire(1), 1f, 3.3f, 110, 8, 0, 1500, 70, 1500, false),
+        };
+        var buffers = new List<ComputeBuffer>();
+        var draws = new List<Action>();
+        var random = new System.Random(11);
+        for (int k = 0; k < kinds.Length; k++)
+        {
+            var objects = new List<Matrix4x4>();
+            var inverse = new List<Matrix4x4>();
+            Group g = kinds[k];
+            for (int i = 0; i < g.Count; i++)
+            {
+                float r = (float)random.NextDouble();
+                float s = Mathf.Lerp(g.Min, g.Max, r * r);
+                var position = new Vector3(Mathf.Lerp(g.X0, g.X1, (float)random.NextDouble()), 0,
+                    Mathf.Lerp(g.Z0, g.Z1, (float)random.NextDouble()));
+                var tilt = Quaternion.Euler(((float)random.NextDouble() - 0.5f) * 2 * g.Tilt, (float)random.NextDouble() * 360,
+                    ((float)random.NextDouble() - 0.5f) * 2 * g.Tilt);
+                float d = (float)random.NextDouble();
+                Vector3 scale = g.Flat ? new Vector3(s, s * (0.5f + 0.9f * d), s) : Vector3.one * s;
+                Matrix4x4 m = Matrix4x4.TRS(position, tilt, scale);
+                objects.Add(m);
+                inverse.Add(m.inverse);
+            }
+            var a = new ComputeBuffer(objects.Count, 64);
+            var b = new ComputeBuffer(objects.Count, 64);
+            a.SetData(objects);
+            b.SetData(inverse);
+            buffers.Add(a);
+            buffers.Add(b);
+            var block = new MaterialPropertyBlock();
+            block.SetBuffer("_Objects", a);
+            block.SetBuffer("_ObjectsInv", b);
+            block.SetMatrix("_Chunk", Matrix4x4.identity);
+            block.SetMatrix("_ChunkInv", Matrix4x4.identity);
+            Mesh mesh = g.Mesh;
+            int count = objects.Count;
+            draws.Add(() => Graphics.DrawMeshInstancedProcedural(mesh, 0, material, new Bounds(Vector3.zero, Vector3.one * 500), count,
+                block, ShadowCastingMode.On, true));
+        }
+
+        string outDir = Path.Combine(Repo, "tools/LavaShader/out");
+        Directory.CreateDirectory(outDir);
+        foreach (RenderingPath path in new[] { RenderingPath.Forward, RenderingPath.DeferredShading })
+        {
+            camera.renderingPath = path;
+            string tag = path == RenderingPath.Forward ? "forward" : "deferred";
+            sun.transform.rotation = Quaternion.Euler(35, 30, 0);
+            ScatterShot(camera, outDir, "scatter_" + tag + "_day", draws, new Vector3(-3, 2.2f, 0), new Vector3(5, 1.2f, 24));
+            ScatterShot(camera, outDir, "scatter_" + tag + "_close", draws, new Vector3(8, 1.4f, 4), new Vector3(14, 0.9f, 14));
+            ScatterShot(camera, outDir, "scatter_" + tag + "_far", draws, new Vector3(-3, 2.2f, 0), new Vector3(5, 1.6f, 300));
+            ScatterShot(camera, outDir, "scatter_" + tag + "_far10m", draws, new Vector3(-3, 10f, 0), new Vector3(5, 3f, 300));
+            ScatterShot(camera, outDir, "scatter_" + tag + "_rock", draws, new Vector3(0.2f, 1.1f, 1.8f), new Vector3(0.2f, 0.3f, 6));
+            sun.transform.rotation = Quaternion.Euler(8, 30, 0);
+            ScatterShot(camera, outDir, "scatter_" + tag + "_dusk", draws, new Vector3(-3, 2.2f, 0), new Vector3(5, 1.2f, 24));
+        }
+        foreach (ComputeBuffer buffer in buffers) buffer.Release();
+    }
+
+    private sealed class Group
+    {
+        public readonly Mesh Mesh;
+        public readonly float Min, Max, Tilt, X0, X1, Z0, Z1;
+        public readonly int Count;
+        public readonly bool Flat;
+        public Group(Mesh mesh, float min, float max, int count, float tilt, float x0, float x1, float z0, float z1, bool flat)
+        {
+            Mesh = mesh; Min = min; Max = max; Count = count; Tilt = tilt; X0 = x0; X1 = x1; Z0 = z0; Z1 = z1; Flat = flat;
+        }
+    }
+
+    private static void ScatterShot(Camera camera, string dir, string name, List<Action> draws, Vector3 from, Vector3 to)
+    {
+        camera.transform.position = from;
+        camera.transform.rotation = Quaternion.LookRotation(to - from);
+        camera.nearClipPlane = 0.3f;
+        camera.farClipPlane = 4000;
+        foreach (Action draw in draws) draw();
+        var target = new RenderTexture(1280, 720, 24) { antiAliasing = 4 };
+        camera.targetTexture = target;
+        camera.Render();
+        RenderTexture.active = target;
+        var image = new Texture2D(1280, 720, TextureFormat.RGB24, false);
+        image.ReadPixels(new Rect(0, 0, 1280, 720), 0, 0);
+        File.WriteAllBytes(Path.Combine(dir, name + ".png"), image.EncodeToPNG());
+        RenderTexture.active = null;
+        camera.targetTexture = null;
+        target.Release();
     }
 
     // Слой земли в отложенном проходе поверх чёрной сферы: так же, как в игре поверх стокового материала. Точка

@@ -20,6 +20,10 @@ namespace KerbIgni
         public static float HissVolume = 1, HissDistance = 450;
         // Размер конуса и глыб у жерла, 0 - без них.
         public static float RockSize = 1;
+        // Россыпи по земле (ScatterField): густота, размер, дальность (множители) и тени, 0 или 1.
+        public static float ScatterDensity = 1, ScatterSize = 1, ScatterRange = 1, ScatterShadows = 1, ScatterBump = 1;
+        // Серные кристаллы: высота и число кустов и шпилей, множители.
+        public static float ClusterHeight = 1, ClusterCount = 1, SpireHeight = 1, SpireCount = 1;
 
         /// <summary>Растёт, когда струи надо собрать заново.</summary>
         public static int Version;
@@ -60,6 +64,8 @@ namespace KerbIgni
         // Когда пересобрать струи: не на каждом шаге ползунка, а после паузы.
         private float _rebuildAt = -1;
         private Rect _window = new Rect(500, 100, 430, 0);
+        private Rect _crystalWindow = new Rect(950, 100, 430, 0);
+        private static Slider[] _crystalSliders;
 
         private static Slider S(string key, string label, float min, float max, Func<float> get, Action<float> set,
             bool vents = false)
@@ -84,12 +90,26 @@ namespace KerbIgni
             S("SteamAlpha", "Пар: плотность", 0, 3, () => VolcanoTuning.SteamAlpha, v => VolcanoTuning.SteamAlpha = v, true),
             S("SteamWhite", "Пар: белизна (меньше - желтее)", 0.3f, 1.5f, () => VolcanoTuning.SteamWhite, v => VolcanoTuning.SteamWhite = v, true),
             S("RockSize", "Глыбы у жерла: размер (0 - нет)", 0, 3, () => VolcanoTuning.RockSize, v => VolcanoTuning.RockSize = v, true),
+            S("ScatterDensity", "Россыпи: густота (0 - нет)", 0, 4, () => VolcanoTuning.ScatterDensity, v => VolcanoTuning.ScatterDensity = v, true),
+            S("ScatterSize", "Россыпи: размер", 0.3f, 3, () => VolcanoTuning.ScatterSize, v => VolcanoTuning.ScatterSize = v, true),
+            S("ScatterRange", "Россыпи: дальность", 0.3f, 2, () => VolcanoTuning.ScatterRange, v => VolcanoTuning.ScatterRange = v, true),
+            S("ScatterShadows", "Россыпи: тени (0 - нет, 1 - есть)", 0, 1, () => VolcanoTuning.ScatterShadows, v => VolcanoTuning.ScatterShadows = v),
+            S("ScatterBump", "Россыпи: рельеф камня", 0, 3, () => VolcanoTuning.ScatterBump, v => VolcanoTuning.ScatterBump = v),
             S("MidVents", "Дальние струи: не больше", 0, 200, () => VolcanoTuning.MidVents, v => VolcanoTuning.MidVents = v, true),
             S("FogVents", "Туман: число клубов", 0, 300, () => VolcanoTuning.FogVents, v => VolcanoTuning.FogVents = v, true),
             S("FogAlpha", "Туман: плотность", 0, 4, () => VolcanoTuning.FogAlpha, v => VolcanoTuning.FogAlpha = v, true),
             S("FogSize", "Туман: размер клубов", 0.2f, 3, () => VolcanoTuning.FogSize, v => VolcanoTuning.FogSize = v, true),
             S("HissVolume", "Шипение: громкость", 0, 2, () => VolcanoTuning.HissVolume, v => VolcanoTuning.HissVolume = v),
             S("HissDistance", "Шипение: дальность, м", 50, 1500, () => VolcanoTuning.HissDistance, v => VolcanoTuning.HissDistance = v),
+        });
+
+        // Серные кристаллы (2026-12-17): высота и число отдельно для кустов (до 330 м) и шпилей (до 1,5 км).
+        private static Slider[] CrystalSliders => _crystalSliders ?? (_crystalSliders = new[]
+        {
+            S("ClusterHeight", "Кусты: высота (1 - как в моде)", 0.2f, 4, () => VolcanoTuning.ClusterHeight, v => VolcanoTuning.ClusterHeight = v, true),
+            S("ClusterCount", "Кусты: число (0 - нет)", 0, 5, () => VolcanoTuning.ClusterCount, v => VolcanoTuning.ClusterCount = v, true),
+            S("SpireHeight", "Шпили: высота (1 - как в моде)", 0.2f, 4, () => VolcanoTuning.SpireHeight, v => VolcanoTuning.SpireHeight = v, true),
+            S("SpireCount", "Шпили: число (0 - нет)", 0, 8, () => VolcanoTuning.SpireCount, v => VolcanoTuning.SpireCount = v, true),
         });
 
         private void Update()
@@ -118,18 +138,41 @@ namespace KerbIgni
             {
                 GUI.skin = HighLogic.Skin;
                 _window = GUILayout.Window(GetInstanceID(), _window, Draw, "Игни: вулканы (Alt+U)", GUILayout.Width(430));
+                _crystalWindow = GUILayout.Window(GetInstanceID() + 1, _crystalWindow, DrawCrystals, "Игни: серные кристаллы",
+                    GUILayout.Width(430));
             }
             // Без замка колесо мыши над окном заодно крутит камеру.
-            bool over = visible && _window.Contains(Event.current.mousePosition);
+            bool over = visible && (_window.Contains(Event.current.mousePosition)
+                || _crystalWindow.Contains(Event.current.mousePosition));
             if (over == _locked) return;
             _locked = over;
             if (over) InputLockManager.SetControlLock(ControlTypes.CAMERACONTROLS | ControlTypes.MAP_UI, Lock);
             else InputLockManager.RemoveControlLock(Lock);
         }
 
+        private void DrawCrystals(int id)
+        {
+            DrawSliders(CrystalSliders);
+            if (GUILayout.Button("Вернуть исходное"))
+                foreach (Slider s in CrystalSliders) Change(s, s.Start);
+            GUI.DragWindow();
+        }
+
         private void Draw(int id)
         {
-            foreach (Slider s in Sliders)
+            DrawSliders(Sliders);
+
+            GUILayout.BeginHorizontal();
+            if (GUILayout.Button("Записать")) Save();
+            if (GUILayout.Button("Вернуть исходное"))
+                foreach (Slider s in Sliders) Change(s, s.Start);
+            GUILayout.EndHorizontal();
+            GUI.DragWindow();
+        }
+
+        private void DrawSliders(Slider[] list)
+        {
+            foreach (Slider s in list)
             {
                 float old = s.Get();
                 GUILayout.BeginHorizontal();
@@ -139,13 +182,6 @@ namespace KerbIgni
                 GUILayout.EndHorizontal();
                 if (value != old) Change(s, value);
             }
-
-            GUILayout.BeginHorizontal();
-            if (GUILayout.Button("Записать")) Save();
-            if (GUILayout.Button("Вернуть исходное"))
-                foreach (Slider s in Sliders) Change(s, s.Start);
-            GUILayout.EndHorizontal();
-            GUI.DragWindow();
         }
 
         private void Change(Slider s, float value)
@@ -159,6 +195,8 @@ namespace KerbIgni
         {
             var text = new StringBuilder();
             foreach (Slider s in Sliders)
+                text.Append(s.Key).Append(" = ").Append(s.Get().ToString("0.###", CultureInfo.InvariantCulture)).Append('\n');
+            foreach (Slider s in CrystalSliders)
                 text.Append(s.Key).Append(" = ").Append(s.Get().ToString("0.###", CultureInfo.InvariantCulture)).Append('\n');
             try
             {
