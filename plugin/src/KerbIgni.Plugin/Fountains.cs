@@ -4,16 +4,16 @@ using Random = UnityEngine.Random;
 namespace KerbIgni
 {
     /// <summary>
-    /// Числа лавовых фонтанов, которые меняет панель (2026-12-17). Значения по умолчанию - первая прикидка, их подбирает
-    /// автор в игре.
+    /// Числа лавовых фонтанов, которые меняет панель (2026-12-17). Значения по умолчанию подобраны автором в игре
+    /// 2026-12-17 (раньше стояла первая прикидка 20-100 м). Шкала каждого ползунка симметрична вокруг значения (VolcanoTuner.S).
     /// </summary>
     internal static class FountainTuning
     {
         // Высота струи, м: от Min до Max, умноженные на Height. Частота - фонтанов в секунду в пределах дальности.
-        public static float MinHeight = 20, MaxHeight = 100, Height = 1;
-        public static float Rate = 0.4f, MaxActive = 6, Range = 4000, Duration = 3;
+        public static float MinHeight = 10.84f, MaxHeight = 142.74f, Height = 1.04f;
+        public static float Rate = 0.8f, MaxActive = 6, Range = 4000, Duration = 2.95f;
         // Размер капель и яркость - множители; дальние капли крупнее, как у брызг.
-        public static float DropSize = 1, Glow = 1, Volume = 1;
+        public static float DropSize = 1.04f, Glow = 1.06f, Volume = 2;
     }
 
     /// <summary>
