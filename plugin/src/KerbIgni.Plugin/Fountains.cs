@@ -31,6 +31,7 @@ namespace KerbIgni
         private CelestialBody _body;
         private float _nextFountain;
         private int _active;
+        private bool _logged;
 
         private void Start()
         {
@@ -53,7 +54,13 @@ namespace KerbIgni
 
         private void Launch(Vessel vessel)
         {
-            Vector3d here = (vessel.CoMD - _body.position).normalized * _body.Radius;
+            // Оси тела, а не мира (как в Volcanism.ToBody): x - долгота 0, y - север, z - долгота 90. Первая версия
+            // (2026-12-17) брала вектор в осях мира и считала по нему широту и долготу: места выпадали не у аппарата,
+            // фонтанов у моря не было.
+            double vesselLat = _body.GetLatitude(vessel.CoMD) * System.Math.PI / 180;
+            double vesselLon = _body.GetLongitude(vessel.CoMD) * System.Math.PI / 180;
+            Vector3d here = new Vector3d(System.Math.Cos(vesselLat) * System.Math.Cos(vesselLon), System.Math.Sin(vesselLat),
+                System.Math.Cos(vesselLat) * System.Math.Sin(vesselLon)) * _body.Radius;
             Vector3d out1 = here.normalized;
             Vector3d east = Vector3d.Cross(out1, new Vector3d(0, 1, 0)).normalized;
             Vector3d north = Vector3d.Cross(east, out1);
@@ -121,6 +128,11 @@ namespace KerbIgni
                 audio.PlayOneShot(LavaFx.HissClip(), 0.8f * FountainTuning.Volume * GameSettings.SHIP_VOLUME);
             }
 
+            if (!_logged)
+            {
+                _logged = true;
+                Debug.Log("[KerbIgni] Первый фонтан: высота " + height.ToString("0") + " м, расстояние " + distance.ToString("0") + " м");
+            }
             _active++;
             // Корень живёт, пока не упадёт последняя капля.
             StartCoroutine(Done(root, duration + flight + 1));

@@ -33,7 +33,8 @@ if (modDir != null)
     Directory.CreateDirectory(modDir);
     foreach (var (src, dst) in new[] { ("heightmap.png", "Igni_height.png"), ("color.png", "Igni_color.png"),
         ("normal.png", "Igni_normal.png"), ("biomes.png", "Igni_biome.png"), ("heat.png", "Igni_heat.png"),
-        ("scaled_color.png", "Igni_scaled_color.png"), ("scaled_normal.png", "Igni_scaled_normal.png") })
+        ("scaled_color.png", "Igni_scaled_color.png"), ("scaled_normal.png", "Igni_scaled_normal.png"),
+        ("ruins-candidates.csv", "Igni_ruins.csv") })
         File.Copy(Path.Combine(outDir, src), Path.Combine(modDir, dst), true);
     Console.WriteLine($"Карты скопированы в {modDir}");
 }
