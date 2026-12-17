@@ -52,6 +52,7 @@ namespace KerbIgni
         private CelestialBody _body;
         private ParticleSystem _spray;
         private float _nextScan, _nextSpray;
+        private int _closeLog;
 
         private static AudioClip _roar;
         private int _version;
@@ -149,7 +150,13 @@ namespace KerbIgni
                 if (!_wanted.Contains(vent)) _gone.Add(vent);
             foreach (Vent vent in _gone)
             {
-                if (_active[vent] != null) Destroy(_active[vent]);
+                if (_active[vent] != null)
+                {
+                    double gap = (vent.Body - here).magnitude;
+                    if (gap < 400 && _closeLog++ < 20)
+                        Debug.Log("[KerbIgni] Фумарола убрана вблизи: " + gap.ToString("0") + " м, ярус " + (vent.Mid ? "средний" : vent.Far ? "дальний" : "ближний"));
+                    Destroy(_active[vent]);
+                }
                 _active.Remove(vent);
             }
             foreach (Vent vent in _wanted)
@@ -175,7 +182,15 @@ namespace KerbIgni
                 if (vent != null && (vent.Body - here).magnitude < range) _near.Add(vent);
             }
             _near.Sort((a, b) => Rank(a).CompareTo(Rank(b)));
-            for (int i = 0; i < _near.Count && i < most; i++) _wanted.Add(_near[i]);
+            // 2026-12-17: набор брался по жребию без учёта близости, и при ходьбе новая фумарола с лучшим жребием вытесняла
+            // конус рядом с игроком (замечено автором: объект пропадает при приближении). Ближние, в пределах двух ячеек,
+            // остаются всегда, остальные места делятся по жребию.
+            double pin = cell * 2;
+            int taken = 0;
+            foreach (Vent vent in _near)
+                if ((vent.Body - here).magnitude < pin) { _wanted.Add(vent); taken++; }
+            foreach (Vent vent in _near)
+                if (taken < most && (vent.Body - here).magnitude >= pin) { _wanted.Add(vent); taken++; }
         }
 
         // Крупные видно издалека, поэтому прореживаются вдвое реже.

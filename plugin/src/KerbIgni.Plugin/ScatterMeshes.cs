@@ -56,24 +56,30 @@ namespace KerbIgni
         }
 
         /// <summary>
-        /// Пятно гальки в круге радиусом около 1: камешки из 20 граней. fine - мелкая (14 камешков по 3-7 см), иначе
-        /// крупнее (9 штук по 5-15 см).
+        /// Галька из 20 граней. fine - пятно в круге радиусом около 1 (14 камешков по 3-7 см), иначе один камешек
+        /// радиусом 1.
         /// </summary>
         public static Mesh Gravel(int variant, bool fine)
         {
             var random = new System.Random((fine ? 4400 : 3300) + variant * 43);
             var b = new Builder();
             Palette(variant, out Color dark, out Color light);
-            int count = fine ? 14 : 9;
+            // Крупная галька - один камешек радиусом 1: по местам пятна его расставляет ScatterField (2026-12-17).
+            if (!fine)
+            {
+                Lump(b, random, Vector3.zero, 1, 0, 0.35f, dark, light, variant * 7);
+                return b.ToMesh("KerbIgniScatterGravel" + variant);
+            }
+            int count = 14;
             for (int i = 0; i < count; i++)
             {
                 float a = (float)random.NextDouble() * Mathf.PI * 2;
                 float d = 0.95f * Mathf.Sqrt((float)random.NextDouble());
-                float r = fine ? 0.03f + 0.04f * (float)random.NextDouble() : 0.05f + 0.10f * (float)random.NextDouble();
+                float r = 0.03f + 0.04f * (float)random.NextDouble();
                 Lump(b, random, new Vector3(Mathf.Cos(a) * d, r * 0.15f, Mathf.Sin(a) * d), r, 0, 0.35f, dark, light,
                     i + variant * 7);
             }
-            return b.ToMesh("KerbIgniScatterGravel" + (fine ? "Fine" : "") + variant);
+            return b.ToMesh("KerbIgniScatterGravelFine" + variant);
         }
 
         /// <summary>

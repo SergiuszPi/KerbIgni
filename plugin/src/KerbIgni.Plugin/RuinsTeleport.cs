@@ -10,8 +10,9 @@ namespace KerbIgni
     /// </summary>
     public static class RuinsTeleport
     {
-        // Над крышей, м: аппарат падает на корпус, и сразу видно, твёрдый ли он.
-        private const double Drop = 15;
+        // Зазор над крышей, м, сверх половины размера аппарата. 2026-12-17: было 15 м над крышей, вертолёт при падении
+        // взрывался; теперь аппарат встаёт почти вплотную и опускается на метр.
+        private const double Gap = 1;
 
         /// <summary>Есть что переносить: полёт на Игни и место выбрано.</summary>
         public static bool Available
@@ -30,9 +31,12 @@ namespace KerbIgni
                 if (!Available) return;
                 Vessel vessel = FlightGlobals.ActiveVessel;
                 CelestialBody body = vessel.mainBody;
-                double alt = body.TerrainAltitude(RuinsSite.Latitude, RuinsSite.Longitude, true) + RuinsShip.Height + Drop;
+                Vector3 size = vessel.vesselSize;
+                double alt = body.TerrainAltitude(RuinsSite.Latitude, RuinsSite.Longitude, true) + RuinsShip.Height - RuinsShip.Sink
+                    + Math.Max(size.x, Math.Max(size.y, size.z)) / 2 + Gap;
                 vessel.SetPosition(body.GetWorldSurfacePosition(RuinsSite.Latitude, RuinsSite.Longitude, alt));
                 vessel.SetWorldVelocity(Vector3d.zero);
+                vessel.IgnoreGForces(30);
                 Debug.Log("[KerbIgni] Перенос к развалинам: " + vessel.vesselName + ", высота " + alt.ToString("0.#") + " м");
             }
             catch (Exception e)

@@ -271,11 +271,20 @@ namespace KerbIgni
             {
                 Vector3 side = Vector3.Cross(b - a, outward);
                 if (side.sqrMagnitude < 1e-8f) return;
-                side = side.normalized * (width * 0.5f);
-                Tri(a - side, a + side, b - side, outward, 0, color, color, color);
-                Tri(a + side, b + side, b - side, outward, 0, color, color, color);
-                Tri(a - side, a + side, b - side, -outward, 0, color, color, color);
-                Tri(a + side, b + side, b - side, -outward, 0, color, color, color);
+                // 2026-12-17: лента была ровной полосой одного цвета с резкими краями и выглядела как светоотражающая
+                // лента, наклеенная на камень (замечено автором). Теперь поперёк - градиент: середина яркая, края
+                // прозрачные (аддитивный шейдер даёт на прозрачном чёрное, то есть ничего), полоса вдвое шире, чтобы
+                // видимая жила осталась прежней толщины.
+                side = side.normalized * width;
+                Color edge = new Color(color.r, color.g, color.b, 0);
+                for (int s = 0; s < 2; s++)
+                {
+                    Vector3 o = s == 0 ? outward : -outward;
+                    Tri(a - side, a, b - side, o, 0, edge, color, edge);
+                    Tri(a, b, b - side, o, 0, color, color, edge);
+                    Tri(a, a + side, b, o, 0, color, edge, color);
+                    Tri(a + side, b + side, b, o, 0, edge, edge, color);
+                }
             }
 
             public Mesh ToMesh(string name, bool normals)

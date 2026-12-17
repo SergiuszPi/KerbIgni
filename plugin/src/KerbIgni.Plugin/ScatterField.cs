@@ -30,6 +30,16 @@ namespace KerbIgni
         private const double MaxRadarAltitude = 4000;
         // Участки строятся не дольше этого за кадр, мс.
         private const double BuildBudget = 3;
+        // Участки ближе NearDistance строятся щедрее: короткая просадка кадров лучше пустой земли.
+        private const double NearBudget = 10, NearDistance = 200;
+        private double _budget = BuildBudget;
+        private float _jumpAt;
+        // Камешков в пятне крупной гальки.
+        private const int GravelStones = 9;
+        // Луч за землёй стартует на столько выше формульной высоты, м.
+        private const double RayUp = 30;
+        private int _rays;
+        private double _raySum, _rayMax;
 
         private enum Group { Rock, Slab, Cluster, Spire, Gravel, GravelFine, Boulder }
         // Видов сетки на группу - два: без них россыпь выглядела бы штампом.
@@ -63,10 +73,12 @@ namespace KerbIgni
                     new Rule { Group = Group.Boulder, Density = 0.0012f, Min = 1.0f, Max = 3.0f, Range = 330, Tilt = 15 },
                     new Rule { Group = Group.Slab, Density = 0.0035f, Min = 0.8f, Max = 2.6f, Range = 330, Tilt = 12 },
                     new Rule { Group = Group.Cluster, Density = 0.0075f, Min = 0.5f, Max = 1.8f, Range = 330, Tilt = 14 },
-                    // Галька: пятна из нескольких камешков, чтобы не считать каждый отдельно.
-                    new Rule { Group = Group.Gravel, Density = 0.030f, Min = 0.9f, Max = 2.2f, Range = 150, Tilt = 20 },
+                    // Галька: пятна из нескольких камешков, чтобы не считать каждый отдельно. Без случайного наклона (2026-12-17):
+                    // пятно - жёсткий плоский объект радиусом до 10 м, и наклон 12-20 градусов поднимал камешки на краю на
+                    // 1-2 м над землёй (висящие «валуны» на снимках автора). Наклон только по склону.
+                    new Rule { Group = Group.Gravel, Density = 0.030f, Min = 0.9f, Max = 2.2f, Range = 150, Tilt = 0 },
                     // Мелкая галька густо, но только вблизи: у нас сотни камешков на пятно.
-                    new Rule { Group = Group.GravelFine, Density = 0.200f, Min = 0.5f, Max = 1.1f, Range = 45, Tilt = 20 },
+                    new Rule { Group = Group.GravelFine, Density = 0.200f, Min = 0.5f, Max = 1.1f, Range = 45, Tilt = 0 },
                 }
             },
             // Крупное, которое видно издалека.
@@ -78,7 +90,7 @@ namespace KerbIgni
                     new Rule { Group = Group.Slab, Density = 0.00016f, Min = 4, Max = 12, Range = 1500, Tilt = 10 },
                     new Rule { Group = Group.Spire, Density = 0.00010f, Min = 1, Max = 3.3f, Range = 1500, Tilt = 8 },
                     // Галька на дальнем плане: пятна в 5-11 раз крупнее, иначе камешки дальше 150 м мельче пикселя и мерцают.
-                    new Rule { Group = Group.Gravel, Density = 0.00040f, Min = 5, Max = 11, Range = 1500, Tilt = 12 },
+                    new Rule { Group = Group.Gravel, Density = 0.00040f, Min = 5, Max = 11, Range = 1500, Tilt = 0 },
                 }
             },
         };
@@ -110,6 +122,8 @@ namespace KerbIgni
             // Какие правила яруса уже построены (бит - номер правила) и какие строятся сейчас: дальнее правило
             // достраивается, когда аппарат подлетел ближе его дальности.
             public int Built, Planning;
+            // Перестраивается: на экране ещё старые предметы, их заменит первый Finish.
+            public bool Refresh;
             public double Distance;
 
             public void Release()
@@ -131,7 +145,8 @@ namespace KerbIgni
 
         private CelestialBody _body;
         private Material _material;
-        private float _nextScan;
+        private float _nextScan, _rebuildAt;
+        private Vector3d _lastHere;
         private int _version;
         private bool _active;
         private readonly Stopwatch _clock = new Stopwatch();
@@ -204,6 +219,21 @@ namespace KerbIgni
             _queue.Clear();
         }
 
+        // Построить всё заново без мигания (2026-12-17: вторая перестройка после прыжка стирала россыпь целиком, и она
+        // пропадала и проявлялась снова; замечено автором). Старые буферы рисуются, пока участок не готов.
+        private void Refresh()
+        {
+            foreach (Dictionary<Vector3Int, Chunk> tier in _chunks)
+            foreach (Chunk chunk in tier.Values)
+            {
+                chunk.Refresh = true;
+                chunk.Built = chunk.Planning = chunk.Next = 0;
+                chunk.Pending = null;
+                for (int i = 0; i < Slots; i++) chunk.Matrices[i] = null;
+            }
+            _queue.Clear();
+        }
+
         private void LateUpdate()
         {
             Vessel vessel = FlightGlobals.ActiveVessel;
@@ -224,6 +254,17 @@ namespace KerbIgni
             {
                 enabled = false;
                 return;
+            }
+            if (_jumpAt > 0 && _queue.Count == 0 && Time.time > _jumpAt + 1)
+            {
+                Debug.Log("[KerbIgni] Россыпи построены за " + (Time.time - _jumpAt).ToString("0.#") + " с после прыжка");
+                _jumpAt = 0;
+            }
+            if (_rebuildAt > 0 && Time.time >= _rebuildAt && _queue.Count == 0)
+            {
+                _rebuildAt = 0;
+                Refresh();
+                _nextScan = 0;
             }
             if (Time.time >= _nextScan)
             {
@@ -275,6 +316,16 @@ namespace KerbIgni
         private void Scan(Vessel vessel)
         {
             Vector3d here = ToBody(_body.GetLatitude(vessel.CoMD), _body.GetLongitude(vessel.CoMD)) * _body.Radius;
+            // 2026-12-17: у развалин после телепорта всё висело. Возможная причина - участки построены, пока рельеф на новом
+            // месте не догружен: поэтому после скачка дальше 500 м россыпь строится заново, и ещё раз через 8 секунд.
+            if ((here - _lastHere).magnitude > 500)
+            {
+                Clear();
+                _rebuildAt = Time.time + 8;
+                _jumpAt = Time.time;
+                _logged = _bigLogged = 0;
+            }
+            _lastHere = here;
             _queue.Clear();
             for (int t = 0; t < Tiers.Length; t++)
             {
@@ -315,14 +366,17 @@ namespace KerbIgni
                 }
             }
             // Ближние - первыми.
-            _queue.Sort((a, b) => a.Distance.CompareTo(b.Distance));
+            // Сначала ближний ярус (мелочь вокруг аппарата), потом крупный: участок виден только достроенным целиком, и
+            // крупный, стоявший вперемешку, держал землю вокруг пустой (2026-12-17, после телепорта объектов не было совсем).
+            _queue.Sort((a, b) => a.TierIndex != b.TierIndex ? a.TierIndex.CompareTo(b.TierIndex) : a.Distance.CompareTo(b.Distance));
         }
 
         private void Build()
         {
             if (_queue.Count == 0) return;
             _clock.Restart();
-            while (_queue.Count > 0 && _clock.Elapsed.TotalMilliseconds < BuildBudget)
+            _budget = _queue[0].TierIndex == 0 && _queue[0].Distance < NearDistance ? NearBudget : BuildBudget;
+            while (_queue.Count > 0 && _clock.Elapsed.TotalMilliseconds < _budget)
             {
                 Chunk chunk = _queue[0];
                 if (chunk.Pending == null) Plan(chunk);
@@ -397,6 +451,45 @@ namespace KerbIgni
             }
         }
 
+        // Сводка расхождений луча и формулы в KSP.log: раз в 300 лучей и раз в 1000 промахов, всего не больше 40 строк за запуск.
+        private int _logged;
+        private int _misses, _bigLogged;
+        private void LogRay(double diff, double lat, double lon, double distance, string group)
+        {
+            _rays++;
+            _raySum += diff;
+            _rayMax = Math.Max(_rayMax, Math.Abs(diff));
+            if (Math.Abs(diff) > 0.5 && _bigLogged++ < 20)
+                Debug.Log("[KerbIgni] Россыпи: расхождение луча " + diff.ToString("0.##") + " м, " + group + ", участок в "
+                    + distance.ToString("0") + " м, широта " + lat.ToString("0.####") + ", долгота " + lon.ToString("0.####"));
+            if (_rays % 300 != 0 || _logged >= 40) return;
+            _logged++;
+            Debug.Log("[KerbIgni] Россыпи: луч - формула рельефа, лучей " + _rays + ", среднее " + (_raySum / _rays).ToString("0.###")
+                + " м, наибольшее по модулю " + _rayMax.ToString("0.###") + " м");
+        }
+
+        // Высота земли под точкой: formula из TerrainAltitude, а там, где у игры уже есть коллайдер рельефа, луч вниз - это
+        // та земля, на которой стоят аппарат и кербонавт. false - точка под корпусом развалин (тот же слой): там не ставить.
+        // 2026-12-17: луч был только у середины предмета, а камешки гальки брали одну формулу и висели (снимки автора).
+        private bool TryLand(double lat, double lon, Vector3d up, double formula, double distance, string group, out double ground)
+        {
+            ground = formula;
+            Vector3d from = _body.position + up * (_body.Radius + formula + RayUp);
+            if (!Physics.Raycast((Vector3)from, (Vector3)(-up), out RaycastHit hit, (float)(RayUp * 2), 1 << TerrainLayer))
+            {
+                if (++_misses % 1000 == 0 && _logged < 40)
+                {
+                    _logged++;
+                    Debug.Log("[KerbIgni] Россыпи: без попадания луча (формула) уже " + _misses + " предметов, лучей с попаданием " + _rays);
+                }
+                return true;
+            }
+            if (hit.collider.gameObject.name == RuinsShip.ObjectName) return false;
+            ground = formula + RayUp - hit.distance;
+            LogRay(ground - formula, lat, lon, distance, group);
+            return true;
+        }
+
         // Запросы к рельефу: сколько успеем за время, которое осталось у кадра.
         private void Fill(Chunk chunk)
         {
@@ -405,7 +498,7 @@ namespace KerbIgni
             double radius = _body.Radius;
             while (chunk.Next < chunk.Pending.Count)
             {
-                if (_clock.Elapsed.TotalMilliseconds > BuildBudget) return;
+                if (_clock.Elapsed.TotalMilliseconds > _budget) return;
                 Candidate c = chunk.Pending[chunk.Next++];
                 Rule rule = chunk.Tier.Rules[c.Rule];
                 ToLatLon(c.Point.normalized, out double lat, out double lon);
@@ -415,14 +508,70 @@ namespace KerbIgni
                 if (ground < 2 || (fromSub < 8500 && ground < LavaLake.Level)) continue;
 
                 Vector3d up = _body.GetSurfaceNVector(lat, lon);
+                if (!TryLand(lat, lon, up, ground, chunk.Distance, rule.Group.ToString(), out ground)) continue;
                 Vector3d anchor = _body.position + Rotate(rotation, chunk.AnchorLocal);
                 Vector3 offset = inverse * (Vector3)(_body.position + up * (radius + ground) - anchor);
                 Vector3 upBody = inverse * (Vector3)up;
 
-                var turn = Quaternion.Euler((c.B - 0.5f) * 2 * rule.Tilt, c.A * 360, (c.D - 0.5f) * 2 * rule.Tilt);
-                Quaternion orientation = Quaternion.FromToRotation(Vector3.up, upBody) * turn;
                 bool crystal = rule.Group == Group.Cluster || rule.Group == Group.Spire;
                 float size = Mathf.Lerp(rule.Min, rule.Max, c.C * c.C) * (crystal ? 1 : VolcanoTuning.ScatterSize);
+
+                // 2026-12-17: высота бралась в одной точке, а предмет лежал плоским основанием по нормали шара, поэтому
+                // на склоне нижний край висел в воздухе (замечено автором, снимки с Игни). Теперь высота ещё в двух
+                // соседних точках: нормаль склона даёт наклон, а предмет вжимается на размер * tg угла склона.
+                // Крупной гальке склон не нужен: каждый камешек стоит по своей высоте, а два лишних замера тормозили сборку.
+                bool single = rule.Group == Group.Gravel;
+                double step = Math.Min(6, Math.Max(0.5, size * 0.8));
+                double dLat = step / radius * 180 / Math.PI;
+                double dLon = dLat / Math.Max(0.1, Math.Cos(lat * Math.PI / 180));
+                Vector3d p0 = up * (radius + ground);
+                Vector3d slope = up;
+                if (!single)
+                {
+                    Vector3d n1 = _body.GetSurfaceNVector(lat + dLat, lon), n2 = _body.GetSurfaceNVector(lat, lon + dLon);
+                    TryLand(lat + dLat, lon, n1, _body.TerrainAltitude(lat + dLat, lon, true), chunk.Distance, "склон", out double g1);
+                    TryLand(lat, lon + dLon, n2, _body.TerrainAltitude(lat, lon + dLon, true), chunk.Distance, "склон", out double g2);
+                    Vector3d p1 = n1 * (radius + g1);
+                    Vector3d p2 = n2 * (radius + g2);
+                    slope = Vector3d.Cross(p2 - p0, p1 - p0).normalized;
+                    if (Vector3d.Dot(slope, up) < 0) slope = -slope;
+                }
+                double cos = Math.Max(0.5, Math.Min(1, Vector3d.Dot(slope, up)));
+                // Вжимание по склону только у кристаллов: они стоят вертикально, и на склоне нижний край висел бы. Камни и плиты
+                // наклоняются по нормали склона и не вжимаются (2026-12-17: вжимание по расстоянию, 0,4 % от дальности, убрано:
+                // замер луча показал, что формула высоты совпадает с коллайдером до 0,4 м, и оно лишь топило плиты).
+                float sink = crystal ? (float)(size * 0.5 * Math.Sqrt(1 - cos * cos) / cos) : 0;
+                Vector3 normalBody = crystal ? upBody : inverse * (Vector3)slope;
+                offset -= upBody * Math.Min(sink, size * 0.6f);
+
+                // 2026-12-17: галька была пятном из 9 камешков в одной жёсткой плоской сетке. Дальнее пятно с учётом ползунка
+                // размера доходит до 13 м в радиусе, и его края висели над землёй на метры (снимки автора: «валуны в воздухе»).
+                // Теперь каждый камешек крупной гальки - отдельный предмет на своей высоте. Мелкая (радиус пятна до 1,4 м)
+                // остаётся пятном.
+                if (rule.Group == Group.Gravel)
+                {
+                    var stones = new System.Random((int)(c.A * 1000000) ^ (int)(c.C * 1000000) * 31);
+                    for (int k = 0; k < GravelStones; k++)
+                    {
+                        double angle = stones.NextDouble() * 2 * Math.PI;
+                        double away = 0.95 * Math.Sqrt(stones.NextDouble()) * size;
+                        float stone = (float)(0.05 + 0.10 * stones.NextDouble()) * size;
+                        double stoneLat = lat + away * Math.Sin(angle) / radius * 180 / Math.PI;
+                        double stoneLon = lon + away * Math.Cos(angle) / radius * 180 / Math.PI / Math.Max(0.1, Math.Cos(lat * Math.PI / 180));
+                        Vector3d normal = _body.GetSurfaceNVector(stoneLat, stoneLon);
+                        if (!TryLand(stoneLat, stoneLon, normal, _body.TerrainAltitude(stoneLat, stoneLon, true), chunk.Distance,
+                            "камешек", out double stoneGround)) continue;
+                        Vector3d place = normal * (radius + stoneGround + stone * 0.15);
+                        Quaternion spin = Quaternion.FromToRotation(Vector3.up, normalBody)
+                            * Quaternion.Euler(0, (float)stones.NextDouble() * 360, 0);
+                        Add(chunk, (int)rule.Group * 2 + (k + c.Variant) % 2, rule.Range,
+                            Matrix4x4.TRS(inverse * (Vector3)(_body.position + place - anchor), spin, Vector3.one * stone));
+                    }
+                    continue;
+                }
+
+                var turn = Quaternion.Euler((c.B - 0.5f) * 2 * rule.Tilt, c.A * 360, (c.D - 0.5f) * 2 * rule.Tilt);
+                Quaternion orientation = Quaternion.FromToRotation(Vector3.up, normalBody) * turn;
                 Vector3 scale;
                 switch (rule.Group)
                 {
@@ -433,15 +582,25 @@ namespace KerbIgni
                     case Group.Boulder: scale = new Vector3(size, size * (0.55f + 0.5f * c.D), size * (0.8f + 0.4f * c.B)); break;
                     default: scale = Vector3.one * size; break;
                 }
-                int slot = (int)rule.Group * 2 + c.Variant;
-                if (chunk.Matrices[slot] == null) chunk.Matrices[slot] = new List<Matrix4x4>();
-                chunk.Matrices[slot].Add(Matrix4x4.TRS(offset, orientation, scale));
-                chunk.Ranges[slot] = rule.Range;
+                Add(chunk, (int)rule.Group * 2 + c.Variant, rule.Range, Matrix4x4.TRS(offset, orientation, scale));
             }
+        }
+
+        private static void Add(Chunk chunk, int slot, float range, Matrix4x4 matrix)
+        {
+            if (chunk.Matrices[slot] == null) chunk.Matrices[slot] = new List<Matrix4x4>();
+            chunk.Matrices[slot].Add(matrix);
+            chunk.Ranges[slot] = range;
         }
 
         private void Finish(Chunk chunk)
         {
+            if (chunk.Refresh)
+            {
+                chunk.Release();
+                Array.Clear(chunk.Counts, 0, chunk.Counts.Length);
+                chunk.Refresh = false;
+            }
             for (int slot = 0; slot < chunk.Matrices.Length; slot++)
             {
                 List<Matrix4x4> list = chunk.Matrices[slot];
@@ -477,7 +636,6 @@ namespace KerbIgni
             foreach (Dictionary<Vector3Int, Chunk> tier in _chunks)
             foreach (Chunk chunk in tier.Values)
             {
-                if (chunk.Built == 0) continue;
                 Vector3d anchor = _body.position + Rotate(rotation, chunk.AnchorLocal);
                 double distance = (anchor - eyeD).magnitude;
                 Matrix4x4 matrix = Matrix4x4.TRS((Vector3)anchor, rotation, Vector3.one);

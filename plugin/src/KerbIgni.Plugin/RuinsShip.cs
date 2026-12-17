@@ -16,13 +16,14 @@ namespace KerbIgni
     public class RuinsShip : MonoBehaviour
     {
         public const double CreateRange = 5000, RemoveRange = 6000;
+        public const string ObjectName = "KerbIgniRuinsShip";
         private const string BodyName = "Igni";
         // Слой «Local Scenery»: на нём коллайдеры рельефа, с ним сталкиваются аппараты и кербонавты.
         private const int SceneryLayer = 15;
         private const float Length = 100, Width = 20;
         public const float Height = 20;
         // Корпус заглублен в землю: на склоне щели под ним не будет.
-        private const float Sink = 3;
+        public const float Sink = 3;
 
         private CelestialBody _body;
         private GameObject _ship;
@@ -77,7 +78,7 @@ namespace KerbIgni
 
             _mesh = BoxMesh(Length, Height, Width);
             _material = MakeMaterial();
-            _ship = new GameObject("KerbIgniRuinsShip") { layer = SceneryLayer };
+            _ship = new GameObject(ObjectName) { layer = SceneryLayer };
             _ship.AddComponent<MeshFilter>().sharedMesh = _mesh;
             MeshRenderer renderer = _ship.AddComponent<MeshRenderer>();
             renderer.sharedMaterial = _material;
