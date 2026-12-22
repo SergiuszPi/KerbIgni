@@ -31,10 +31,10 @@ namespace KerbIgni
         private static readonly Node[] Nodes =
         {
             new Node { Id = BlueprintsId, Name = "Blueprints", Icon = "KerbIgni/Icons/nodeBlueprints", Parent = null, Pos = "-700,1000,0", Cost = 0 },
-            new Node { Id = DriveId, Name = "Drive", Icon = "KerbIgni/Icons/nodeDrive", Parent = BlueprintsId, Pos = "-480,1100,0", Cost = 2000 },
+            new Node { Id = DriveId, Name = "Drive", Icon = "KerbIgni/Icons/nodeDrive", Parent = BlueprintsId, Pos = "-480,1100,0", Cost = 1500 },
             new Node { Id = FuelId, Name = "Fuel", Icon = "KerbIgni/Icons/nodeFuel", Parent = BlueprintsId, Pos = "-480,900,0", Cost = 1000 },
             // Свой узел у конвертера - по слову автора 2026-12-22; был в узле топлива вместе с баками.
-            new Node { Id = ConverterId, Name = "Plant", Icon = "KerbIgni/Icons/nodeConverter", Parent = FuelId, Pos = "-260,900,0", Cost = 1500 },
+            new Node { Id = ConverterId, Name = "Plant", Icon = "KerbIgni/Icons/nodeConverter", Parent = FuelId, Pos = "-260,900,0", Cost = 750 },
         };
 
         private void Awake()
