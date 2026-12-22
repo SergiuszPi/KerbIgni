@@ -14,5 +14,6 @@ namespace KerbIgni
         public static bool VolcanoPanel { get; set; }
         public static bool CrystalPanel { get; set; }
         public static bool FountainPanel { get; set; }
+        public static bool PartsPanel { get; set; }
     }
 }

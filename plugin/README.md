@@ -36,6 +36,7 @@
 | `Loc` | подписи панелей на языке игры из `Localization/IgniPanels.cfg`, русский текст в коде запасной |
 | `TuningLoader`, `TunedFile` | при запуске применяют числа вулканов, кристаллов и фонтанов из `PluginData/*_tuned.txt` (файл с другой `Version` пропускается); атмосферу и цвет земли применяют `AtmoTuner` и `SurfaceTuner` |
 | `IgniSettings` | переключатели отладочных панелей; их рисует окно настроек Kerb Navigator |
+| `PartTuner`, `PartTuning` | панель чисел двигателя, хранилища и конвертера (включается в отладке Kerb Navigator) и их сохранение в `PluginData/parts_tuned.txt` |
 
 ## Проверка в игре
 
