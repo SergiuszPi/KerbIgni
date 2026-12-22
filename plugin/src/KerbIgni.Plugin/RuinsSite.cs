@@ -16,6 +16,9 @@ namespace KerbIgni
     /// </summary>
     public static class RuinsSite
     {
+        // Наибольший угол от подсолнечной точки, градусы: 90 - солнце на горизонте. 2026-12-22: в списке были точки до
+        // 108 градусов, то есть с солнцем на 18 градусов под горизонтом, и корабля там не разглядеть.
+        private const double MaxSunAngle = 92;
 
         /// <summary>Выбранное место в координатах игры, градусы. Chosen - false, пока ModuleManager не вызвал выбор.</summary>
         public static bool Chosen;
@@ -58,6 +61,14 @@ namespace KerbIgni
 
             int seed = ReadSeed(data + "ruins_seed.txt");
             int index = new System.Random(seed).Next(count);
+            // Выбор сначала из всего списка: у кого место уже было светлым, оно не переезжает.
+            if (SunAngle(lines[index + 1]) > MaxSunAngle)
+            {
+                var light = new System.Collections.Generic.List<int>();
+                for (int i = 0; i < count; i++)
+                    if (SunAngle(lines[i + 1]) <= MaxSunAngle) light.Add(i);
+                if (light.Count > 0) index = light[new System.Random(seed).Next(light.Count)];
+            }
             string[] fields = lines[index + 1].Split(',');
             double mapLat = double.Parse(fields[0], CultureInfo.InvariantCulture);
             double mapLon = double.Parse(fields[1], CultureInfo.InvariantCulture);
@@ -74,6 +85,9 @@ namespace KerbIgni
                 + " (карта " + mapLat.ToString("0.###", CultureInfo.InvariantCulture) + ", "
                 + mapLon.ToString("0.###", CultureInfo.InvariantCulture) + ")");
         }
+
+        // Четвёртый столбец списка - theta_deg.
+        private static double SunAngle(string line) => double.Parse(line.Split(',')[3], CultureInfo.InvariantCulture);
 
         // Зерно из файла; нет файла - новое случайное, записанное в него. Не записалось - живёт до конца запуска.
         private static int ReadSeed(string path)
