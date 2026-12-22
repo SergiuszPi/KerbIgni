@@ -39,6 +39,9 @@ namespace KerbIgni
         private Color _colorStart, _colorEnd;
         private int _noiseOrder, _alphaOrder;
         private float _albedoStart;
+        // Числа, с которыми построен рельеф. Перестройка замораживает игру почти на секунду, а при исходных числах даёт
+        // тот же рельеф: раньше панель строила его заново при каждом открытии и закрытии (2026-12-22).
+        private float[] _built;
         private string _status = "";
 
         private static string FilePath => LavaAssets.Data + "surface_tuned.txt";
@@ -83,6 +86,7 @@ namespace KerbIgni
             _blend.Start = _noiseMod.blend;
             _albedo.Start = 1;
             foreach (Slider s in All) s.Value = s.Start;
+            _built = Shape(false);
             Load();
 
             // Перекраска идёт сразу после карты цвета: до шума, чтобы его ползунки действовали отдельно.
@@ -102,6 +106,7 @@ namespace KerbIgni
         private void TurnOff(bool rebuild)
         {
             _on = false;
+            bool changed = !Same(_built, Shape(false));
             if (_tint != null) DestroyImmediate(_tint.gameObject);
             if (_noiseMod != null)
             {
@@ -114,7 +119,7 @@ namespace KerbIgni
             if (_surface == null) return;
             _surface.surfaceMaterial.SetFloat("_albedoBrightness", _albedoStart);
             SurfaceLayer.Tune(1, 1, 1, 1);
-            if (rebuild) Rebuild();
+            if (rebuild && changed) Rebuild();
         }
 
         // Действует сразу, без перестройки рельефа; зовётся и из окна на каждом кадре, и при включении (без окна).
@@ -132,7 +137,26 @@ namespace KerbIgni
             _noiseMod.blend = _blend.Value;
             _noiseMod.colorStart = Scale(_colorStart, _noise.Value);
             _noiseMod.colorEnd = Scale(_colorEnd, _noise.Value);
+            float[] shape = Shape(true);
+            if (Same(_built, shape)) return;
+            _built = shape;
             Rebuild();
+        }
+
+        // Ползунки, которые попадают в рельеф (яркость материала действует без перестройки): текущие или исходные.
+        private float[] Shape(bool current)
+        {
+            Slider[] list = { _basalt, _sulfur, _saturation, _blend, _noise };
+            var values = new float[list.Length];
+            for (int i = 0; i < list.Length; i++) values[i] = current ? list[i].Value : list[i].Start;
+            return values;
+        }
+
+        private static bool Same(float[] a, float[] b)
+        {
+            for (int i = 0; i < a.Length; i++)
+                if (a[i] != b[i]) return false;
+            return true;
         }
 
         // Пока рельеф строится заново, земли под аппаратом нет: без удержания он проваливается.
