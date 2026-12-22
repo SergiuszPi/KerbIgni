@@ -6,3 +6,4 @@
 *.bin binary
 *.dll binary
 *.bundle binary
+*.mu binary

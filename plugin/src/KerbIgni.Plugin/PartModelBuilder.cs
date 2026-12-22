@@ -6,7 +6,7 @@ namespace KerbIgni
     /// <summary>
     /// Своя модель детали звездолёта (этап 7): сетки строятся кодом (PartModel), без .mu и PartTools, как развалины.
     /// Сетки ставятся в префаб детали при загрузке игры, поэтому из них же получаются значок в списке деталей и все
-    /// копии детали. Стоковый MODEL в part.cfg остаётся: без модели игра деталь не загрузит, и здесь он убирается.
+    /// копии детали. Стоковый MODEL в part.cfg пустая модель Parts/stub.mu: без модели игра деталь не загрузит.
     /// В part.cfg модуль стоит первым: ModuleEngines должен найти уже наш thrustTransform.
     /// </summary>
     public class KerbIgniPartModel : PartModule
@@ -39,7 +39,7 @@ namespace KerbIgni
             PartModel model = kind == "Drive" ? PartModel.Drive() : kind == "Tank" ? PartModel.Tank()
                 : kind == "Converter" ? PartModel.Converter() : null;
             if (model == null) throw new ArgumentException("неизвестный вид детали");
-            // Сначала всё своё: если что-то не выйдет, деталь останется на стоковой модели.
+            // Материалы до удаления пустышки: если шейдера нет, в префабе ничего не меняется.
             Material[] materials = Materials();
 
             for (int i = root.childCount - 1; i >= 0; i--) DestroyImmediate(root.GetChild(i).gameObject);
