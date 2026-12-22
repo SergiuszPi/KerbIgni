@@ -114,6 +114,9 @@ namespace KerbIgni
             public List<Candidate> Pending;
             public int Next;
             public readonly List<Matrix4x4>[] Matrices = new List<Matrix4x4>[Slots];
+            // То же, что ушло в буферы видеокарты: по нему ставятся твёрдые камни. 2026-12-22: их и проверку искали в
+            // Matrices, а Finish очищает его сразу после отправки, и не находилось ничего.
+            public readonly List<Matrix4x4>[] Placed = new List<Matrix4x4>[Slots];
             public readonly ComputeBuffer[] Objects = new ComputeBuffer[Slots];
             public readonly ComputeBuffer[] Inverses = new ComputeBuffer[Slots];
             public readonly MaterialPropertyBlock[] Blocks = new MaterialPropertyBlock[Slots];
@@ -307,7 +310,7 @@ namespace KerbIgni
                 Vector3d anchor = _body.position + Rotate(rotation, chunk.AnchorLocal);
                 Vector3 here = inverse * (Vector3)(position - anchor);
                 Vector3 upBody = inverse * (Vector3)up;
-                foreach (List<Matrix4x4> list in chunk.Matrices)
+                foreach (List<Matrix4x4> list in chunk.Placed)
                 {
                     if (list == null) continue;
                     placed += list.Count;
@@ -321,7 +324,6 @@ namespace KerbIgni
                     }
                 }
             }
-            if (placed == 0) return;
             _reports++;
             double sun = Vector3d.Dot(up, (Planetarium.fetch.Sun.position - _body.position).normalized);
             Color ambient = RenderSettings.ambientLight;
@@ -663,6 +665,7 @@ namespace KerbIgni
             {
                 chunk.Release();
                 Array.Clear(chunk.Counts, 0, chunk.Counts.Length);
+                Array.Clear(chunk.Placed, 0, chunk.Placed.Length);
                 chunk.Refresh = false;
             }
             for (int slot = 0; slot < chunk.Matrices.Length; slot++)
@@ -680,6 +683,7 @@ namespace KerbIgni
                 block.SetBuffer("_ObjectsInv", chunk.Inverses[slot]);
                 chunk.Blocks[slot] = block;
                 chunk.Counts[slot] = list.Count;
+                chunk.Placed[slot] = list;
                 chunk.Matrices[slot] = null;
             }
             chunk.Pending = null;

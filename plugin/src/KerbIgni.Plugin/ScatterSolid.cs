@@ -65,7 +65,7 @@ namespace KerbIgni
                 for (int v = 0; v < 2; v++)
                 {
                     int slot = (int)group * 2 + v;
-                    List<Matrix4x4> list = chunk.Matrices[slot];
+                    List<Matrix4x4> list = chunk.Placed[slot];
                     if (list == null) continue;
                     foreach (Matrix4x4 m in list)
                     {
