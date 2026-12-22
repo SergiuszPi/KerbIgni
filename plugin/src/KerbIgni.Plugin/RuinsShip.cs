@@ -216,12 +216,13 @@ namespace KerbIgni
             _unseated = null;
         }
 
-        // Высота коллайдера рельефа под точкой (x, z) в осях корабля. Сам корабль и камни россыпей - на том же слое.
+        // Высота коллайдера рельефа под точкой (x, z) в осях корабля. Сам корабль и камни россыпей - на том же слое, как и
+        // сфера поиска руки Breaking Ground: она триггер, поэтому триггеры луч пропускает.
         private bool Land(float x, float z, float formula, out float y)
         {
             Transform t = _ship.transform;
             int count = Physics.RaycastNonAlloc(t.TransformPoint(new Vector3(x, formula + SeatUp, z)), -t.up, _hits,
-                SeatUp * 2, 1 << SceneryLayer);
+                SeatUp * 2, 1 << SceneryLayer, QueryTriggerInteraction.Ignore);
             float nearest = float.MaxValue;
             for (int i = 0; i < count; i++)
             {

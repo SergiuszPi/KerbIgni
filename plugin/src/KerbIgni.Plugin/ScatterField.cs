@@ -489,7 +489,10 @@ namespace KerbIgni
         {
             ground = formula;
             Vector3d from = _body.position + up * (_body.Radius + formula + RayUp);
-            if (!Physics.Raycast((Vector3)from, (Vector3)(-up), out RaycastHit hit, (float)(RayUp * 2), 1 << TerrainLayer))
+            // Без триггеров: рука Breaking Ground держит на этом слое сферу поиска радиусом 2-4 м, и предметы садились на неё
+            // (2026-12-22, снимок автора: купол из камней над ровером).
+            if (!Physics.Raycast((Vector3)from, (Vector3)(-up), out RaycastHit hit, (float)(RayUp * 2), 1 << TerrainLayer,
+                    QueryTriggerInteraction.Ignore))
             {
                 if (++_misses % 1000 == 0 && _logged < 40)
                 {
