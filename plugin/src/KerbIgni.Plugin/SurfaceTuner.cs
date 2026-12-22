@@ -169,6 +169,7 @@ namespace KerbIgni
             }
             if (GUILayout.Button(Loc.T("btn_save", "Записать"), HighLogic.Skin.button)) Save();
             if (_status.Length > 0) GUILayout.Label(_status, HighLogic.Skin.label);
+            if (GUILayout.Button(Loc.T("btn_close", "Закрыть"), HighLogic.Skin.button)) IgniSettings.SurfacePanel = false;
             GUI.DragWindow();
         }
 

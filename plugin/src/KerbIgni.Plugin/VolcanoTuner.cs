@@ -220,6 +220,7 @@ namespace KerbIgni
             if (GUILayout.Button(Loc.T("btn_reset", "Вернуть исходное")))
                 foreach (Slider s in FountainSliders) Change(s, s.Start);
             GUILayout.EndHorizontal();
+            if (GUILayout.Button(Loc.T("btn_close", "Закрыть"))) IgniSettings.FountainPanel = false;
             GUI.DragWindow();
         }
 
@@ -248,6 +249,7 @@ namespace KerbIgni
             if (GUILayout.Button(Loc.T("btn_reset", "Вернуть исходное")))
                 foreach (Slider s in CrystalSliders) Change(s, s.Start);
             GUILayout.EndHorizontal();
+            if (GUILayout.Button(Loc.T("btn_close", "Закрыть"))) IgniSettings.CrystalPanel = false;
             GUI.DragWindow();
         }
 
@@ -260,6 +262,7 @@ namespace KerbIgni
             if (GUILayout.Button(Loc.T("btn_reset", "Вернуть исходное")))
                 foreach (Slider s in Sliders) Change(s, s.Start);
             GUILayout.EndHorizontal();
+            if (GUILayout.Button(Loc.T("btn_close", "Закрыть"))) IgniSettings.VolcanoPanel = false;
             GUI.DragWindow();
         }
 

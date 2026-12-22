@@ -245,6 +245,7 @@ namespace KerbIgni
                 Recompute();
             }
             GUILayout.EndHorizontal();
+            if (GUILayout.Button(Loc.T("btn_close", "Закрыть"))) IgniSettings.AtmoPanel = false;
             GUI.DragWindow();
         }
 

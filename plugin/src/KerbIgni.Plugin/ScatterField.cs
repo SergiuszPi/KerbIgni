@@ -149,14 +149,6 @@ namespace KerbIgni
         private CelestialBody _body;
         private Material _material;
         private float _nextScan, _rebuildAt;
-        // Проверка 2026-12-22: на ночной стороне вместо россыпи виден один песок, а по журналу она расставлена.
-        private float _nextReport;
-        private int _reports;
-        // Последний кадр отрисовки: камера, её место, сколько участков и предметов было и сколько прошло по дальности.
-        private Camera _seenCamera;
-        private Vector3 _seenEye;
-        private int _seenSent, _seenReady, _seenChunks;
-        private double _seenNearest;
         private Vector3d _lastHere;
         private int _version;
         private bool _active;
@@ -291,57 +283,6 @@ namespace KerbIgni
             }
             Build();
             UpdateSolid();
-            if (_reports < 4 && _queue.Count == 0 && Time.time >= _nextReport)
-            {
-                _nextReport = Time.time + 15;
-                Report(vessel);
-            }
-        }
-
-        // Сколько предметов расставлено, сколько лежит у аппарата и на какой высоте, что ушло на отрисовку и при каком
-        // свете. Не больше четырёх строк после включения и после каждого прыжка.
-        private void Report(Vessel vessel)
-        {
-            Quaternion rotation = _body.bodyTransform.rotation;
-            Quaternion inverse = Quaternion.Inverse(rotation);
-            Vector3d position = vessel.CoMD;
-            Vector3d up = (position - _body.position).normalized;
-            int placed = 0, near = 0;
-            double height = 0;
-            foreach (Dictionary<Vector3Int, Chunk> tier in _chunks)
-            foreach (Chunk chunk in tier.Values)
-            {
-                Vector3d anchor = _body.position + Rotate(rotation, chunk.AnchorLocal);
-                Vector3 here = inverse * (Vector3)(position - anchor);
-                Vector3 upBody = inverse * (Vector3)up;
-                foreach (List<Matrix4x4> list in chunk.Placed)
-                {
-                    if (list == null) continue;
-                    placed += list.Count;
-                    foreach (Matrix4x4 matrix in list)
-                    {
-                        Vector3 gap = new Vector3(matrix.m03, matrix.m13, matrix.m23) - here;
-                        float rise = Vector3.Dot(gap, upBody);
-                        if ((gap - upBody * rise).sqrMagnitude > 50 * 50) continue;
-                        near++;
-                        height += rise;
-                    }
-                }
-            }
-            _reports++;
-            double sun = Vector3d.Dot(up, (Planetarium.fetch.Sun.position - _body.position).normalized);
-            Color ambient = RenderSettings.ambientLight;
-            Debug.Log("[KerbIgni] Россыпи, проверка: расставлено " + placed + ", ближе 50 м " + near
-                + (near > 0 ? " (выше аппарата в среднем на " + (height / near).ToString("0.#") + " м)" : "")
-                + (_seenCamera == null ? ", отрисовка не вызывалась"
-                    : ", камера " + _seenCamera.name + " (" + _seenCamera.actualRenderingPath + "): участков " + _seenChunks
-                        + ", в буферах " + _seenReady + ", отправлено " + _seenSent + ", ближайший участок в "
-                        + _seenNearest.ToString("0") + " м, камера в " + (_seenEye - (Vector3)position).magnitude.ToString("0")
-                        + " м от аппарата")
-                + ", солнце " + (Math.Asin(sun) * 180 / Math.PI).ToString("0.#") + " градусов над горизонтом, рассеянный свет "
-                + ambient.r.ToString("0.###") + " " + ambient.g.ToString("0.###") + " " + ambient.b.ToString("0.###")
-                + ", высота аппарата над землёй " + vessel.radarAltitude.ToString("0") + " м");
-            _seenCamera = null;
         }
 
         // Место в осях, закреплённых за телом: x - долгота 0, y - север, z - долгота 90, как в Volcanism.
@@ -394,8 +335,6 @@ namespace KerbIgni
                 _rebuildAt = Time.time + 8;
                 _jumpAt = Time.time;
                 _logged = _bigLogged = 0;
-                _reports = 0;
-                _nextReport = Time.time + 12;
             }
             _lastHere = here;
             _queue.Clear();
@@ -717,16 +656,12 @@ namespace KerbIgni
             Vector3d fromCentre = eyeD - _body.position;
             Vector3d eyeSea = _body.position + fromCentre.normalized * _body.Radius;
             double above = fromCentre.magnitude - _body.Radius - ground;
-            int sent = 0, ready = 0, chunks = 0;
-            double nearest = double.MaxValue;
             foreach (Dictionary<Vector3Int, Chunk> tier in _chunks)
             foreach (Chunk chunk in tier.Values)
             {
                 Vector3d anchor = _body.position + Rotate(rotation, chunk.AnchorLocal);
                 double flat = (anchor - eyeSea).magnitude;
                 double distance = Math.Sqrt(flat * flat + above * above);
-                chunks++;
-                nearest = Math.Min(nearest, distance);
                 Matrix4x4 matrix = Matrix4x4.TRS((Vector3)anchor, rotation, Vector3.one);
                 Matrix4x4 inverse = matrix.inverse;
                 var bounds = new Bounds((Vector3)(anchor + (anchor - _body.position).normalized * ground),
@@ -734,22 +669,14 @@ namespace KerbIgni
                 for (int slot = 0; slot < chunk.Counts.Length; slot++)
                 {
                     if (chunk.Counts[slot] == 0) continue;
-                    ready += chunk.Counts[slot];
                     if (distance > chunk.Ranges[slot] * VolcanoTuning.ScatterRange + chunk.Tier.Cell) continue;
                     MaterialPropertyBlock block = chunk.Blocks[slot];
                     block.SetMatrix("_Chunk", matrix);
                     block.SetMatrix("_ChunkInv", inverse);
                     Graphics.DrawMeshInstancedProcedural(_meshes[slot], 0, _material, bounds, chunk.Counts[slot], block,
                         shadows, true, TerrainLayer, camera);
-                    sent += chunk.Counts[slot];
                 }
             }
-            _seenCamera = camera;
-            _seenEye = eye;
-            _seenSent = sent;
-            _seenReady = ready;
-            _seenChunks = chunks;
-            _seenNearest = nearest;
         }
     }
 }
