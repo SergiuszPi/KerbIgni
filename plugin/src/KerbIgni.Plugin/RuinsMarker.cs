@@ -33,8 +33,9 @@ namespace KerbIgni
                     latitude = RuinsSite.Latitude,
                     longitude = RuinsSite.Longitude,
                     name = Loc.Blueprints("Marker", "Unknown object"),
-                    // Значок тарелки из Squad/Contracts/Icons; seed задаёт цвет, без него он менялся бы от сцены к сцене.
-                    id = "dish",
+                    // Свой знак вопроса (tools/MapGen, MarkerIcon); id с «/» игра берёт из GameData, а не из своих значков.
+                    // seed задаёт цвет, без него он менялся бы от сцены к сцене.
+                    id = "KerbIgni/Icons/question",
                     seed = 1701,
                     isOnSurface = true,
                     isNavigatable = true

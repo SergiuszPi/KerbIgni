@@ -4,6 +4,7 @@ using System.Text;
 
 // Генератор карт Игни (этап 1 плана, DEVELOPMENT.md §6).
 // Запуск: dotnet run --project tools/MapGen -- [--size 2048] [--out tools/MapGen/out] [--mod mod/KerbIgni/PluginData]
+// Значок метки развалин: dotnet run --project tools/MapGen -- --icon mod/KerbIgni/Icons/question.png
 // Все числа берутся из Params.cs. Выход: heightmap, color, normal (альфа - маска свечения), biomes,
 // preview (четыре вида шара) и ruins-candidates.csv.
 
@@ -13,6 +14,8 @@ CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
 int width = 2048;
 string outDir = "tools/MapGen/out";
 string modDir = null;
+// Только значок метки: карты ради него пересчитывать незачем.
+if (args.Length == 2 && args[0] == "--icon") { MarkerIcon.Write(args[1]); return; }
 for (int i = 0; i < args.Length - 1; i++)
 {
     if (args[i] == "--size") width = int.Parse(args[i + 1]);
