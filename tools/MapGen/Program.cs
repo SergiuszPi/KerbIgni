@@ -16,6 +16,8 @@ string outDir = "tools/MapGen/out";
 string modDir = null;
 // Только значок метки: карты ради него пересчитывать незачем.
 if (args.Length == 2 && args[0] == "--icon") { MarkerIcon.Write(args[1]); return; }
+// Значки узлов дерева: папка и, если нужен, файл предпросмотра.
+if (args.Length >= 2 && args[0] == "--nodes") { NodeIcons.Write(args[1], args.Length > 2 ? args[2] : null); return; }
 for (int i = 0; i < args.Length - 1; i++)
 {
     if (args[i] == "--size") width = int.Parse(args[i + 1]);

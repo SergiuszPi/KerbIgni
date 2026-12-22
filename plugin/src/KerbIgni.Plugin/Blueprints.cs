@@ -25,12 +25,13 @@ namespace KerbIgni
             public int Cost;
         }
 
+        // Значки свои (tools/MapGen/NodeIcons.cs): имя с «/» игра читает как путь к картинке в GameData.
         // Позиции правее самых дальних узлов стокового дерева (у них x = -952, высоты 711-1470).
         private static readonly Node[] Nodes =
         {
-            new Node { Id = BlueprintsId, Name = "Blueprints", Icon = "RDicon_science-experimental", Parent = null, Pos = "-700,1000,0", Cost = 0 },
-            new Node { Id = DriveId, Name = "Drive", Icon = "RDicon_nuclear-advanced", Parent = BlueprintsId, Pos = "-480,1100,0", Cost = 2000 },
-            new Node { Id = FuelId, Name = "Fuel", Icon = "RDicon_fuelSystems-advanced", Parent = BlueprintsId, Pos = "-480,900,0", Cost = 1000 },
+            new Node { Id = BlueprintsId, Name = "Blueprints", Icon = "KerbIgni/Icons/nodeBlueprints", Parent = null, Pos = "-700,1000,0", Cost = 0 },
+            new Node { Id = DriveId, Name = "Drive", Icon = "KerbIgni/Icons/nodeDrive", Parent = BlueprintsId, Pos = "-480,1100,0", Cost = 2000 },
+            new Node { Id = FuelId, Name = "Fuel", Icon = "KerbIgni/Icons/nodeFuel", Parent = BlueprintsId, Pos = "-480,900,0", Cost = 1000 },
         };
 
         private void Awake()
