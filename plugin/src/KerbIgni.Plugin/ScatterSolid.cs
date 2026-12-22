@@ -1,0 +1,122 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace KerbIgni
+{
+    /// <summary>
+    /// Крупные камни россыпи (валуны и плиты радиусом от MinSolid) твёрдые рядом с аппаратами у земли и с развалинами
+    /// (просьба автора 2026-12-22: сквозь них проходили и кербонавт, и аппарат). Картинку по-прежнему рисует видеокарта,
+    /// а здесь только невидимые статичные MeshCollider на тех же местах. Мелочь и кристаллы проходимы.
+    /// Коллайдеры появляются и у аппарата, который ещё летит ниже радиуса: если ждать посадки, камень возник бы внутри
+    /// севшего аппарата. Камень, в который уже что-то вошло, не создаётся по той же причине.
+    /// Их список не связан с участками россыпи: участки при прыжке камеры и пересборке пустеют, и камень под стоящим
+    /// ровером пропадал бы.
+    /// </summary>
+    public partial class ScatterField
+    {
+        private const string RockName = "KerbIgniRock";
+        private const float MinSolid = 1.2f;
+        // Новых коллайдеров за один проход: PhysX готовит каждый при создании.
+        private const int SolidPerPass = 40;
+        // Слои деталей и кербонавта.
+        private const int VesselLayers = (1 << 0) | (1 << 17);
+
+        private readonly Dictionary<Vector3Int, GameObject> _solid = new Dictionary<Vector3Int, GameObject>();
+        private readonly List<Vector3d> _centers = new List<Vector3d>();
+        private readonly List<Vector3Int> _gone = new List<Vector3Int>();
+        private float _nextSolid;
+
+        private void UpdateSolid()
+        {
+            if (Time.time < _nextSolid) return;
+            _nextSolid = Time.time + 0.25f;
+            float radius = VolcanoTuning.SolidRadius;
+            Quaternion inverse = Quaternion.Inverse(_body.bodyTransform.rotation);
+
+            // Центры - в осях тела.
+            _centers.Clear();
+            if (radius >= 1)
+            {
+                foreach (Vessel v in FlightGlobals.VesselsLoaded)
+                    if (v != null && v.mainBody == _body && (v.Landed || v.Splashed || v.radarAltitude < radius))
+                        _centers.Add(Rotate(inverse, v.CoMD - _body.position));
+                if (_centers.Count > 0 && RuinsSite.Chosen)
+                    _centers.Add(Rotate(inverse, _body.GetWorldSurfacePosition(RuinsSite.Latitude, RuinsSite.Longitude,
+                        _body.TerrainAltitude(RuinsSite.Latitude, RuinsSite.Longitude, true)) - _body.position));
+            }
+
+            _gone.Clear();
+            foreach (KeyValuePair<Vector3Int, GameObject> pair in _solid)
+                if (!Near((Vector3d)pair.Value.transform.localPosition, radius * 1.2 + 5 + pair.Value.transform.localScale.x))
+                    _gone.Add(pair.Key);
+            foreach (Vector3Int key in _gone)
+            {
+                Destroy(_solid[key]);
+                _solid.Remove(key);
+            }
+            if (_centers.Count == 0) return;
+
+            int made = 0;
+            foreach (Dictionary<Vector3Int, Chunk> tier in _chunks)
+            foreach (Chunk chunk in tier.Values)
+            {
+                foreach (Group group in new[] { Group.Boulder, Group.Slab })
+                for (int v = 0; v < 2; v++)
+                {
+                    int slot = (int)group * 2 + v;
+                    List<Matrix4x4> list = chunk.Matrices[slot];
+                    if (list == null) continue;
+                    foreach (Matrix4x4 m in list)
+                    {
+                        var scale = new Vector3(((Vector3)m.GetColumn(0)).magnitude, ((Vector3)m.GetColumn(1)).magnitude,
+                            ((Vector3)m.GetColumn(2)).magnitude);
+                        if (scale.x < MinSolid) continue;
+                        Vector3d place = chunk.AnchorLocal + (Vector3d)(Vector3)m.GetColumn(3);
+                        var key = new Vector3Int((int)Math.Round(place.x * 2), (int)Math.Round(place.y * 2),
+                            (int)Math.Round(place.z * 2));
+                        if (_solid.ContainsKey(key) || !Near(place, radius + scale.x)) continue;
+                        Quaternion turn = Quaternion.LookRotation(m.GetColumn(2), m.GetColumn(1));
+                        if (!AddSolid(key, _meshes[slot], place, turn, scale)) continue;
+                        if (++made >= SolidPerPass) return;
+                    }
+                }
+            }
+        }
+
+        private bool Near(Vector3d place, double distance)
+        {
+            foreach (Vector3d center in _centers)
+                if ((place - center).sqrMagnitude <= distance * distance) return true;
+            return false;
+        }
+
+        private bool AddSolid(Vector3Int key, Mesh mesh, Vector3d place, Quaternion turn, Vector3 scale)
+        {
+            Quaternion rotation = _body.bodyTransform.rotation;
+            var position = (Vector3)(_body.position + Rotate(rotation, place));
+            Quaternion world = rotation * turn;
+            // Внутренние 70 % камня: стоящий на нём сверху сюда не достаёт, а вошедший в него - достаёт.
+            Bounds bounds = mesh.bounds;
+            if (Physics.CheckBox(position + world * Vector3.Scale(bounds.center, scale),
+                Vector3.Scale(bounds.extents, scale) * 0.7f, world, VesselLayers, QueryTriggerInteraction.Ignore)) return false;
+
+            var rock = new GameObject(RockName) { layer = TerrainLayer };
+            MeshCollider collider = rock.AddComponent<MeshCollider>();
+            collider.sharedMesh = mesh;
+            Transform t = rock.transform;
+            t.position = position;
+            t.rotation = world;
+            t.localScale = scale;
+            t.SetParent(_body.bodyTransform, true);
+            _solid[key] = rock;
+            return true;
+        }
+
+        private void ClearSolid()
+        {
+            foreach (GameObject rock in _solid.Values) Destroy(rock);
+            _solid.Clear();
+        }
+    }
+}

@@ -16,10 +16,10 @@ namespace KerbIgni
     /// порциями по времени: высота рельефа у каждого предмета - запрос к PQS, и сотня участков разом дала бы
     /// подвисание. Правило участка (например, мелкая галька до 45 м) строится, только когда аппарат ближе его
     /// дальности: иначе запросов к рельефу было бы в десятки раз больше, чем видно.
-    /// Без коллайдеров: аппарат проходит сквозь предметы.
+    /// Твёрдые только крупные камни рядом с аппаратами (ScatterSolid).
     /// </summary>
     [KSPAddon(KSPAddon.Startup.Flight, false)]
-    public class ScatterField : MonoBehaviour
+    public partial class ScatterField : MonoBehaviour
     {
         private const string BodyName = "Igni";
         // Игровая долгота подсолнечной точки: там вулкан (LavaLake).
@@ -146,6 +146,10 @@ namespace KerbIgni
         private CelestialBody _body;
         private Material _material;
         private float _nextScan, _rebuildAt;
+        // Проверка 2026-12-22: на ночной стороне вместо россыпи виден один песок, а по журналу она расставлена.
+        private float _nextReport;
+        private int _reports;
+        private string _drawn = "";
         private Vector3d _lastHere;
         private int _version;
         private bool _active;
@@ -203,6 +207,7 @@ namespace KerbIgni
         {
             Camera.onPreCull -= Draw;
             Clear();
+            ClearSolid();
             GroundMap.Release();
             if (_material != null) Destroy(_material);
             foreach (Mesh mesh in _meshes)
@@ -241,13 +246,19 @@ namespace KerbIgni
                 && vessel.radarAltitude < MaxRadarAltitude && (VolcanoTuning.ScatterDensity > 0 || VolcanoTuning.ClusterDensity > 0 || VolcanoTuning.SpireDensity > 0) && !MapView.MapIsEnabled;
             if (!_active)
             {
-                if (_chunks[0].Count + _chunks[1].Count > 0 && (vessel == null || vessel.mainBody != _body)) Clear();
+                if (vessel == null || vessel.mainBody != _body)
+                {
+                    if (_chunks[0].Count + _chunks[1].Count > 0) Clear();
+                    ClearSolid();
+                }
+                else UpdateSolid();
                 return;
             }
             if (_version != VolcanoTuning.Version)
             {
                 _version = VolcanoTuning.Version;
                 Clear();
+                ClearSolid();
                 RebuildCrystalMeshes();
             }
             if (!GroundMap.Ready)
@@ -272,6 +283,55 @@ namespace KerbIgni
                 Scan(vessel);
             }
             Build();
+            UpdateSolid();
+            if (_reports < 4 && _queue.Count == 0 && Time.time >= _nextReport)
+            {
+                _nextReport = Time.time + 15;
+                Report(vessel);
+            }
+        }
+
+        // Сколько предметов расставлено, сколько лежит у аппарата и на какой высоте, что ушло на отрисовку и при каком
+        // свете. Не больше четырёх строк после включения и после каждого прыжка.
+        private void Report(Vessel vessel)
+        {
+            Quaternion rotation = _body.bodyTransform.rotation;
+            Quaternion inverse = Quaternion.Inverse(rotation);
+            Vector3d position = vessel.CoMD;
+            Vector3d up = (position - _body.position).normalized;
+            int placed = 0, near = 0;
+            double height = 0;
+            foreach (Dictionary<Vector3Int, Chunk> tier in _chunks)
+            foreach (Chunk chunk in tier.Values)
+            {
+                Vector3d anchor = _body.position + Rotate(rotation, chunk.AnchorLocal);
+                Vector3 here = inverse * (Vector3)(position - anchor);
+                Vector3 upBody = inverse * (Vector3)up;
+                foreach (List<Matrix4x4> list in chunk.Matrices)
+                {
+                    if (list == null) continue;
+                    placed += list.Count;
+                    foreach (Matrix4x4 matrix in list)
+                    {
+                        Vector3 gap = new Vector3(matrix.m03, matrix.m13, matrix.m23) - here;
+                        float rise = Vector3.Dot(gap, upBody);
+                        if ((gap - upBody * rise).sqrMagnitude > 50 * 50) continue;
+                        near++;
+                        height += rise;
+                    }
+                }
+            }
+            if (placed == 0) return;
+            _reports++;
+            double sun = Vector3d.Dot(up, (Planetarium.fetch.Sun.position - _body.position).normalized);
+            Color ambient = RenderSettings.ambientLight;
+            Debug.Log("[KerbIgni] Россыпи, проверка: расставлено " + placed + ", ближе 50 м " + near
+                + (near > 0 ? " (выше аппарата в среднем на " + (height / near).ToString("0.#") + " м)" : "")
+                + ", отправлено на отрисовку:" + (_drawn.Length > 0 ? _drawn : " ничего")
+                + ", солнце " + (Math.Asin(sun) * 180 / Math.PI).ToString("0.#") + " градусов над горизонтом, рассеянный свет "
+                + ambient.r.ToString("0.###") + " " + ambient.g.ToString("0.###") + " " + ambient.b.ToString("0.###")
+                + ", высота аппарата над землёй " + vessel.radarAltitude.ToString("0") + " м");
+            _drawn = "";
         }
 
         // Место в осях, закреплённых за телом: x - долгота 0, y - север, z - долгота 90, как в Volcanism.
@@ -324,6 +384,8 @@ namespace KerbIgni
                 _rebuildAt = Time.time + 8;
                 _jumpAt = Time.time;
                 _logged = _bigLogged = 0;
+                _reports = 0;
+                _nextReport = Time.time + 12;
             }
             _lastHere = here;
             _queue.Clear();
@@ -485,6 +547,8 @@ namespace KerbIgni
                 return true;
             }
             if (hit.collider.gameObject.name == RuinsShip.ObjectName) return false;
+            // Свой же камень: предмет ставится на землю по формуле, а не на его верх.
+            if (hit.collider.gameObject.name == RockName) return true;
             ground = formula + RayUp - hit.distance;
             LogRay(ground - formula, lat, lon, distance, group);
             return true;
@@ -633,6 +697,7 @@ namespace KerbIgni
             Vector3 eye = camera.transform.position;
             var eyeD = new Vector3d(eye.x, eye.y, eye.z);
             ShadowCastingMode shadows = VolcanoTuning.ScatterShadows > 0.5f ? ShadowCastingMode.On : ShadowCastingMode.Off;
+            int sent = 0;
             foreach (Dictionary<Vector3Int, Chunk> tier in _chunks)
             foreach (Chunk chunk in tier.Values)
             {
@@ -650,8 +715,11 @@ namespace KerbIgni
                     block.SetMatrix("_ChunkInv", inverse);
                     Graphics.DrawMeshInstancedProcedural(_meshes[slot], 0, _material, bounds, chunk.Counts[slot], block,
                         shadows, true, TerrainLayer, camera);
+                    sent += chunk.Counts[slot];
                 }
             }
+            if (_reports < 4 && !_drawn.Contains(camera.name))
+                _drawn += " " + camera.name + " (" + camera.actualRenderingPath + ") " + sent;
         }
     }
 }

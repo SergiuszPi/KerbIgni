@@ -25,6 +25,8 @@ namespace KerbIgni
         public static float RockSize = 5.46f;
         // Россыпи по земле (ScatterField): густота, размер, дальность (множители) и тени, 0 или 1.
         public static float ScatterDensity = 1.94f, ScatterSize = 1.29f, ScatterRange = 1, ScatterShadows = 1, ScatterBump = 1;
+        // Крупные камни твёрдые в этом радиусе от аппаратов у земли, м (ScatterSolid); 0 - все проходимые.
+        public static float SolidRadius = 100;
         // Серные кристаллы (2026-12-17): высота и густота - множители, число - кристаллов в кусте и в шпиле с спутниками.
         // Общие густота и размер россыпи на них не действуют: автору было не подобрать, когда ползунки множат друг друга.
         public static float ClusterHeight = 2.32f, ClusterDensity = 3.18f, ClusterCrystals = 10;
@@ -104,6 +106,7 @@ namespace KerbIgni
             S("ScatterRange", "Россыпи: дальность", 0.3f, 2, () => VolcanoTuning.ScatterRange, v => VolcanoTuning.ScatterRange = v, true),
             S("ScatterShadows", "Россыпи: тени (0 - нет, 1 - есть)", 0, 1, () => VolcanoTuning.ScatterShadows, v => VolcanoTuning.ScatterShadows = v),
             S("ScatterBump", "Россыпи: рельеф камня", 0, 3, () => VolcanoTuning.ScatterBump, v => VolcanoTuning.ScatterBump = v),
+            S("SolidRadius", "Камни: твёрдые вокруг аппаратов, м (0 - нет)", 0, 200, () => VolcanoTuning.SolidRadius, v => VolcanoTuning.SolidRadius = v),
             S("MidVents", "Дальние струи: не больше", 0, 200, () => VolcanoTuning.MidVents, v => VolcanoTuning.MidVents = v, true),
             S("FogVents", "Туман: число клубов", 0, 300, () => VolcanoTuning.FogVents, v => VolcanoTuning.FogVents = v, true),
             S("FogAlpha", "Туман: плотность", 0, 1, () => VolcanoTuning.FogAlpha, v => VolcanoTuning.FogAlpha = v, true),

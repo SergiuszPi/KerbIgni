@@ -18,6 +18,12 @@ namespace KerbIgni
         private const string BodyName = "Igni";
         // Игровая долгота подсолнечной точки: там вулкан (LavaLake).
         private const double SubLongitude = -90;
+        // Угол от подсолнечной точки, градусы (90 - солнце на горизонте): до FullAngle фумарол сколько положено, дальше
+        // всё меньше, за DarkAngle нет совсем. 2026-12-22: было отсечение на 80, и у развалин в сумерках пара не было
+        // ни одного; автор попросил сдвинуть и убавлять с низким солнцем.
+        private const double FullAngle = 70, DarkAngle = 92;
+        // Ближе этого к середине звездолёта конусы не ставятся, м: они прорастали бы сквозь корпус.
+        private const double ShipClearance = 130;
         // Ячейка, в которой может быть одна фумарола, м.
         private const double Cell = 220;
         // Дальше струи не ставятся, м; частицы стоят кадров, поэтому и число источников ограничено.
@@ -208,7 +214,9 @@ namespace KerbIgni
             ToLatLon(dir, out double lat, out double lon);
             // Расстояние по поверхности от подсолнечной точки, м, и сама сторона: ночью пара нет.
             double fromSub = Vector3d.Angle(dir, ToBody(0, SubLongitude)) * Math.PI / 180 * _body.Radius;
-            if (fromSub > 80 * Math.PI / 180 * _body.Radius) return null;
+            double angle = fromSub / _body.Radius * 180 / Math.PI;
+            if (angle >= DarkAngle) return null;
+            if (!far && RuinsSite.Chosen && RuinsSite.SurfaceDistance(_body.Radius, lat, lon) < ShipClearance) return null;
 
             string biome = ScienceUtil.GetExperimentBiome(_body, lat, lon);
             bool volcano = fromSub < 70000;
@@ -219,7 +227,8 @@ namespace KerbIgni
             double chance = far ? 0.4 + 0.4 * sulfur : 0.1 + 0.6 * sulfur;
             if (volcano) chance += 0.2;
             if (rift) chance += 0.4;
-            if (random.NextDouble() > chance * VolcanoTuning.VentChance) return null;
+            double daylight = Math.Min(1, (DarkAngle - angle) / (DarkAngle - FullAngle));
+            if (random.NextDouble() > Math.Min(1, chance * VolcanoTuning.VentChance) * daylight) return null;
 
             double ground = Ground(lat, lon);
             // Под лавой ближней фумаролы нет: ни в морях, ни в озере кратера. Туман же лежит и над лавой - она тоже
