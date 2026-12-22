@@ -1,0 +1,124 @@
+using System;
+using System.IO;
+using UnityEditor;
+using UnityEngine;
+using UnityEngine.Rendering;
+
+/// <summary>
+/// Картинки деталей звездолёта: Unity.exe -batchmode -quit -projectPath tools/LavaShader -executeMethod PartShots.Run,
+/// картинки part_*.png в out/. Материалы - стандартные с той же текстурой, что в игре: в игре будут шейдеры KSP, и вид
+/// там немного другой.
+/// </summary>
+public static class PartShots
+{
+    public static void Run()
+    {
+        var materials = new Material[PartModel.Materials];
+        float[] metallic = { 0.55f, 0.5f, 0.75f, 0.15f, 0 };
+        for (int i = 0; i < materials.Length; i++)
+        {
+            materials[i] = new Material(Shader.Find("Standard")) { mainTexture = PartModel.Texture(i) };
+            materials[i].SetFloat("_Metallic", metallic[i]);
+            materials[i].SetFloat("_Glossiness", PartModel.Gloss[i]);
+        }
+        materials[PartModel.Lamp].EnableKeyword("_EMISSION");
+        materials[PartModel.Lamp].SetColor("_EmissionColor", new Color(1f, 0.72f, 0.30f));
+
+        var sun = Lamp("sun", new Color(1f, 0.95f, 0.86f), 1.25f, Quaternion.Euler(38, -35, 0));
+        sun.shadows = LightShadows.Soft;
+        sun.shadowBias = 0.01f;
+        sun.shadowNormalBias = 0.1f;
+        Lamp("fill", new Color(0.55f, 0.65f, 0.9f), 0.45f, Quaternion.Euler(8, 70, 0));
+        Lamp("rim", new Color(1f, 0.8f, 0.6f), 0.5f, Quaternion.Euler(-25, 160, 0));
+        QualitySettings.shadows = ShadowQuality.All;
+        QualitySettings.shadowResolution = ShadowResolution.VeryHigh;
+        QualitySettings.shadowDistance = 60;
+        QualitySettings.pixelLightCount = 4;
+        RenderSettings.ambientMode = AmbientMode.Trilight;
+        RenderSettings.ambientSkyColor = new Color(0.42f, 0.45f, 0.52f);
+        RenderSettings.ambientEquatorColor = new Color(0.30f, 0.30f, 0.32f);
+        RenderSettings.ambientGroundColor = new Color(0.14f, 0.13f, 0.12f);
+        // Отражения для металла: градиент от пола к потолку.
+        var cube = new Cubemap(32, TextureFormat.RGBA32, true);
+        for (int f = 0; f < 6; f++)
+            for (int y = 0; y < 32; y++)
+                for (int x = 0; x < 32; x++)
+                {
+                    var face = (CubemapFace)f;
+                    float up = face == CubemapFace.PositiveY ? 1 : face == CubemapFace.NegativeY ? 0 : 1 - (y + 0.5f) / 32;
+                    cube.SetPixel(face, x, y, Color.Lerp(new Color(0.08f, 0.08f, 0.08f), new Color(0.75f, 0.78f, 0.85f), up * up));
+                }
+        cube.Apply();
+        RenderSettings.defaultReflectionMode = DefaultReflectionMode.Custom;
+        RenderSettings.customReflection = cube;
+
+        var camera = new GameObject("camera").AddComponent<Camera>();
+        camera.clearFlags = CameraClearFlags.SolidColor;
+        camera.backgroundColor = new Color(0.20f, 0.22f, 0.25f);
+        camera.allowHDR = false;
+        camera.renderingPath = RenderingPath.Forward;
+
+        string repo = Environment.GetEnvironmentVariable("KERBIGNI_REPO") ?? Path.GetFullPath(Path.Combine(Application.dataPath, "../../.."));
+        string dir = Path.Combine(repo, "tools/LavaShader/out");
+        Directory.CreateDirectory(dir);
+
+        // Три детали в ряд.
+        var drive = Add(PartModel.Drive(), materials, new Vector3(-4, 1.6f, 0));
+        var tank = Add(PartModel.Tank(), materials, new Vector3(0, -0.7f, 0));
+        var converter = Add(PartModel.Converter(), materials, new Vector3(3.6f, -0.1f, 0));
+        Shot(camera, dir, "row", new Vector3(0, 4.5f, -17), new Vector3(0, -0.1f, 0), 30);
+        // Они же стеком, как на ракете: конвертер, бак, двигатель.
+        converter.position = new Vector3(0, 2.4f, 0);
+        tank.position = Vector3.zero;
+        drive.position = new Vector3(0, -0.9f, 0);
+        Shot(camera, dir, "stack", new Vector3(5.5f, 1.1f, -15.5f), new Vector3(0, -0.15f, 0), 34);
+        // Двигатель крупно, снизу.
+        tank.gameObject.SetActive(false);
+        converter.gameObject.SetActive(false);
+        Shot(camera, dir, "drive", new Vector3(4.6f, -4.6f, -6.2f), new Vector3(0, -2.5f, 0), 34);
+    }
+
+    private static Light Lamp(string name, Color color, float intensity, Quaternion turn)
+    {
+        var light = new GameObject(name).AddComponent<Light>();
+        light.type = LightType.Directional;
+        light.color = color;
+        light.intensity = intensity;
+        light.transform.rotation = turn;
+        return light;
+    }
+
+    private static Transform Add(PartModel model, Material[] materials, Vector3 at)
+    {
+        var go = new GameObject("part");
+        for (int i = 0; i < PartModel.Materials; i++)
+        {
+            Mesh mesh = model.ToMesh(i);
+            if (mesh == null) continue;
+            var child = new GameObject("m" + i);
+            child.transform.SetParent(go.transform, false);
+            child.AddComponent<MeshFilter>().sharedMesh = mesh;
+            child.AddComponent<MeshRenderer>().sharedMaterial = materials[i];
+        }
+        go.transform.position = at;
+        return go.transform;
+    }
+
+    private static void Shot(Camera camera, string dir, string name, Vector3 from, Vector3 to, float fov)
+    {
+        camera.transform.position = from;
+        camera.transform.rotation = Quaternion.LookRotation(to - from);
+        camera.fieldOfView = fov;
+        const int w = 1920, h = 1080;
+        var target = new RenderTexture(w, h, 24) { antiAliasing = 8 };
+        camera.targetTexture = target;
+        camera.Render();
+        RenderTexture.active = target;
+        var image = new Texture2D(w, h, TextureFormat.RGB24, false);
+        image.ReadPixels(new Rect(0, 0, w, h), 0, 0);
+        File.WriteAllBytes(Path.Combine(dir, "part_" + name + ".png"), image.EncodeToPNG());
+        RenderTexture.active = null;
+        camera.targetTexture = null;
+        target.Release();
+    }
+}

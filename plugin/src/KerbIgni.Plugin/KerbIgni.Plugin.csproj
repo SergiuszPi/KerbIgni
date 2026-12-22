@@ -10,9 +10,10 @@
     <AssemblyName>KerbIgni</AssemblyName>
   </PropertyGroup>
 
-  <!-- Модель звездолёта общая с картинками из tools/LavaShader (ShipShots): одна копия, чтобы не разъезжались. -->
+  <!-- Модели звездолёта и его деталей общие с картинками из tools/LavaShader (ShipShots, PartShots): одна копия, чтобы не разъезжались. -->
   <ItemGroup>
     <Compile Include="..\..\..\tools\LavaShader\Assets\Editor\ShipModel.cs" Link="ShipModel.cs" />
+    <Compile Include="..\..\..\tools\LavaShader\Assets\Editor\PartModels.cs" Link="PartModels.cs" />
   </ItemGroup>
 
   <ItemGroup>
