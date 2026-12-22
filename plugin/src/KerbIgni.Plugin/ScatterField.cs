@@ -152,7 +152,11 @@ namespace KerbIgni
         // Проверка 2026-12-22: на ночной стороне вместо россыпи виден один песок, а по журналу она расставлена.
         private float _nextReport;
         private int _reports;
-        private string _drawn = "";
+        // Последний кадр отрисовки: камера, её место, сколько участков и предметов было и сколько прошло по дальности.
+        private Camera _seenCamera;
+        private Vector3 _seenEye;
+        private int _seenSent, _seenReady, _seenChunks;
+        private double _seenNearest;
         private Vector3d _lastHere;
         private int _version;
         private bool _active;
@@ -329,11 +333,15 @@ namespace KerbIgni
             Color ambient = RenderSettings.ambientLight;
             Debug.Log("[KerbIgni] Россыпи, проверка: расставлено " + placed + ", ближе 50 м " + near
                 + (near > 0 ? " (выше аппарата в среднем на " + (height / near).ToString("0.#") + " м)" : "")
-                + ", отправлено на отрисовку:" + (_drawn.Length > 0 ? _drawn : " ничего")
+                + (_seenCamera == null ? ", отрисовка не вызывалась"
+                    : ", камера " + _seenCamera.name + " (" + _seenCamera.actualRenderingPath + "): участков " + _seenChunks
+                        + ", в буферах " + _seenReady + ", отправлено " + _seenSent + ", ближайший участок в "
+                        + _seenNearest.ToString("0") + " м, камера в " + (_seenEye - (Vector3)position).magnitude.ToString("0")
+                        + " м от аппарата")
                 + ", солнце " + (Math.Asin(sun) * 180 / Math.PI).ToString("0.#") + " градусов над горизонтом, рассеянный свет "
                 + ambient.r.ToString("0.###") + " " + ambient.g.ToString("0.###") + " " + ambient.b.ToString("0.###")
                 + ", высота аппарата над землёй " + vessel.radarAltitude.ToString("0") + " м");
-            _drawn = "";
+            _seenCamera = null;
         }
 
         // Место в осях, закреплённых за телом: x - долгота 0, y - север, z - долгота 90, как в Volcanism.
@@ -701,18 +709,32 @@ namespace KerbIgni
             Vector3 eye = camera.transform.position;
             var eyeD = new Vector3d(eye.x, eye.y, eye.z);
             ShadowCastingMode shadows = VolcanoTuning.ScatterShadows > 0.5f ? ShadowCastingMode.On : ShadowCastingMode.Off;
-            int sent = 0;
+            // Якоря участков лежат на уровне моря, а земля бывает на километры выше. 2026-12-22: расстояние мерялось прямо от
+            // камеры до якоря, и на высоте 1,8 км ближайший участок числился в 1812 м - россыпи не было вовсе, один песок.
+            // Теперь расстояние - по уровню моря плюс высота камеры над землёй, а границы отрисовки подняты к земле.
+            Vessel vessel = FlightGlobals.ActiveVessel;
+            double ground = vessel != null ? Math.Max(0, vessel.terrainAltitude) : 0;
+            Vector3d fromCentre = eyeD - _body.position;
+            Vector3d eyeSea = _body.position + fromCentre.normalized * _body.Radius;
+            double above = fromCentre.magnitude - _body.Radius - ground;
+            int sent = 0, ready = 0, chunks = 0;
+            double nearest = double.MaxValue;
             foreach (Dictionary<Vector3Int, Chunk> tier in _chunks)
             foreach (Chunk chunk in tier.Values)
             {
                 Vector3d anchor = _body.position + Rotate(rotation, chunk.AnchorLocal);
-                double distance = (anchor - eyeD).magnitude;
+                double flat = (anchor - eyeSea).magnitude;
+                double distance = Math.Sqrt(flat * flat + above * above);
+                chunks++;
+                nearest = Math.Min(nearest, distance);
                 Matrix4x4 matrix = Matrix4x4.TRS((Vector3)anchor, rotation, Vector3.one);
                 Matrix4x4 inverse = matrix.inverse;
-                var bounds = new Bounds((Vector3)anchor, Vector3.one * (float)(chunk.Tier.Cell * 2 + 3000));
+                var bounds = new Bounds((Vector3)(anchor + (anchor - _body.position).normalized * ground),
+                    Vector3.one * (float)(chunk.Tier.Cell * 2 + 3000));
                 for (int slot = 0; slot < chunk.Counts.Length; slot++)
                 {
                     if (chunk.Counts[slot] == 0) continue;
+                    ready += chunk.Counts[slot];
                     if (distance > chunk.Ranges[slot] * VolcanoTuning.ScatterRange + chunk.Tier.Cell) continue;
                     MaterialPropertyBlock block = chunk.Blocks[slot];
                     block.SetMatrix("_Chunk", matrix);
@@ -722,8 +744,12 @@ namespace KerbIgni
                     sent += chunk.Counts[slot];
                 }
             }
-            if (_reports < 4 && !_drawn.Contains(camera.name))
-                _drawn += " " + camera.name + " (" + camera.actualRenderingPath + ") " + sent;
+            _seenCamera = camera;
+            _seenEye = eye;
+            _seenSent = sent;
+            _seenReady = ready;
+            _seenChunks = chunks;
+            _seenNearest = nearest;
         }
     }
 }
