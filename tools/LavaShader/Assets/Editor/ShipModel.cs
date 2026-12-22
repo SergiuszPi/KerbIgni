@@ -674,8 +674,10 @@ public sealed class ShipModel
             float x = side * (Wide(Mathf.Clamp(z, Stern, Nose), 0) * 0.98f + 17 * Next() * Next());
             if (i < 200) x = Range(-38, 38);
             float size = 0.15f + 1.9f * Next() * Next() * Next();
-            Vector3 c = new Vector3(x, size * 0.12f + GroundAt(x, z), z);
-            Vector3 u = new Vector3(Range(-1, 1), Range(-0.25f, 0.5f), Range(-1, 1)).normalized;
+            // Чуть утоплено и без сильного наклона. 2026-12-22: листы и камни в проломе висели в воздухе (снимок автора):
+            // меш рельефа отходит от формульной высоты до 0,9 м, а наклонённый лист ещё и задирал край на метр.
+            Vector3 c = new Vector3(x, GroundAt(x, z) - size * 0.1f - 0.15f, z);
+            Vector3 u = new Vector3(Range(-1, 1), Range(-0.08f, 0.12f), Range(-1, 1)).normalized;
             Vector3 v = Vector3.Cross(u, new Vector3(Range(-0.4f, 0.4f), 1, Range(-0.4f, 0.4f))).normalized;
             if (i % 6 == 0) Beam(c - u * size, c + u * size * Range(0.5f, 1.8f), 0.18f, 0.26f, Frame, 0.6f);
             else
@@ -695,7 +697,7 @@ public sealed class ShipModel
         {
             float z = Range(-105, 100), x = (Next() < 0.5f ? -1 : 1) * Range(2, 75);
             float size = 0.1f + 0.9f * Next() * Next() * Next();
-            Rock(new Vector3(x, size * 0.2f + GroundAt(x, z), z), size);
+            Rock(new Vector3(x, GroundAt(x, z) - 0.15f, z), size);
         }
     }
 
