@@ -29,7 +29,8 @@ namespace KerbIgni
         public static float SolidRadius = 100;
         // Серные кристаллы (2026-12-17): высота и густота - множители, число - кристаллов в кусте и в шпиле с спутниками.
         // Общие густота и размер россыпи на них не действуют: автору было не подобрать, когда ползунки множат друг друга.
-        public static float ClusterHeight = 2.32f, ClusterDensity = 3.18f, ClusterCrystals = 10;
+        // Густота кустов 2026-12-22: было 3,18, автор на панели убавил до 0,7 и сделал это значением по умолчанию.
+        public static float ClusterHeight = 2.32f, ClusterDensity = 0.7f, ClusterCrystals = 10;
         public static float SpireHeight = 2.53f, SpireDensity = 0.64f, SpireCrystals = 5;
 
         /// <summary>Растёт, когда струи надо собрать заново.</summary>
