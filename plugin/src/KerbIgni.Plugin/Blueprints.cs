@@ -35,6 +35,10 @@ namespace KerbIgni
 
         private void Awake()
         {
+            // Аддон один на всю игру: доклад принимают и в полёте, и при возвращении аппарата.
+            DontDestroyOnLoad(this);
+            GameEvents.OnScienceRecieved.Add(Received);
+
             try
             {
                 var harmony = new Harmony(PluginStartup.HarmonyId);
@@ -65,6 +69,8 @@ namespace KerbIgni
         {
             try
             {
+                // Пока чертежи не доложены, узлов звездолёта в дереве нет (решено автором 2026-12-22).
+                if (!IsUnlocked()) return;
                 ConfigNode tree = treeNode == null ? null : treeNode.GetNode("TechTree");
                 if (tree == null) return;
                 var have = new HashSet<string>();
@@ -122,6 +128,21 @@ namespace KerbIgni
             catch (Exception e)
             {
                 Debug.LogError("[KerbIgni] Узлы звездолёта не добавлены в сохранение: " + e);
+            }
+        }
+
+        // Доклад о чертежах передан по связи или доставлен с аппаратом.
+        private void Received(float science, ScienceSubject subject, ProtoVessel vessel, bool reverseEngineered)
+        {
+            try
+            {
+                if (subject == null || !subject.id.StartsWith(BlueprintsId + "@") || !Unlock()) return;
+                Debug.Log("[KerbIgni] Доклад о чертежах получен, узел " + BlueprintsId + " открыт");
+                BlueprintsFinder.Announce(Loc.Blueprints("Received", "The plans have arrived. The starship nodes are in the Research and Development building."));
+            }
+            catch (Exception e)
+            {
+                Debug.LogError("[KerbIgni] Доклад о чертежах не принят: " + e);
             }
         }
 
