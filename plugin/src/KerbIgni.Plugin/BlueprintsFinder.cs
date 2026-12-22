@@ -6,24 +6,38 @@ using UnityEngine;
 namespace KerbIgni
 {
     /// <summary>
-    /// Открытие «Чертежей» (решено автором 2026-12-17): только кербонавт на EVA у места развалин; аппарат чертежей не
-    /// найдёт. Место - RuinsSite.Latitude и Longitude, радиус Radius метров по поверхности (высота не считается;
-    /// корабль вместе с двигателями лежит внутри этого радиуса). Отметка в сохранении - состояние узла (блок Tech).
+    /// Открытие «Чертежей» (решено автором 2026-12-17): только кербонавт на EVA внутри корабля; аппарат чертежей не
+    /// найдёт. Нужно быть не дальше VaultReach от кристалла-накопителя в хранилище за разломом. Было (2026-12-22):
+    /// хватало 150 м по земле от середины, и заходить в корабль было незачем (замечено автором). Отметка в сохранении -
+    /// состояние узла (блок Tech).
     /// С 2026-12-22 здесь выдаются только данные доклада, узел открывается после передачи или возвращения (Blueprints.cs).
     /// Проверка раз в секунду, пока чертежи не найдены.
     /// </summary>
     [KSPAddon(KSPAddon.Startup.Flight, false)]
     public class BlueprintsFinder : MonoBehaviour
     {
-        public const double Radius = 150;
+        // Середина хранилища в осях модели корабля: кристалл в ShipModel.Interior стоит на палубе (0, 2,4, 6).
+        private static readonly Vector3 Vault = new Vector3(0, 3.4f, 6);
+        private const float VaultReach = 6;
+        // Только если корабль не построился: тогда хватает быть у места развалин, иначе чертежи не найти вовсе.
+        private const double Radius = 150;
         private const string BodyName = "Igni";
         private float _next;
         private bool _done;
-        // Сколько секунд подряд кербонавт у развалин. 2026-12-22: после телепорта узел открылся в ту же секунду, до постройки
+        // Сколько секунд подряд кербонавт в хранилище. 2026-12-22: после телепорта узел открылся в ту же секунду, до постройки
         // корабля, и надпись на экране автор не увидел. Теперь ждём корабль и пару секунд, а сообщение дублируется в почту.
         private int _near;
         private bool _given;
         private const int Settle = 3, NoShip = 20;
+
+        private bool AtVault(Vessel vessel, out bool built)
+        {
+            GameObject ship = GameObject.Find(RuinsShip.ObjectName);
+            built = ship != null;
+            return built
+                ? Vector3.Distance(ship.transform.InverseTransformPoint(vessel.transform.position), Vault) <= VaultReach
+                : RuinsSite.SurfaceDistance(vessel.mainBody.Radius, vessel.latitude, vessel.longitude) <= Radius;
+        }
 
         // Чертежи не открываются сразу: кербонавт получает данные, о которых надо доложить, как о пробе или докладе экипажа.
         private static void Report(Vessel vessel)
@@ -41,7 +55,7 @@ namespace KerbIgni
             var data = new ScienceData(experiment.baseValue * experiment.dataScale, 1, 0, subject.id, subject.title);
             if (!container.AddData(data)) return;
             // Окна передачи снаружи нет (решено автором 2026-12-22): кербонавт возвращается в аппарат и передаёт оттуда.
-            Debug.Log("[KerbIgni] Чертежи найдены: " + vessel.vesselName + " у развалин, данные ждут доклада");
+            Debug.Log("[KerbIgni] Чертежи найдены: " + vessel.vesselName + " в хранилище, данные ждут доклада");
             Announce(Loc.Blueprints("Found", "There are starship plans in the wreck. Get back into your craft and transmit the data."));
         }
 
@@ -73,8 +87,9 @@ namespace KerbIgni
                 if (!RuinsSite.Chosen) { _done = true; return; }
                 if (BlueprintsPatch.IsUnlocked()) { _done = true; return; }
                 Vessel vessel = FlightGlobals.ActiveVessel;
+                bool built = false;
                 if (vessel == null || !vessel.isEVA || vessel.packed || vessel.mainBody == null || vessel.mainBody.bodyName != BodyName
-                    || RuinsSite.SurfaceDistance(vessel.mainBody.Radius, vessel.latitude, vessel.longitude) > Radius)
+                    || !AtVault(vessel, out built))
                 {
                     _near = 0;
                     _given = false;
@@ -82,8 +97,8 @@ namespace KerbIgni
                 }
                 _near++;
                 // Без корабля ждём дольше: если он не построится, чертежи всё равно должны найтись.
-                if (_given || _near < (GameObject.Find(RuinsShip.ObjectName) != null ? Settle : NoShip)) return;
-                // Второй раз у тех же развалин окно не открывается: иначе «Сбросить» возвращало бы его тут же.
+                if (_given || _near < (built ? Settle : NoShip)) return;
+                // Второй раз за один заход окно не открывается: иначе «Сбросить» возвращало бы его тут же.
                 _given = true;
                 Report(vessel);
             }
