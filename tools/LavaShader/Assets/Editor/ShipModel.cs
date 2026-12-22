@@ -34,8 +34,50 @@ public sealed class ShipModel
 
     public int TriangleCount => _t.Count / 3;
 
+    // Твёрдое внутри корабля: по четыре вершины на грань. Набирается при постройке (палуба, переборки, пульты, баки,
+    // постамент), потому что пульты стоят по случайным местам. 2026-12-22: твёрдой была только обшивка, и кербонавт
+    // проваливался сквозь пол.
+    private readonly List<Vector3> _solid = new List<Vector3>();
+    private bool _inside;
+
+    private void Solid(Vector3 a, Vector3 b, Vector3 c, Vector3 d)
+    {
+        _solid.Add(a); _solid.Add(b); _solid.Add(c); _solid.Add(d);
+    }
+
+    private void SolidBox(Vector3 center, Vector3 right, Vector3 up, Vector3 size)
+    {
+        Vector3 x = right * size.x / 2, y = up * size.y / 2, z = Vector3.Cross(right, up).normalized * size.z / 2;
+        // У тонких плиток пола хватает верхней грани: их тысячи.
+        Solid(center + y - x - z, center + y + x - z, center + y + x + z, center + y - x + z);
+        if (size.y < 0.3f) return;
+        foreach (Vector3 side in new[] { x, -x, z, -z })
+        {
+            Vector3 along = side == x || side == -x ? z : x;
+            Solid(center + side - y - along, center + side - y + along, center + side + y + along, center + side + y - along);
+        }
+    }
+
+    private void SolidPrism(Vector3 a, Vector3 b, float r)
+    {
+        Frame3((b - a).normalized, out Vector3 side, out Vector3 up);
+        for (int i = 0; i < 8; i++)
+        {
+            float p = i * Mathf.PI / 4, q = (i + 1) * Mathf.PI / 4;
+            Vector3 m = (side * Mathf.Cos(p) + up * Mathf.Sin(p)) * r, n = (side * Mathf.Cos(q) + up * Mathf.Sin(q)) * r;
+            Solid(a + m, a + n, b + n, b + m);
+            Solid(a, a + m, a + n, a);
+            Solid(b, b + m, b + n, b);
+        }
+    }
+
     // Облегчённый вариант для игры: те же части, но клетки обшивки крупнее, а у труб и колец меньше граней.
     public static bool Lite;
+
+    // Высота земли под точкой (x, z) в осях корабля. Плагин ставит свою по рельефу перед постройкой; в предпросмотре земля
+    // ровная. 2026-12-22: наносы и обломки лежали на y = 0, и на неровном месте корабль местами висел над землёй.
+    public static Func<float, float, float> Ground;
+    private static float GroundAt(float x, float z) => Ground == null ? 0 : Ground(x, z);
 
     private static int Sides(int full, int least) => Lite ? Mathf.Max(least, full * 2 / 5) : full;
 
@@ -45,7 +87,9 @@ public sealed class ShipModel
         s.Skin();
         s.Skeleton();
         s.Outside();
+        s._inside = true;
         s.Interior();
+        s._inside = false;
         s.Drive();
         s.DeckPad();
         s.Debris();
@@ -392,6 +436,7 @@ public sealed class ShipModel
         }
         // Хранилище чертежей за разломом: постамент, кристалл-накопитель и лампы.
         Vector3 core = new Vector3(0, 2.4f, 6);
+        SolidPrism(core, core + Vector3.up * 0.95f, 1.1f);
         Tube(core, core + Vector3.up * 0.9f, 1.1f, 20, Frame);
         Torus(core + Vector3.up * 0.95f, Vector3.up, 0.9f, 0.1f, 32, 8, Copper);
         Tube(core + Vector3.up * 1.0f, core + Vector3.up * 2.6f, 0.28f, 6, Lamp);
@@ -399,6 +444,7 @@ public sealed class ShipModel
         {
             float a = i * Mathf.PI / 2 + 0.7f;
             Vector3 foot = core + new Vector3(Mathf.Cos(a) * 1.7f, 0, Mathf.Sin(a) * 1.7f);
+            SolidPrism(foot, foot + Vector3.up * 2.9f, 0.16f);
             Tube(foot, foot + Vector3.up * 2.9f, 0.14f, 8, Hull);
             Block(foot + Vector3.up * 3.0f, Vector3.right, Vector3.up, new Vector3(0.3f, 0.18f, 0.3f), Lamp);
         }
@@ -418,6 +464,7 @@ public sealed class ShipModel
     private void Tank(Vector3 a, Vector3 b, float r)
     {
         Vector3 axis = (b - a).normalized;
+        SolidPrism(a, b, r);
         Tube(a, b, r, 32, Ceramic);
         Dome(a, -axis, r, Hull);
         Dome(b, axis, r, Hull);
@@ -627,7 +674,7 @@ public sealed class ShipModel
             float x = side * (Wide(Mathf.Clamp(z, Stern, Nose), 0) * 0.98f + 17 * Next() * Next());
             if (i < 200) x = Range(-38, 38);
             float size = 0.15f + 1.9f * Next() * Next() * Next();
-            Vector3 c = new Vector3(x, size * 0.12f, z);
+            Vector3 c = new Vector3(x, size * 0.12f + GroundAt(x, z), z);
             Vector3 u = new Vector3(Range(-1, 1), Range(-0.25f, 0.5f), Range(-1, 1)).normalized;
             Vector3 v = Vector3.Cross(u, new Vector3(Range(-0.4f, 0.4f), 1, Range(-0.4f, 0.4f))).normalized;
             if (i % 6 == 0) Beam(c - u * size, c + u * size * Range(0.5f, 1.8f), 0.18f, 0.26f, Frame, 0.6f);
@@ -648,37 +695,56 @@ public sealed class ShipModel
         {
             float z = Range(-105, 100), x = (Next() < 0.5f ? -1 : 1) * Range(2, 75);
             float size = 0.1f + 0.9f * Next() * Next() * Next();
-            Rock(new Vector3(x, size * 0.2f, z), size);
+            Rock(new Vector3(x, size * 0.2f + GroundAt(x, z), z), size);
         }
     }
 
-    // Наносы пепла вдоль бортов: корабль пролежал долго.
+    // Наносы вулканического пепла и серного песка вдоль бортов: корабль занесло за долгий срок.
     private void Drifts()
     {
         foreach (int side in new[] { -1, 1 })
         {
-            const int along = 170, across = 9;
-            var grid = new Vector3[along + 1, across + 1];
-            for (int i = 0; i <= along; i++)
-            {
-                float z = -68 + i * 0.86f;
-                float low = AxisY / Tall(Mathf.Min(z, Nose), 0);
-                float wall = Wide(Mathf.Min(z, Nose), 0) * Mathf.Sqrt(Mathf.Max(0.02f, 1 - low * low));
-                float height = 0.4f + 2.6f * Noise(new Vector3(z * 0.09f, side * 3, 0)) * Mathf.Clamp01((76 - z) / 12) * Mathf.Clamp01((z + 68) / 8);
-                if (z > BreakFrom - 3 && z < BreakTo + 3) height *= 0.2f;
-                for (int k = 0; k <= across; k++)
-                {
-                    float t = k / (float)across;
-                    float x = wall - 0.8f + t * (3.5f + 2.5f * Noise(new Vector3(z * 0.13f, 7, side)));
-                    float y = height * Mathf.Pow(1 - t, 1.7f) + (Noise(new Vector3(x * 0.9f, 2, z * 0.9f)) - 0.5f) * 0.35f * (1 - t) - 0.05f * t;
-                    grid[i, k] = new Vector3(side * x + (z < (BreakFrom + BreakTo) / 2 ? 0.9f - (z - BreakFrom) * 0.055f : 0), y, z);
-                }
-            }
+            const int along = 120, across = 9;
+            Vector3[,] grid = DriftGrid(side, along, across);
             for (int i = 0; i < along; i++)
                 for (int k = 0; k < across; k++)
                     Quad(grid[i, k], grid[i + 1, k], grid[i + 1, k + 1], grid[i, k + 1], Vector3.up, Sand, 0,
                         Vector2.zero, Vector2.right, Vector2.one, Vector2.up);
         }
+    }
+
+    // Нанос одного борта: от нижней обшивки у края корпуса до земли. Корпус в сечении выпуклый, и у борта он поднят над
+    // землёй даже на ровном месте, поэтому верх наноса берётся по обшивке, а низ и ширина - по рельефу. У разлома нанос
+    // низкий: там вход.
+    private static Vector3[,] DriftGrid(int side, int along, int across)
+    {
+        const float inner = 0.94f;
+        var grid = new Vector3[along + 1, across + 1];
+        for (int i = 0; i <= along; i++)
+        {
+            float z = -72 + i * (158f / along);
+            float wide = Wide(Mathf.Min(z, Nose), 0);
+            float hull = AxisY - Tall(Mathf.Min(z, Nose), 0) * Mathf.Sqrt(1 - inner * inner);
+            float shift = z < (BreakFrom + BreakTo) / 2 ? 0.9f - (z - BreakFrom) * 0.055f : 0;
+            float from = wide * inner;
+            float ground = GroundAt(side * from + shift, z);
+            float loose = 2.6f * Noise(new Vector3(z * 0.09f, side * 3, 0)) * Mathf.Clamp01((76 - z) / 12);
+            float top = Mathf.Max(ground + 0.4f + loose, hull + 0.5f);
+            if (z > BreakFrom - 3 && z < BreakTo + 3) top = ground + 0.4f;
+            // К носу и корме нанос сходит на нет: обрезанный на полной высоте торчал клином (снимок предпросмотра 2026-12-22).
+            top = ground + (top - ground) * Mathf.Clamp01((86 - z) / 8) * Mathf.Clamp01((z + 72) / 6);
+            float length = 4 + 2 * Mathf.Max(0, top - ground) + 2.5f * Noise(new Vector3(z * 0.13f, 7, side));
+            for (int k = 0; k <= across; k++)
+            {
+                float t = k / (float)across;
+                float x = side * (from + t * length) + shift;
+                float under = GroundAt(x, z);
+                float y = under + Mathf.Max(0, top - under) * Mathf.Pow(1 - t, 1.5f)
+                    + (Noise(new Vector3(x * 0.9f, 2, z * 0.9f)) - 0.5f) * 0.35f * (1 - t) - 0.2f * t;
+                grid[i, k] = new Vector3(x, y, z);
+            }
+        }
+        return grid;
     }
 
     // ---------- форма для столкновений ----------
@@ -689,7 +755,7 @@ public sealed class ShipModel
     /// призмами; обломки и трубы проходятся насквозь. Все грани двусторонние: невыпуклый MeshCollider держит только с
     /// лицевой стороны, и из разлома кербонавт выходил бы сквозь борт.
     /// </summary>
-    public static Mesh CollisionMesh()
+    public static Mesh CollisionMesh(ShipModel model)
     {
         var v = new List<Vector3>();
         var t = new List<int>();
@@ -750,6 +816,18 @@ public sealed class ShipModel
         Vector3 near = Broken(new Vector3(-19, AxisY, EngineZ(-82))), far = Broken(new Vector3(-19, AxisY, EngineZ(-112)));
         prism(pivot + TornTurn * (near - pivot) + TornShift, pivot + TornTurn * (far - pivot) + TornShift, 5.5f);
         prism(TankFrom, TankTo, 2.25f);
+
+        // Наносы твёрдые: по ним поднимаются к борту, а не проходят насквозь.
+        foreach (int side in new[] { -1, 1 })
+        {
+            const int along = 48, across = 4;
+            Vector3[,] grid = DriftGrid(side, along, across);
+            for (int i = 0; i < along; i++)
+                for (int k = 0; k < across; k++)
+                    quad(grid[i, k], grid[i + 1, k], grid[i + 1, k + 1], grid[i, k + 1]);
+        }
+
+        for (int i = 0; i < model._solid.Count; i += 4) quad(model._solid[i], model._solid[i + 1], model._solid[i + 2], model._solid[i + 3]);
 
         var mesh = new Mesh { indexFormat = IndexFormat.UInt32, name = "shipCollider" };
         mesh.SetVertices(v);
@@ -826,6 +904,7 @@ public sealed class ShipModel
 
     private void Sheet(Vector3 a, Vector3 b, Vector3 c, Vector3 d, Vector3 outward, int kind)
     {
+        if (_inside) Solid(a, b, c, d);
         Vector3 t = outward.normalized * 0.07f;
         Flat(a, b, c, d, outward, kind, 0);
         Flat(a - t, b - t, c - t, d - t, -outward, Frame, 0);
@@ -833,6 +912,7 @@ public sealed class ShipModel
 
     private void Block(Vector3 c, Vector3 right, Vector3 up, Vector3 size, int kind)
     {
+        if (_inside) SolidBox(c, right, up, size);
         Vector3 x = right.normalized * (size.x / 2), y = up.normalized * (size.y / 2);
         Vector3 z = Vector3.Cross(right, up).normalized * (size.z / 2);
         Flat(c + x - y - z, c + x + y - z, c + x + y + z, c + x - y + z, x, kind, 0);

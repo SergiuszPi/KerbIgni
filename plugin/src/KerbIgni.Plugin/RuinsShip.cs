@@ -81,6 +81,9 @@ namespace KerbIgni
             heading = 0;
             double level = 0, pitch = 0, roll = 0, north = 1, east = 0;
             var heights = new double[along, across];
+            // Насколько плоскость корабля где-то выше земли: на столько (не больше Sink) он опускается.
+            const double Sink = 1;
+            double high = 0;
             for (int h = 0; h < 360; h += 15)
             {
                 double n = Math.Cos(h * Math.PI / 180), e = Math.Sin(h * Math.PI / 180);
@@ -99,22 +102,26 @@ namespace KerbIgni
                         acrossMoment += height * s;
                         acrossSquare += s * s;
                     }
-                double a = sum / (along * across), b = alongMoment / alongSquare, c = acrossMoment / acrossSquare, worst = 0;
+                double a = sum / (along * across), b = alongMoment / alongSquare, c = acrossMoment / acrossSquare, worst = 0, above = 0;
                 for (int i = 0; i < along; i++)
                     for (int k = 0; k < across; k++)
                     {
                         double d = -half + 2 * half * i / (along - 1), s = -side + 2 * side * k / (across - 1);
                         worst = Math.Max(worst, Math.Abs(heights[i, k] - a - b * d - c * s));
+                        above = Math.Max(above, a + b * d + c * s - heights[i, k]);
                     }
                 if (worst >= gap) continue;
                 gap = worst;
                 heading = h;
                 level = a;
+                high = above;
                 pitch = b;
                 roll = c;
                 north = n;
                 east = e;
             }
+
+            level -= Math.Min(Sink, high);
 
             Vector3d Point(double z, double x)
             {
@@ -135,10 +142,12 @@ namespace KerbIgni
 
             var clock = System.Diagnostics.Stopwatch.StartNew();
             ShipModel.Lite = true;
+            ShipModel.Ground = (x, z) => TerrainUnder(position, rotation, x, z);
             ShipModel model = ShipModel.Build();
             _ship = new GameObject(ObjectName) { layer = SceneryLayer };
             _mesh = model.ToMesh();
-            _colliderMesh = ShipModel.CollisionMesh();
+            _colliderMesh = ShipModel.CollisionMesh(model);
+            ShipModel.Ground = null;
             _material = MakeMaterial();
             _ship.AddComponent<MeshFilter>().sharedMesh = _mesh;
             _ship.AddComponent<MeshRenderer>().sharedMaterial = _material;
@@ -154,6 +163,15 @@ namespace KerbIgni
             Debug.Log("[KerbIgni] Развалины звездолёта созданы за " + clock.ElapsedMilliseconds + " мс: нос на " + heading
                 + " градусов, земля отходит от плоскости не больше чем на " + gap.ToString("0.#") + " м, треугольников "
                 + model.TriangleCount);
+        }
+
+        // Высота земли под точкой (x, z) модели, в её осях.
+        private float TerrainUnder(Vector3d position, Quaternion rotation, float x, float z)
+        {
+            Vector3d world = position + (Vector3d)(rotation * new Vector3(x, 0, z));
+            double lat = _body.GetLatitude(world), lon = _body.GetLongitude(world);
+            Vector3d ground = _body.GetWorldSurfacePosition(lat, lon, _body.TerrainAltitude(lat, lon, true));
+            return (Quaternion.Inverse(rotation) * (Vector3)(ground - position)).y;
         }
 
         private void Remove()

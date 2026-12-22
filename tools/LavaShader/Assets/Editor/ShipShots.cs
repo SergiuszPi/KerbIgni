@@ -108,7 +108,7 @@ public static class ShipShots
         Shot(camera, sun, back, dir, "back", new Vector3(-34, 48, -168), new Vector3(-6, 0, -86), 40);
         Shot(camera, sun, back, dir, "close", new Vector3(-44, 16, -120), new Vector3(-6, 3, -84), 32);
         // Форма для столкновений поверх земли, без самой модели: проверить, что она совпадает с видом.
-        ship.GetComponent<MeshFilter>().sharedMesh = ShipModel.CollisionMesh();
+        ship.GetComponent<MeshFilter>().sharedMesh = ShipModel.CollisionMesh(model);
         ship.sharedMaterial = new Material(Shader.Find("Standard")) { color = new Color(0.3f, 0.7f, 0.4f) };
         Shot(camera, sun, low, dir, "collider", new Vector3(118, 60, -150), new Vector3(0, 0, -20), 40);
     }
