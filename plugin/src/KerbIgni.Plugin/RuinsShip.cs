@@ -28,6 +28,12 @@ namespace KerbIgni
         private Material _material, _glowMaterial;
         private Texture2D _white;
         private float _next;
+        // Мелочь корабля, ещё не посаженная на настоящую землю, и когда построен корабль.
+        private ShipModel _unseated;
+        private float _made;
+        private const double SeatRange = 250;
+        private const float SeatWait = 3, SeatUp = 30, SeatTrust = 5;
+        private readonly RaycastHit[] _hits = new RaycastHit[8];
 
         private void Start()
         {
@@ -48,6 +54,10 @@ namespace KerbIgni
                 if (_ship == null)
                 {
                     if (distance <= CreateRange) Create();
+                }
+                else if (_unseated != null && distance <= SeatRange && Time.unscaledTime > _made + SeatWait)
+                {
+                    Seat();
                 }
                 else if (distance > RemoveRange)
                 {
@@ -149,6 +159,8 @@ namespace KerbIgni
             _colliderMesh = ShipModel.CollisionMesh(model);
             ShipModel.Ground = null;
             _material = MakeMaterial();
+            _unseated = model;
+            _made = Time.unscaledTime;
             _ship.AddComponent<MeshFilter>().sharedMesh = _mesh;
             _ship.AddComponent<MeshRenderer>().sharedMaterial = _material;
             MeshCollider collider = _ship.AddComponent<MeshCollider>();
@@ -174,12 +186,59 @@ namespace KerbIgni
             return (Quaternion.Inverse(rotation) * (Vector3)(ground - position)).y;
         }
 
+        // Обломки и камни корабля положены по формуле высоты, а стоят на коллайдере рельефа: у развалин они расходятся
+        // на метр, и мелочь висела в воздухе (снимок автора 2026-12-22). Коллайдеры есть только вблизи, поэтому
+        // пересадка - когда аппарат подошёл, а не при постройке за 5 км. Три луча на предмет дают и склон под ним.
+        private void Seat()
+        {
+            var clock = System.Diagnostics.Stopwatch.StartNew();
+            Vector3[] vertices = _mesh.vertices;
+            int moved = 0;
+            float most = 0;
+            foreach (ShipModel.Loose loose in _unseated.Lying)
+            {
+                const float step = 1;
+                if (!Land(loose.X, loose.Z, loose.Ground, out float here)) continue;
+                if (!Land(loose.X + step, loose.Z, loose.Ground, out float right)) right = here;
+                if (!Land(loose.X, loose.Z + step, loose.Ground, out float ahead)) ahead = here;
+                for (int i = loose.From; i < loose.To; i++)
+                    vertices[i].y += here - loose.Ground + (right - here) / step * (vertices[i].x - loose.X)
+                        + (ahead - here) / step * (vertices[i].z - loose.Z);
+                moved++;
+                most = Math.Max(most, Math.Abs(here - loose.Ground));
+            }
+            // Коллайдер под кораблём ещё не готов - попробуем в следующий раз.
+            if (moved == 0) return;
+            _mesh.vertices = vertices;
+            _mesh.RecalculateBounds();
+            Debug.Log("[KerbIgni] Мелочь развалин посажена на землю: " + moved + " из " + _unseated.Lying.Count
+                + ", наибольший сдвиг " + most.ToString("0.##") + " м, за " + clock.ElapsedMilliseconds + " мс");
+            _unseated = null;
+        }
+
+        // Высота коллайдера рельефа под точкой (x, z) в осях корабля. Сам корабль и камни россыпей - на том же слое.
+        private bool Land(float x, float z, float formula, out float y)
+        {
+            Transform t = _ship.transform;
+            int count = Physics.RaycastNonAlloc(t.TransformPoint(new Vector3(x, formula + SeatUp, z)), -t.up, _hits,
+                SeatUp * 2, 1 << SceneryLayer);
+            float nearest = float.MaxValue;
+            for (int i = 0; i < count; i++)
+            {
+                string name = _hits[i].collider.gameObject.name;
+                if (name != ObjectName && name != ScatterField.RockName) nearest = Math.Min(nearest, _hits[i].distance);
+            }
+            y = formula + SeatUp - nearest;
+            return nearest < float.MaxValue && Math.Abs(y - formula) <= SeatTrust;
+        }
+
         private void Remove()
         {
             Destroy(_ship);
             foreach (UnityEngine.Object made in new UnityEngine.Object[] { _mesh, _colliderMesh, _glowMesh, _material, _glowMaterial, _white })
                 if (made != null) Destroy(made);
             _ship = null;
+            _unseated = null;
             Debug.Log("[KerbIgni] Развалины звездолёта убраны");
         }
 

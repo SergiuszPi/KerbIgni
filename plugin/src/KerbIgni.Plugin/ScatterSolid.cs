@@ -16,7 +16,7 @@ namespace KerbIgni
     /// </summary>
     public partial class ScatterField
     {
-        private const string RockName = "KerbIgniRock";
+        internal const string RockName = "KerbIgniRock";
         private const float MinSolid = 1.2f, MinCrystal = 1.5f;
         // Сначала ближайшее: кристаллов много, и без этого кербонавт успевал бы войти в куст до его коллайдера.
         private const float FirstReach = 30;

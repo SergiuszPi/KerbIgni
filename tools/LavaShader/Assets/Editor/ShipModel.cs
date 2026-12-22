@@ -218,53 +218,92 @@ public sealed class ShipModel
 
     // ---------- обшивка ----------
 
-    private void Skin()
+    // Толщина обшивки, м. 2026-12-22: было 0,18 м без торцов, и края дыр выглядели листом бумаги (замечено автором).
+    private const float Thick = 0.6f;
+
+    // Больше нуля - здесь дыра. Мелкий шум рвёт край: дыры режутся самой сеткой, а не шейдером, иначе торцу не на чем стоять.
+    private static float Gone(float z, float angle)
+        => Damage(z, angle) + (Noise(Polar(z, angle, Profile(z)) * 2.3f) - 0.5f) * 0.35f - 1;
+
+    private static bool Broke(float z0) => z0 > BreakFrom - 1.5f && z0 < BreakTo + 0.5f
+        && Mathf.Abs(z0 - (BreakFrom + BreakTo) / 2) < 3.2f;
+
+    // Уцелевшие куски клеток обшивки в координатах (z, угол), общие для вида и столкновений, чтобы дыры совпадали.
+    // edges - номера вершин куска, от которых до следующей идёт край металла: дыра или разлом.
+    private static void Plates(int around, float step, Action<List<Vector2>, List<int>> plate)
     {
-        int around = Lite ? 150 : 340;
-        float step = Lite ? 1.6f : 0.75f;
-        int along = Mathf.CeilToInt((Nose - Stern) / step);
-        for (int j = 0; j < along; j++)
+        var piece = new List<Vector2>();
+        var edges = new List<int>();
+        var corner = new Vector2[4];
+        var gone = new float[4];
+        for (int j = 0; j < Mathf.CeilToInt((Nose - Stern) / step); j++)
         {
             float z0 = Stern + j * step, z1 = Mathf.Min(Nose, z0 + step);
-            if (z0 > BreakFrom - 1.5f && z0 < BreakTo + 0.5f)
-            {
-                float mid = (BreakFrom + BreakTo) / 2;
-                if (Mathf.Abs(z0 - mid) < 3.2f) continue;
-            }
+            if (Broke(z0)) continue;
             for (int i = 0; i < around; i++)
             {
                 float a0 = i * Mathf.PI * 2 / around, a1 = (i + 1) * Mathf.PI * 2 / around;
-                float damage = Damage((z0 + z1) / 2, (a0 + a1) / 2);
-                float d00 = Damage(z0, a0), d01 = Damage(z0, a1), d11 = Damage(z1, a1), d10 = Damage(z1, a0);
-                if (Mathf.Min(d00, Mathf.Min(d01, Mathf.Min(d10, d11))) > 1.07f) continue;
-                float edge = Mathf.Clamp01((damage - 0.9f) / 0.1f);
-                // Пояса из светлой керамики у носа и перед двигателем.
-                int kind = (z0 > 62 && z0 < 66) || (z0 > 27 && z0 < 29.5f) || (z0 > -62 && z0 < -58) ? Ceramic : Hull;
-                float r = Profile(z0);
-                Vector2 m0 = new Vector2(z0, Arc(a0)), m1 = new Vector2(z1, Arc(a1));
-                Vector3 p00 = Broken(SkinPoint(z0, a0, 0)), p01 = Broken(SkinPoint(z0, a1, 0));
-                Vector3 p11 = Broken(SkinPoint(z1, a1, 0)), p10 = Broken(SkinPoint(z1, a0, 0));
-                Vector3 outward = new Vector3(Mathf.Cos((a0 + a1) / 2), Mathf.Sin((a0 + a1) / 2), z0 > 34 ? 0.3f : 0);
-                // Нормали гладкие по всей обшивке: плоские клетки давали полосы.
-                int q = SkinVertex(p00, z0, a0, new Vector2(m0.x, m0.y), kind, d00);
-                SkinVertex(p10, z1, a0, new Vector2(m1.x, m0.y), kind, d10);
-                SkinVertex(p11, z1, a1, new Vector2(m1.x, m1.y), kind, d11);
-                SkinVertex(p01, z0, a1, new Vector2(m0.x, m1.y), kind, d01);
-                Face(q, q + 1, q + 2);
-                Face(q, q + 2, q + 3);
-                int back = _v.Count;
-                Quad(Broken(SkinPoint(z0, a0, 0.18f)), Broken(SkinPoint(z1, a0, 0.18f)), Broken(SkinPoint(z1, a1, 0.18f)),
-                    Broken(SkinPoint(z0, a1, 0.18f)), -outward, Frame, edge, m0, new Vector2(m1.x, m0.y), m1, new Vector2(m0.x, m1.y));
-                Mark(back, d00); Mark(back + 1, d10); Mark(back + 2, d11); Mark(back + 3, d01);
+                corner[0] = new Vector2(z0, a0); corner[1] = new Vector2(z1, a0);
+                corner[2] = new Vector2(z1, a1); corner[3] = new Vector2(z0, a1);
+                for (int k = 0; k < 4; k++) gone[k] = Gone(corner[k].x, corner[k].y);
+                piece.Clear();
+                edges.Clear();
+                for (int k = 0; k < 4; k++)
+                {
+                    int next = (k + 1) % 4;
+                    bool here = gone[k] <= 0, there = gone[next] <= 0;
+                    if (here)
+                    {
+                        // Торец у разлома: соседний ряд клеток пропущен.
+                        if (there && (k == 1 && Broke(z0 + step) || k == 3 && j > 0 && Broke(z0 - step))) edges.Add(piece.Count);
+                        piece.Add(corner[k]);
+                    }
+                    if (here == there) continue;
+                    if (here) edges.Add(piece.Count);
+                    piece.Add(Vector2.Lerp(corner[k], corner[next], gone[k] / (gone[k] - gone[next])));
+                }
+                if (piece.Count > 2) plate(piece, edges);
             }
         }
     }
 
-    private void Mark(int i, float damage)
+    private void Skin()
     {
-        Color c = _c[i];
-        c.b = Mathf.Clamp01(damage / 2);
-        _c[i] = c;
+        var outer = new List<int>();
+        var inner = new List<int>();
+        Plates(Lite ? 150 : 340, Lite ? 1.6f : 0.75f, (piece, edges) =>
+        {
+            outer.Clear();
+            inner.Clear();
+            Vector2 middle = Vector2.zero;
+            foreach (Vector2 p in piece) middle += p / piece.Count;
+            foreach (Vector2 p in piece)
+            {
+                float z = p.x, a = p.y, damage = Damage(z, a);
+                // Пояса из светлой керамики у носа и перед двигателем.
+                int kind = (middle.x > 62 && middle.x < 66) || (middle.x > 27 && middle.x < 29.5f)
+                    || (middle.x > -62 && middle.x < -58) ? Ceramic : Hull;
+                var uv = new Vector2(z, Arc(a));
+                // Нормали гладкие по всей обшивке: плоские клетки давали полосы.
+                int q = SkinVertex(Broken(SkinPoint(z, a, 0)), z, a, uv, kind, damage);
+                outer.Add(q);
+                inner.Add(Vertex(Broken(SkinPoint(z, a, Thick)), -_n[q], uv, Frame, Mathf.Clamp01((damage - 0.9f) / 0.1f)));
+            }
+            for (int k = 2; k < piece.Count; k++)
+            {
+                Face(outer[0], outer[k - 1], outer[k]);
+                Face(inner[0], inner[k - 1], inner[k]);
+            }
+            Vector3 centre = Broken(SkinPoint(middle.x, middle.y, Thick / 2));
+            foreach (int k in edges)
+            {
+                int next = (k + 1) % piece.Count;
+                Vector3 a = _v[outer[k]], b = _v[outer[next]], c = _v[inner[next]], d = _v[inner[k]];
+                float wide = (b - a).magnitude;
+                Quad(a, b, c, d, (a + b + c + d) / 4 - centre, Frame, 0.55f,
+                    Vector2.zero, new Vector2(wide, 0), new Vector2(wide, Thick), new Vector2(0, Thick));
+            }
+        });
     }
 
     private int SkinVertex(Vector3 p, float z, float a, Vector2 uv, int kind, float damage)
@@ -274,9 +313,7 @@ public sealed class ShipModel
         Vector3 along = Broken(SkinPoint(Mathf.Min(Nose, z + dz), a, 0)) - Broken(SkinPoint(z - dz, a, 0));
         Vector3 n = Vector3.Cross(around, along).normalized;
         if (Vector3.Dot(n, new Vector3(Mathf.Cos(a), Mathf.Sin(a), 0)) < 0) n = -n;
-        int i = Vertex(p, n, uv, kind, Mathf.Clamp01((damage - 0.88f) / 0.12f));
-        Mark(i, damage);
-        return i;
+        return Vertex(p, n, uv, kind, Mathf.Clamp01((damage - 0.88f) / 0.12f));
     }
 
     // ---------- каркас ----------
@@ -670,6 +707,18 @@ public sealed class ShipModel
         }
     }
 
+    // Мелочь, что лежит на земле сама по себе: вершины From..To, место и высота земли, по которой она положена. Плагин
+    // вблизи пересаживает её по коллайдеру рельефа (RuinsShip.Seat).
+    public struct Loose
+    {
+        public int From, To;
+        public float X, Z, Ground;
+    }
+
+    public readonly List<Loose> Lying = new List<Loose>();
+
+    private void Lies(int from, float x, float z) => Lying.Add(new Loose { From = from, To = _v.Count, X = x, Z = z, Ground = GroundAt(x, z) });
+
     // ---------- обломки и пепел ----------
 
     private void Debris()
@@ -681,6 +730,7 @@ public sealed class ShipModel
             float side = Next() < 0.5f ? -1 : 1;
             float x = side * (Wide(Mathf.Clamp(z, Stern, Nose), 0) * 0.98f + 17 * Next() * Next());
             if (i < 200) x = Range(-38, 38);
+            int from = _v.Count;
             float size = 0.15f + 1.9f * Next() * Next() * Next();
             // Чуть утоплено и без сильного наклона. 2026-12-22: листы и камни в проломе висели в воздухе (снимок автора):
             // меш рельефа отходит от формульной высоты до 0,9 м, а наклонённый лист ещё и задирал край на метр.
@@ -699,13 +749,16 @@ public sealed class ShipModel
                 Vector3 tip = c + u * size * Range(0.6f, 1.3f);
                 Sheet(m1, m0, tip + v * size * 0.3f, tip, up, Hull);
             }
+            Lies(from, x, z);
         }
         // Камни.
         for (int i = 0; i < 1400; i++)
         {
             float z = Range(-105, 100), x = (Next() < 0.5f ? -1 : 1) * Range(2, 75);
             float size = 0.1f + 0.9f * Next() * Next() * Next();
+            int from = _v.Count;
             Rock(new Vector3(x, GroundAt(x, z) - 0.15f, z), size);
+            Lies(from, x, z);
         }
     }
 
@@ -764,7 +817,7 @@ public sealed class ShipModel
 
     /// <summary>
     /// Грубая невидимая форма: по самой модели (сотни тысяч треугольников) физика считала бы долго, а кербонавт
-    /// цеплялся бы за каждый кабель. Оболочка корпуса с открытым разломом, площадка сверху, двигатели и бак простыми
+    /// цеплялся бы за каждый кабель. Оболочка корпуса с разломом и дырами, площадка сверху, двигатели и бак простыми
     /// призмами; обломки и трубы проходятся насквозь. Все грани двусторонние: невыпуклый MeshCollider держит только с
     /// лицевой стороны, и из разлома кербонавт выходил бы сквозь борт.
     /// </summary>
@@ -791,21 +844,15 @@ public sealed class ShipModel
             }
         };
 
-        const int around = 32;
-        const float step = 6;
-        foreach (var half in new[] { new Vector2(Stern, BreakFrom), new Vector2(BreakTo, Nose) })
+        // Обшивка теми же кусками, что и видимая, с теми же дырами. 2026-12-22: оболочка была сплошной, клетками по
+        // 6 м, и кербонавт ходил по воздуху над дырами в крыше (снимки автора).
+        Plates(150, 1.6f, (piece, edges) =>
         {
-            int parts = Mathf.CeilToInt((half.y - half.x) / step);
-            for (int j = 0; j < parts; j++)
-            {
-                float z0 = Mathf.Lerp(half.x, half.y, j / (float)parts), z1 = Mathf.Lerp(half.x, half.y, (j + 1) / (float)parts);
-                for (int i = 0; i < around; i++)
-                {
-                    float a = i * Mathf.PI * 2 / around, b = (i + 1) * Mathf.PI * 2 / around;
-                    quad(Broken(SkinPoint(z0, a, 0)), Broken(SkinPoint(z0, b, 0)), Broken(SkinPoint(z1, b, 0)), Broken(SkinPoint(z1, a, 0)));
-                }
-            }
-        }
+            Vector3 first = Broken(SkinPoint(piece[0].x, piece[0].y, 0));
+            for (int k = 2; k < piece.Count; k++)
+                quad(first, Broken(SkinPoint(piece[k - 1].x, piece[k - 1].y, 0)), Broken(SkinPoint(piece[k].x, piece[k].y, 0)), first);
+        });
+        const int around = 32;
         Vector3 middle = Broken(new Vector3(0, AxisY, Stern));
         for (int i = 0; i < around; i++)
         {
