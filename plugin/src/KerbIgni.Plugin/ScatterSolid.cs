@@ -105,6 +105,8 @@ namespace KerbIgni
                 Destroy(_solid[key]);
                 _solid.Remove(key);
             }
+            UpdateVents(radius);
+            UpdateLava();
             if (_centers.Count == 0) return;
 
             int made = 0;
@@ -133,7 +135,7 @@ namespace KerbIgni
                             (int)Math.Round(place.z * 2));
                         if (_solid.ContainsKey(key) || !Near(place, reach + scale.x) || UnderParked(place, scale.x)) continue;
                         Quaternion turn = Quaternion.LookRotation(m.GetColumn(2), m.GetColumn(1));
-                        if (!AddSolid(key, _meshes[slot], place, turn, scale)) continue;
+                        if (!AddSolid(key, _meshes[slot], place, turn, scale, ScanType(group))) continue;
                         if (++made >= SolidPerPass) return;
                     }
                 }
@@ -155,7 +157,14 @@ namespace KerbIgni
             return false;
         }
 
-        private bool AddSolid(Vector3Int key, Mesh mesh, Vector3d place, Quaternion turn, Vector3 scale)
+        private static string ScanType(Group group)
+        {
+            if (group == Group.Boulder) return ScanTarget.Boulder;
+            if (group == Group.Slab) return ScanTarget.Slab;
+            return group == Group.Cluster ? ScanTarget.Crystals : ScanTarget.Spire;
+        }
+
+        private bool AddSolid(Vector3Int key, Mesh mesh, Vector3d place, Quaternion turn, Vector3 scale, string scan)
         {
             Quaternion rotation = _body.bodyTransform.rotation;
             var position = (Vector3)(_body.position + Rotate(rotation, place));
@@ -165,20 +174,15 @@ namespace KerbIgni
             if (Physics.CheckBox(position + world * Vector3.Scale(bounds.center, scale),
                 Vector3.Scale(bounds.extents, scale) * 0.7f, world, VesselLayers, QueryTriggerInteraction.Ignore)) return false;
 
-            var rock = new GameObject(RockName) { layer = TerrainLayer };
-            MeshCollider collider = rock.AddComponent<MeshCollider>();
-            collider.sharedMesh = mesh;
-            Transform t = rock.transform;
-            t.position = position;
-            t.rotation = world;
-            t.localScale = scale;
-            t.SetParent(_body.bodyTransform, true);
+            GameObject rock = Solid(mesh, position, world, scale);
+            ScanTarget.Mark(rock, scan, "model", ScanTarget.Points(bounds));
             _solid[key] = rock;
             return true;
         }
 
         private void ClearSolid()
         {
+            ClearScan();
             foreach (GameObject rock in _solid.Values) Destroy(rock);
             _solid.Clear();
         }

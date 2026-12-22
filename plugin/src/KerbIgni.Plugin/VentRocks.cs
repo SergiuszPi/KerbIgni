@@ -7,10 +7,13 @@ namespace KerbIgni
     /// Шлаковый конус с глыбами вокруг жерла фумаролы (решено автором 2026-12-17). Было: пар шёл из голой точки
     /// на земле. Теперь вокруг неё конус с кратером и кольцо тёмных глыб, в трещинах которых светится лава.
     /// Сетки строятся кодом, по несколько вариантов на всех: на сотню фумарол хватает четырёх пар сеток, различаются
-    /// они поворотом и размером. Без коллайдеров: аппарат проходит сквозь глыбы, зато физика не считает сотни тел.
+    /// они поворотом и размером. Твёрдыми они становятся только рядом с аппаратами (ScatterScan): физика не считает сотни тел.
     /// </summary>
     internal static class VentRocks
     {
+        public const string RockPart = "Rock";
+        /// <summary>Конусы на сцене: по ним ставятся коллайдеры. Уничтоженные убирает тот, кто читает.</summary>
+        public static readonly System.Collections.Generic.List<GameObject> Live = new System.Collections.Generic.List<GameObject>();
         private const int Variants = 4;
         private static Mesh[] _rock, _glow;
         private static Material _rockMaterial, _glowMaterial;
@@ -22,10 +25,11 @@ namespace KerbIgni
             int variant = (int)(seed * 1000) % Variants;
             float yaw = (float)(seed * 7919 % 1 * 360);
             var root = new GameObject("KerbIgniRocks");
+            Live.Add(root);
             root.transform.SetParent(vent.transform, false);
             root.transform.rotation = Quaternion.FromToRotation(Vector3.up, up) * Quaternion.Euler(0, yaw, 0);
             root.transform.localScale = Vector3.one * size;
-            Part(root, "Rock", _rock[variant], _rockMaterial);
+            Part(root, RockPart, _rock[variant], _rockMaterial);
             Part(root, "Glow", _glow[variant], _glowMaterial);
         }
 
