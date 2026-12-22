@@ -8,7 +8,7 @@ namespace KerbIgni
 {
     /// <summary>
     /// Узлы технологий звездолёта (этап 6, DEVELOPMENT.md §10): «Чертежи» с ценой 0, который открывает только кербонавт у
-    /// развалин (BlueprintsFinder), и два узла за науку, зависящие от него. Дерево не подменяется файлом TechTree.cfg:
+    /// развалин (BlueprintsFinder), и три узла за науку: двигатель и топливо зависят от него, конвертер - от топлива. Дерево не подменяется файлом TechTree.cfg:
     /// это сломало бы чужие моды, правящие дерево, поэтому узлы добавляет постфикс Harmony на RDTechTree.GetTechNodesFromDB.
     /// Второй постфикс, на ResearchAndDevelopment.OnLoad, кладёт запись узлов в состоянии Unavailable в старых сохранениях:
     /// у них нет блока Tech для нового узла, и RDTech.Start падает с NullReferenceException на GetTechState(id).state (§7).
@@ -17,7 +17,8 @@ namespace KerbIgni
     [KSPAddon(KSPAddon.Startup.Instantly, true)]
     public class BlueprintsPatch : MonoBehaviour
     {
-        public const string BlueprintsId = "kerbIgniBlueprints", DriveId = "kerbIgniDrive", FuelId = "kerbIgniFuel";
+        public const string BlueprintsId = "kerbIgniBlueprints", DriveId = "kerbIgniDrive", FuelId = "kerbIgniFuel",
+            ConverterId = "kerbIgniConverter";
 
         private struct Node
         {
@@ -32,6 +33,8 @@ namespace KerbIgni
             new Node { Id = BlueprintsId, Name = "Blueprints", Icon = "KerbIgni/Icons/nodeBlueprints", Parent = null, Pos = "-700,1000,0", Cost = 0 },
             new Node { Id = DriveId, Name = "Drive", Icon = "KerbIgni/Icons/nodeDrive", Parent = BlueprintsId, Pos = "-480,1100,0", Cost = 2000 },
             new Node { Id = FuelId, Name = "Fuel", Icon = "KerbIgni/Icons/nodeFuel", Parent = BlueprintsId, Pos = "-480,900,0", Cost = 1000 },
+            // Свой узел у конвертера - по слову автора 2026-12-22; был в узле топлива вместе с баками.
+            new Node { Id = ConverterId, Name = "Plant", Icon = "KerbIgni/Icons/nodeConverter", Parent = FuelId, Pos = "-260,900,0", Cost = 1500 },
         };
 
         private void Awake()

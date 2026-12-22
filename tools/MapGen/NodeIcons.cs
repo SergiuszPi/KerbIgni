@@ -1,5 +1,5 @@
 // Значки узлов звездолёта в дереве технологий (выбраны автором 2026-12-22: корабль на чертеже, атом с тягой,
-// магнитная ловушка). Были стоковые значки науки, ядерных двигателей и топливной системы: узлы не отличались от обычных.
+// магнитная ловушка; у конвертера, с того же дня, три кольца вокруг камеры, как на модели). Были стоковые значки науки, ядерных двигателей и топливной системы: узлы не отличались от обычных.
 // 64 x 64, белый цвет, форма в прозрачности, как у стоковых. Игра берёт файл по пути, когда в имени значка есть «/».
 static class NodeIcons
 {
@@ -10,9 +10,10 @@ static class NodeIcons
 
     public static void Write(string dir, string preview)
     {
-        var icons = new (string Name, Shape[] Shapes)[] { ("nodeBlueprints", Blueprints()), ("nodeDrive", Drive()), ("nodeFuel", Fuel()) };
+        var icons = new (string Name, Shape[] Shapes)[] { ("nodeBlueprints", Blueprints()), ("nodeDrive", Drive()), ("nodeFuel", Fuel()),
+            ("nodeConverter", Converter()) };
         Directory.CreateDirectory(Path.GetFullPath(dir));
-        var sheet = new byte[Size * 3 * Size * 4];
+        var sheet = new byte[Size * icons.Length * Size * 4];
         for (int n = 0; n < icons.Length; n++)
         {
             var rgba = Render(icons[n].Shapes);
@@ -23,7 +24,7 @@ static class NodeIcons
             for (int y = 0; y < Size; y++)
                 for (int x = 0; x < Size; x++)
                 {
-                    int from = (y * Size + x) * 4, to = (y * Size * 3 + n * Size + x) * 4;
+                    int from = (y * Size + x) * 4, to = (y * Size * icons.Length + n * Size + x) * 4;
                     double a = rgba[from + 3] / 255.0;
                     sheet[to] = (byte)(0x5b + (255 - 0x5b) * a);
                     sheet[to + 1] = (byte)(0x60 + (255 - 0x60) * a);
@@ -31,7 +32,7 @@ static class NodeIcons
                     sheet[to + 3] = 255;
                 }
         }
-        if (preview != null) Png.WriteRgba(preview, Size * 3, Size, sheet);
+        if (preview != null) Png.WriteRgba(preview, Size * icons.Length, Size, sheet);
     }
 
     static Shape[] Blueprints()
@@ -63,6 +64,12 @@ static class NodeIcons
         Fill((14, 6), (50, 6), (50, 14), (14, 14)), Fill((14, 50), (50, 50), (50, 58), (14, 58)), Dot(32, 32, 6),
         Line(2.5, Curve((18, 14), (6, 26), (6, 38), (18, 50))), Line(2.5, Curve((46, 14), (58, 26), (58, 38), (46, 50))),
         Line(2.5, Curve((24, 14), (18, 26), (18, 38), (24, 50))), Line(2.5, Curve((40, 14), (46, 26), (46, 38), (40, 50)))
+    };
+
+    static Shape[] Converter() => new[]
+    {
+        Line(3, Ellipse(32, 14, 24, 7, 0)), Line(3, Ellipse(32, 32, 24, 7, 0)), Line(3, Ellipse(32, 50, 24, 7, 0)),
+        Dot(32, 32, 10), Line(3, (32, 2), (32, 62))
     };
 
     static byte[] Render(Shape[] shapes)
