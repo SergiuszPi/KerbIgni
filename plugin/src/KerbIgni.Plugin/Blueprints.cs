@@ -64,15 +64,18 @@ namespace KerbIgni
             }
         }
 
-        // Постфикс на RDTechTree.GetTechNodesFromDB(ref ConfigNode treeNode): добавляет RDNode в «TechTree».
+        // Постфикс на RDTechTree.GetTechNodesFromDB(ref ConfigNode treeNode): добавляет RDNode прямо в treeNode. Было
+        // (до 2026-12-22): искался вложенный узел «TechTree», а игра копирует его содержимое в сам treeNode, и постфикс молча
+        // выходил: после доклада о чертежах узлов в дереве не было (замечено автором).
         private static void TreePostfix(ref ConfigNode treeNode)
         {
             try
             {
                 // Пока чертежи не доложены, узлов звездолёта в дереве нет (решено автором 2026-12-22).
                 if (!IsUnlocked()) return;
-                ConfigNode tree = treeNode == null ? null : treeNode.GetNode("TechTree");
-                if (tree == null) return;
+                ConfigNode tree = treeNode;
+                // Пустой - в базе дерева нет, игра прочтёт файл и этот узел выбросит.
+                if (tree == null || !tree.HasNode("RDNode")) return;
                 var have = new HashSet<string>();
                 foreach (ConfigNode n in tree.GetNodes("RDNode")) have.Add(n.GetValue("id"));
                 foreach (Node node in Nodes)
