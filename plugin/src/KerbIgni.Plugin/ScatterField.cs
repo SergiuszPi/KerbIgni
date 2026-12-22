@@ -38,6 +38,9 @@ namespace KerbIgni
         private const int GravelStones = 9;
         // Луч за землёй стартует на столько выше формульной высоты, м.
         private const double RayUp = 30;
+        // Наибольшее замеренное настоящее расхождение - 4,4 м (2026-12-17); дальше этого лучу не верим.
+        private const double RayTrust = 5;
+        private int _distrusted;
         private int _rays;
         private double _raySum, _rayMax;
 
@@ -500,6 +503,16 @@ namespace KerbIgni
             if (hit.collider.gameObject.name == RockName) return true;
             ground = formula + RayUp - hit.distance;
             LogRay(ground - formula, lat, lon, distance, group);
+            // 2026-12-22: камни висели куполом над землёй (снимок автора). Сразу после прыжка камеры коллайдер рельефа
+            // мог быть ещё грубым (догадка по журналу), а участок строится один раз. При расхождении больше RayTrust
+            // предмет ставится по формуле; строка в журнале покажет, так ли это.
+            if (Math.Abs(ground - formula) > RayTrust)
+            {
+                if (_distrusted++ % 1000 == 0)
+                    Debug.Log("[KerbIgni] Россыпи: лучу не поверили (" + (ground - formula).ToString("0.#") + " м, участок в "
+                        + distance.ToString("0") + " м), всего таких " + _distrusted);
+                ground = formula;
+            }
             return true;
         }
 

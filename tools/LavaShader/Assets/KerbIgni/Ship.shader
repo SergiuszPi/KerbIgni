@@ -114,9 +114,10 @@ Shader "KerbIgni/Ship"
             metal *= 1 - sulfur;
             smooth = lerp(smooth, 0.12, sulfur);
 
-            // Пепел: на всём, что смотрит вверх, и по низу корпуса.
+            // Пепел: на всём, что смотрит вверх, и по низу корпуса. Высота - над землёй, она ниже нуля модели на
+            // ShipModel.Lift = 3 м: без поправки всё лежащее на земле стало бы сплошь серым.
             float ash = saturate(smoothstep(0.55, 0.95, n.y) * smoothstep(0.35, 0.65, mid) * 0.8
-                                 + saturate((2.6 - p.y + (mid - 0.5) * 3) / 2.2));
+                                 + saturate((2.6 - (p.y + 3) + (mid - 0.5) * 3) / 2.2));
             if (kind == 4) ash = 0;
             color = lerp(color, float3(0.21, 0.175, 0.13) * (0.8 + 0.4 * fine), ash);
             metal *= 1 - ash;

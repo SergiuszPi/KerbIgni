@@ -7,7 +7,7 @@ using UnityEngine.Rendering;
 /// Звездолёт развалин: сетка и форма для столкновений строятся кодом. Вид утверждён автором 2026-12-22 по картинкам
 /// ShipShots. Файл один на двоих: плагин подключает его ссылкой из KerbIgni.Plugin.csproj, чтобы картинки и игра не
 /// разъезжались, поэтому здесь только C# 7.3 и типы UnityEngine из CoreModule.
-/// Оси: z - к носу, y - вверх, метры, y = 0 - земля.
+/// Оси: z - к носу, y - вверх, метры. Земля под кораблём на ровном месте - y = -Lift.
 /// </summary>
 public sealed class ShipModel
 {
@@ -77,7 +77,11 @@ public sealed class ShipModel
     // Высота земли под точкой (x, z) в осях корабля. Плагин ставит свою по рельефу перед постройкой; в предпросмотре земля
     // ровная. 2026-12-22: наносы и обломки лежали на y = 0, и на неровном месте корабль местами висел над землёй.
     public static Func<float, float, float> Ground;
-    private static float GroundAt(float x, float z) => Ground == null ? 0 : Ground(x, z);
+    private static float GroundAt(float x, float z) => Ground == null ? -Lift : Ground(x, z);
+
+    // Насколько корабль поднят над землёй, м. 2026-12-22: ось y = 0 лежала на земле, днище уходило на 5 м вглубь, и
+    // корпус казался зарытым (снимок автора). Поднимается только корабль: то, что лежит на земле, берёт GroundAt.
+    public const float Lift = 3;
 
     private static int Sides(int full, int least) => Lite ? Mathf.Max(least, full * 2 / 5) : full;
 
@@ -323,7 +327,7 @@ public sealed class ShipModel
                 for (int k = 0; k < 3; k++)
                 {
                     Vector3 q = p + d.normalized * Range(0.5f, 1.3f);
-                    if (q.y < 0.1f) q.y = 0.1f;
+                    q.y = Mathf.Max(q.y, GroundAt(q.x, q.z) + 0.1f);
                     Beam(p, q, width, width * 0.6f, Frame, 0.7f);
                     p = q;
                     d += new Vector3(Range(-0.5f, 0.5f), Range(-1.0f, 0.3f), 0);
@@ -334,6 +338,7 @@ public sealed class ShipModel
                 Vector3 a = Polar(from - dir * Range(0, 4), Range(0.3f, 2.8f), Radius - 0.9f);
                 if (from == BreakFrom) a = Broken(a);
                 Vector3 b = new Vector3(a.x + Range(-2, 2), Range(0.1f, 2.5f), a.z + dir * Range(0.5f, 3.5f));
+                b.y += GroundAt(b.x, b.z);
                 Hang(a, b, Range(0.5f, 2), Range(0.035f, 0.09f), i % 4 == 0 ? Copper : Frame);
             }
         }
@@ -489,7 +494,8 @@ public sealed class ShipModel
             float edge = Mathf.Abs(s + 0.95f) / Wide(Stern, 0.3f);
             if (edge >= 0.98f) continue;
             float h = Tall(Stern, 0.3f) * Mathf.Sqrt(1 - edge * edge);
-            Sheet(Broken(new Vector3(s, 0, Stern)), Broken(new Vector3(s + 1.9f, 0, Stern)),
+            // Стенка кормы - по обводу: от нуля она не доставала бы до нижней обшивки.
+            Sheet(Broken(new Vector3(s, AxisY - h, Stern)), Broken(new Vector3(s + 1.9f, AxisY - h, Stern)),
                 Broken(new Vector3(s + 1.9f, AxisY + h, Stern)), Broken(new Vector3(s, AxisY + h, Stern)), Vector3.back, Deck);
         }
     }
@@ -636,7 +642,9 @@ public sealed class ShipModel
             int v0 = _v.Count, t0 = _t.Count;
             Torus(new Vector3(0, 0, 0), Vector3.up, radius[2], 0.62f * k, 96, 14, Frame);
             Cut(t0, p => Mathf.Atan2(p.z, p.x) < 0.4f || Mathf.Atan2(p.z, p.x) > 2.6f);
-            Move(v0, Vector3.zero, Quaternion.Euler(9, 55, -7), P(-108) + new Vector3(11, -AxisY + 0.7f, -3));
+            Vector3 lies = P(-108) + new Vector3(11, 0, -3);
+            lies.y = GroundAt(lies.x, lies.z) + 0.7f;
+            Move(v0, Vector3.zero, Quaternion.Euler(9, 55, -7), lies);
         }
         if (torn)
         {
@@ -720,7 +728,8 @@ public sealed class ShipModel
     // низкий: там вход.
     private static Vector3[,] DriftGrid(int side, int along, int across)
     {
-        const float inner = 0.94f;
+        // Край у корпуса заведён под днище: при 0,94 нанос рос бы за поднятым бортом и снова закрывал его.
+        const float inner = 0.8f;
         var grid = new Vector3[along + 1, across + 1];
         for (int i = 0; i <= along; i++)
         {
@@ -734,8 +743,10 @@ public sealed class ShipModel
             float top = Mathf.Max(ground + 0.4f + loose, hull + 0.5f);
             if (z > BreakFrom - 3 && z < BreakTo + 3) top = ground + 0.4f;
             // К носу и корме нанос сходит на нет: обрезанный на полной высоте торчал клином (снимок предпросмотра 2026-12-22).
-            top = ground + (top - ground) * Mathf.Clamp01((86 - z) / 8) * Mathf.Clamp01((z + 72) / 6);
-            float length = 4 + 2 * Mathf.Max(0, top - ground) + 2.5f * Noise(new Vector3(z * 0.13f, 7, side));
+            // У острого носа днище поднимается к оси, и нанос за ним вставал клином в 7 м: выше 3,5 м он не растёт.
+            top = Mathf.Min(top, ground + 3.5f);
+            top = ground + (top - ground) * Mathf.Clamp01((80 - z) / 14) * Mathf.Clamp01((z + 72) / 6);
+            float length = 3 + (4 + 2 * Mathf.Max(0, top - ground)) * Mathf.Clamp01((86 - z) / 14) + 2.5f * Noise(new Vector3(z * 0.13f, 7, side));
             for (int k = 0; k <= across; k++)
             {
                 float t = k / (float)across;
@@ -845,11 +856,19 @@ public sealed class ShipModel
 
     // Куда улетел оторванный двигатель.
     private static readonly Quaternion TornTurn = Quaternion.Euler(5, 42, 17);
-    private static readonly Vector3 TornShift = new Vector3(-25, -1.7f, -3);
+    private static Vector3 TornShift
+    {
+        get
+        {
+            Vector3 pivot = TornPivot();
+            return new Vector3(-25, GroundAt(pivot.x - 25, pivot.z - 3) - 1.7f, -3);
+        }
+    }
     private static Vector3 TornPivot() => Broken(new Vector3(-19, AxisY, EngineZ(-95)));
 
     // Выпавший бак у борта.
-    private static readonly Vector3 TankFrom = new Vector3(44f, 0.9f, -22), TankTo = new Vector3(50.5f, 2.1f, -15.5f);
+    private static Vector3 TankFrom => new Vector3(44f, GroundAt(44f, -22) + 0.9f, -22);
+    private static Vector3 TankTo => new Vector3(50.5f, GroundAt(50.5f, -15.5f) + 2.1f, -15.5f);
 
     // ---------- простые тела ----------
 
@@ -1014,7 +1033,7 @@ public sealed class ShipModel
         {
             float t = i / (float)parts;
             Vector3 p = Vector3.Lerp(a, b, t) + Vector3.down * (sag * 4 * t * (1 - t));
-            p.y = Mathf.Max(p.y, r);
+            p.y = Mathf.Max(p.y, GroundAt(p.x, p.z) + r);
             Tube(previous, p, r, 6, kind);
             previous = p;
         }

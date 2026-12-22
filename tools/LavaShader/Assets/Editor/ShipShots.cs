@@ -37,7 +37,7 @@ public static class ShipShots
         // Земля тем же шейдером: пепел (вид 4).
         var ground = new Mesh
         {
-            vertices = new[] { new Vector3(-3000, 0, -3000), new Vector3(-3000, 0, 3000), new Vector3(3000, 0, 3000), new Vector3(3000, 0, -3000) },
+            vertices = new[] { new Vector3(-3000, -ShipModel.Lift, -3000), new Vector3(-3000, -ShipModel.Lift, 3000), new Vector3(3000, -ShipModel.Lift, 3000), new Vector3(3000, -ShipModel.Lift, -3000) },
             normals = new[] { Vector3.up, Vector3.up, Vector3.up, Vector3.up },
             uv = new Vector2[4],
             tangents = new[] { new Vector4(1, 0, 0, -1), new Vector4(1, 0, 0, -1), new Vector4(1, 0, 0, -1), new Vector4(1, 0, 0, -1) },
@@ -107,6 +107,7 @@ public static class ShipShots
         Shot(camera, sun, low, dir, "hero", new Vector3(118, 30, 138), new Vector3(0, 2, -10), 40);
         Shot(camera, sun, back, dir, "back", new Vector3(-34, 48, -168), new Vector3(-6, 0, -86), 40);
         Shot(camera, sun, back, dir, "close", new Vector3(-44, 16, -120), new Vector3(-6, 3, -84), 32);
+        Shot(camera, sun, low, dir, "side", new Vector3(165, 26, -5), new Vector3(0, 2, -15), 45);
         // Форма для столкновений поверх земли, без самой модели: проверить, что она совпадает с видом.
         ship.GetComponent<MeshFilter>().sharedMesh = ShipModel.CollisionMesh(model);
         ship.sharedMaterial = new Material(Shader.Find("Standard")) { color = new Color(0.3f, 0.7f, 0.4f) };
