@@ -27,12 +27,59 @@ namespace KerbIgni
         private readonly List<Vector3Int> _gone = new List<Vector3Int>();
         private float _nextSolid;
 
+        // Где аппарат уже стоял, когда появился в сцене (просьба автора 2026-12-22): он мог сесть туда, пока камни были
+        // проходимыми, и твёрдый камень под ним подбросил бы или разбил его. Пока он не отъехал, камни там не создаются.
+        private struct Parked
+        {
+            public Vector3d Place;      // в осях тела, м
+            public double Radius;
+        }
+
+        private readonly Dictionary<Guid, Parked> _parked = new Dictionary<Guid, Parked>();
+        private readonly HashSet<Guid> _known = new HashSet<Guid>();
+        // Отъехал дальше этого от места стоянки, м, - защита снимается.
+        private const double LeftDistance = 5;
+
+        private void TrackParked(Quaternion inverse)
+        {
+            foreach (Vessel v in FlightGlobals.VesselsLoaded)
+            {
+                if (v == null || v.mainBody != _body) continue;
+                Vector3d place = Rotate(inverse, v.CoMD - _body.position);
+                if (_known.Add(v.id))
+                {
+                    if (!v.Landed && !v.Splashed) continue;
+                    double radius = 0;
+                    foreach (Part part in v.parts)
+                        radius = Math.Max(radius, ((Vector3d)part.transform.position - v.CoMD).magnitude);
+                    _parked[v.id] = new Parked { Place = place, Radius = radius + 2 };
+                }
+                else if (_parked.TryGetValue(v.id, out Parked parked) && Flat(place, parked.Place) > LeftDistance)
+                    _parked.Remove(v.id);
+            }
+        }
+
+        // Расстояние по земле: высоту аппарата игра при распаковке поправляет.
+        private static double Flat(Vector3d a, Vector3d b)
+        {
+            Vector3d up = b.normalized, gap = a - b;
+            return (gap - up * Vector3d.Dot(gap, up)).magnitude;
+        }
+
+        private bool UnderParked(Vector3d place, double size)
+        {
+            foreach (Parked parked in _parked.Values)
+                if (Flat(place, parked.Place) < parked.Radius + size) return true;
+            return false;
+        }
+
         private void UpdateSolid()
         {
             if (Time.time < _nextSolid) return;
             _nextSolid = Time.time + 0.25f;
             float radius = VolcanoTuning.SolidRadius;
             Quaternion inverse = Quaternion.Inverse(_body.bodyTransform.rotation);
+            TrackParked(inverse);
 
             // Центры - в осях тела.
             _centers.Clear();
@@ -75,7 +122,7 @@ namespace KerbIgni
                         Vector3d place = chunk.AnchorLocal + (Vector3d)(Vector3)m.GetColumn(3);
                         var key = new Vector3Int((int)Math.Round(place.x * 2), (int)Math.Round(place.y * 2),
                             (int)Math.Round(place.z * 2));
-                        if (_solid.ContainsKey(key) || !Near(place, radius + scale.x)) continue;
+                        if (_solid.ContainsKey(key) || !Near(place, radius + scale.x) || UnderParked(place, scale.x)) continue;
                         Quaternion turn = Quaternion.LookRotation(m.GetColumn(2), m.GetColumn(1));
                         if (!AddSolid(key, _meshes[slot], place, turn, scale)) continue;
                         if (++made >= SolidPerPass) return;
