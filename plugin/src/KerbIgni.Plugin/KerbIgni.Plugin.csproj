@@ -10,6 +10,11 @@
     <AssemblyName>KerbIgni</AssemblyName>
   </PropertyGroup>
 
+  <!-- Модель звездолёта общая с картинками из tools/LavaShader (ShipShots): одна копия, чтобы не разъезжались. -->
+  <ItemGroup>
+    <Compile Include="..\..\..\tools\LavaShader\Assets\Editor\ShipModel.cs" Link="ShipModel.cs" />
+  </ItemGroup>
+
   <ItemGroup>
     <Reference Include="Assembly-CSharp">
       <HintPath>$(KSPManaged)\Assembly-CSharp.dll</HintPath>

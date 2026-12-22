@@ -7,10 +7,11 @@ namespace KerbIgni
     /// Развалины звездолёта (этап 5, решено автором 2026-12-17): модель строится кодом, как россыпи (ScatterMeshes), без
     /// .mu, блока City2 и PartTools: экспортёра на машине нет, а блок City2 пришлось бы класть в Igni.cfg до выбора места.
     /// Звездолёт твёрдый: статичный невыпуклый MeshCollider без Rigidbody на слое 15 «Local Scenery», как у рельефа, чтобы
-    /// аппарат и кербонавт упирались в корпус и могли садиться и ходить по нему (россыпи без коллайдеров, их это не касается).
+    /// аппарат и кербонавт упирались в корпус и могли садиться и ходить по нему.
     /// Объект - дочерний у body.bodyTransform: тело вращается и переносится вместе с началом координат, и модель за ним.
     /// Создаётся, когда активный аппарат ближе CreateRange по поверхности до RuinsSite, убирается дальше RemoveRange
-    /// (разрыв нужен, чтобы граница не дёргала создание). Сейчас пробная версия: коробка 100 x 20 x 20 м.
+    /// (разрыв нужен, чтобы граница не дёргала создание). Вид и форма для столкновений - ShipModel; до 2026-12-22 была
+    /// пробная коробка 100 x 20 x 20 м.
     /// </summary>
     [KSPAddon(KSPAddon.Startup.Flight, false)]
     public class RuinsShip : MonoBehaviour
@@ -20,15 +21,12 @@ namespace KerbIgni
         private const string BodyName = "Igni";
         // Слой «Local Scenery»: на нём коллайдеры рельефа, с ним сталкиваются аппараты и кербонавты.
         private const int SceneryLayer = 15;
-        private const float Length = 100, Width = 20;
-        public const float Height = 20;
-        // Корпус заглублен в землю: на склоне щели под ним не будет.
-        public const float Sink = 3;
 
         private CelestialBody _body;
         private GameObject _ship;
-        private Mesh _mesh;
-        private Material _material;
+        private Mesh _mesh, _colliderMesh, _glowMesh;
+        private Material _material, _glowMaterial;
+        private Texture2D _white;
         private float _next;
 
         private void Start()
@@ -64,41 +62,105 @@ namespace KerbIgni
             }
         }
 
+        /// <summary>
+        /// Где и как лежит корабль: position - начало осей модели, она же точка на земле под серединой. Пятно 180 x 80 м,
+        /// ровного места такого размера может не быть, поэтому из 24 направлений носа берётся то, где земля ближе всего к
+        /// плоскости, и корпус наклоняется по этой плоскости и вдоль, и поперёк.
+        /// </summary>
+        public static void Place(CelestialBody body, out Vector3d position, out Quaternion rotation, out double gap,
+            out int heading)
+        {
+            const int along = 13, across = 5;
+            const double half = (ShipModel.Front - ShipModel.Back) / 2.0, side = ShipModel.HalfSpan;
+            const double middle = (ShipModel.Front + ShipModel.Back) / 2.0;
+            double lat = RuinsSite.Latitude, lon = RuinsSite.Longitude;
+            double perMeter = 180 / Math.PI / body.Radius;
+            double cosLat = Math.Cos(lat * Math.PI / 180);
+
+            gap = double.MaxValue;
+            heading = 0;
+            double level = 0, pitch = 0, roll = 0, north = 1, east = 0;
+            var heights = new double[along, across];
+            for (int h = 0; h < 360; h += 15)
+            {
+                double n = Math.Cos(h * Math.PI / 180), e = Math.Sin(h * Math.PI / 180);
+                double sum = 0, alongMoment = 0, alongSquare = 0, acrossMoment = 0, acrossSquare = 0;
+                for (int i = 0; i < along; i++)
+                    for (int k = 0; k < across; k++)
+                    {
+                        // d - к носу от середины, s - вправо; середина пятна стоит в месте развалин.
+                        double d = -half + 2 * half * i / (along - 1), s = -side + 2 * side * k / (across - 1);
+                        double height = body.TerrainAltitude(lat + (d * n - s * e) * perMeter,
+                            lon + (d * e + s * n) * perMeter / cosLat, true);
+                        heights[i, k] = height;
+                        sum += height;
+                        alongMoment += height * d;
+                        alongSquare += d * d;
+                        acrossMoment += height * s;
+                        acrossSquare += s * s;
+                    }
+                double a = sum / (along * across), b = alongMoment / alongSquare, c = acrossMoment / acrossSquare, worst = 0;
+                for (int i = 0; i < along; i++)
+                    for (int k = 0; k < across; k++)
+                    {
+                        double d = -half + 2 * half * i / (along - 1), s = -side + 2 * side * k / (across - 1);
+                        worst = Math.Max(worst, Math.Abs(heights[i, k] - a - b * d - c * s));
+                    }
+                if (worst >= gap) continue;
+                gap = worst;
+                heading = h;
+                level = a;
+                pitch = b;
+                roll = c;
+                north = n;
+                east = e;
+            }
+
+            Vector3d Point(double z, double x)
+            {
+                double d = z - middle;
+                return body.GetWorldSurfacePosition(lat + (d * north - x * east) * perMeter,
+                    lon + (d * east + x * north) * perMeter / cosLat, level + pitch * d + roll * x);
+            }
+
+            position = Point(0, 0);
+            Vector3 forward = (Vector3)(Point(50, 0) - position), right = (Vector3)(Point(0, side) - position);
+            rotation = Quaternion.LookRotation(forward.normalized, Vector3.Cross(forward, right).normalized);
+        }
+
         private void Create()
         {
-            PQS pqs = _body.pqsController;
-            if (pqs == null) return;
-            double lat = RuinsSite.Latitude, lon = RuinsSite.Longitude;
-            double ground = _body.TerrainAltitude(lat, lon, true);
-            Vector3d world = _body.GetWorldSurfacePosition(lat, lon, ground);
-            Vector3 up = (Vector3)(world - _body.position).normalized;
-            // Нос на север: касательная к поверхности в сторону оси вращения.
-            Vector3 north = Vector3.ProjectOnPlane(_body.bodyTransform.up, up);
-            if (north.sqrMagnitude < 1e-6f) north = Vector3.ProjectOnPlane(Vector3.forward, up);
+            if (_body.pqsController == null) return;
+            Place(_body, out Vector3d position, out Quaternion rotation, out double gap, out int heading);
 
-            _mesh = BoxMesh(Length, Height, Width);
-            _material = MakeMaterial();
+            var clock = System.Diagnostics.Stopwatch.StartNew();
+            ShipModel.Lite = true;
+            ShipModel model = ShipModel.Build();
             _ship = new GameObject(ObjectName) { layer = SceneryLayer };
+            _mesh = model.ToMesh();
+            _colliderMesh = ShipModel.CollisionMesh();
+            _material = MakeMaterial();
             _ship.AddComponent<MeshFilter>().sharedMesh = _mesh;
-            MeshRenderer renderer = _ship.AddComponent<MeshRenderer>();
-            renderer.sharedMaterial = _material;
+            _ship.AddComponent<MeshRenderer>().sharedMaterial = _material;
             MeshCollider collider = _ship.AddComponent<MeshCollider>();
-            collider.sharedMesh = _mesh;
             collider.convex = false;
+            collider.sharedMesh = _colliderMesh;
+            AddGlow(model);
 
             Transform t = _ship.transform;
-            t.position = (Vector3)world + up * (Height / 2 - Sink);
-            t.rotation = Quaternion.LookRotation(north.normalized, up);
+            t.position = (Vector3)position;
+            t.rotation = rotation;
             t.SetParent(_body.bodyTransform, true);
-            Debug.Log("[KerbIgni] Развалины звездолёта созданы: высота рельефа " + ground.ToString("0.#")
-                + " м, " + Length + " x " + Width + " x " + Height + " м");
+            Debug.Log("[KerbIgni] Развалины звездолёта созданы за " + clock.ElapsedMilliseconds + " мс: нос на " + heading
+                + " градусов, земля отходит от плоскости не больше чем на " + gap.ToString("0.#") + " м, треугольников "
+                + model.TriangleCount);
         }
 
         private void Remove()
         {
             Destroy(_ship);
-            if (_mesh != null) Destroy(_mesh);
-            if (_material != null) Destroy(_material);
+            foreach (UnityEngine.Object made in new UnityEngine.Object[] { _mesh, _colliderMesh, _glowMesh, _material, _glowMaterial, _white })
+                if (made != null) Destroy(made);
             _ship = null;
             Debug.Log("[KerbIgni] Развалины звездолёта убраны");
         }
@@ -110,48 +172,33 @@ namespace KerbIgni
 
         private static Material MakeMaterial()
         {
-            // 2026-12-17: KSP/Diffuse есть в игре всегда; Standard - запасной путь.
-            Shader shader = Shader.Find("KSP/Diffuse") ?? Shader.Find("Standard");
-            Material material = new Material(shader);
-            Color rust = new Color(0.22f, 0.15f, 0.12f, 1f);
-            material.color = rust;
-            return material;
+            // Шейдер из набора плагина; если он не загрузился (ошибка уже в KSP.log), корабль остаётся серым, но целым.
+            Shader shader = LavaAssets.Shader("KerbIgni/Ship") ?? Shader.Find("KSP/Diffuse");
+            return new Material(shader);
         }
 
-        // Коробка: x - длина вдоль носа (z у объекта), по 4 вершины на грань для плоских нормалей.
-        private static Mesh BoxMesh(float lengthZ, float heightY, float widthX)
+        // Тёплое пятно света у чертежей: отдельным объектом без коллайдера.
+        private void AddGlow(ShipModel model)
         {
-            Vector3 h = new Vector3(widthX, heightY, lengthZ) * 0.5f;
-            Vector3[] corners =
-            {
-                new Vector3(-h.x, -h.y, -h.z), new Vector3(h.x, -h.y, -h.z), new Vector3(h.x, h.y, -h.z), new Vector3(-h.x, h.y, -h.z),
-                new Vector3(-h.x, -h.y, h.z), new Vector3(h.x, -h.y, h.z), new Vector3(h.x, h.y, h.z), new Vector3(-h.x, h.y, h.z),
-            };
-            // Грани обходом по часовой стрелке снаружи (Unity).
-            int[][] faces =
-            {
-                new[] { 0, 3, 2, 1 }, new[] { 5, 6, 7, 4 }, new[] { 4, 7, 3, 0 },
-                new[] { 1, 2, 6, 5 }, new[] { 3, 7, 6, 2 }, new[] { 4, 0, 1, 5 },
-            };
-            Vector3[] vertices = new Vector3[24];
-            Vector2[] uv = new Vector2[24];
-            int[] triangles = new int[36];
-            for (int f = 0; f < 6; f++)
-            {
-                for (int k = 0; k < 4; k++) vertices[f * 4 + k] = corners[faces[f][k]];
-                uv[f * 4] = new Vector2(0, 0); uv[f * 4 + 1] = new Vector2(0, 1);
-                uv[f * 4 + 2] = new Vector2(1, 1); uv[f * 4 + 3] = new Vector2(1, 0);
-                int b = f * 4, i = f * 6;
-                triangles[i] = b; triangles[i + 1] = b + 1; triangles[i + 2] = b + 2;
-                triangles[i + 3] = b; triangles[i + 4] = b + 2; triangles[i + 5] = b + 3;
-            }
-            Mesh mesh = new Mesh { name = "KerbIgniRuinsShip" };
-            mesh.vertices = vertices;
-            mesh.uv = uv;
-            mesh.triangles = triangles;
-            mesh.RecalculateNormals();
-            mesh.RecalculateBounds();
-            return mesh;
+            Shader add = Shader.Find("KSP/Particles/Additive");
+            if (add == null) return;
+            _white = new Texture2D(2, 2, TextureFormat.RGBA32, false);
+            _white.SetPixels(new[] { Color.white, Color.white, Color.white, Color.white });
+            _white.Apply();
+            _glowMesh = new Mesh { name = ObjectName + "Glow" };
+            _glowMesh.SetVertices(model.HaloVertices);
+            _glowMesh.SetColors(model.HaloColors);
+            _glowMesh.uv = new Vector2[model.HaloVertices.Count];
+            _glowMesh.SetTriangles(model.HaloTriangles, 0);
+            _glowMesh.RecalculateBounds();
+            _glowMaterial = new Material(add) { mainTexture = _white };
+            var glow = new GameObject(ObjectName + "Glow");
+            glow.transform.SetParent(_ship.transform, false);
+            glow.AddComponent<MeshFilter>().sharedMesh = _glowMesh;
+            MeshRenderer renderer = glow.AddComponent<MeshRenderer>();
+            renderer.sharedMaterial = _glowMaterial;
+            renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            renderer.receiveShadows = false;
         }
     }
 }

@@ -32,12 +32,14 @@ namespace KerbIgni
                 Vessel vessel = FlightGlobals.ActiveVessel;
                 CelestialBody body = vessel.mainBody;
                 Vector3 size = vessel.vesselSize;
-                double alt = body.TerrainAltitude(RuinsSite.Latitude, RuinsSite.Longitude, true) + RuinsShip.Height - RuinsShip.Sink
-                    + Math.Max(size.x, Math.Max(size.y, size.z)) / 2 + Gap;
-                vessel.SetPosition(body.GetWorldSurfacePosition(RuinsSite.Latitude, RuinsSite.Longitude, alt));
+                // Площадка на спине корабля: место и наклон считаются так же, как при создании модели.
+                RuinsShip.Place(body, out Vector3d position, out Quaternion rotation, out _, out _);
+                float height = ShipModel.DeckY + (float)(Math.Max(size.x, Math.Max(size.y, size.z)) / 2 + Gap);
+                Vector3 offset = rotation * new Vector3(0, height, ShipModel.DeckZ);
+                vessel.SetPosition(position + new Vector3d(offset.x, offset.y, offset.z));
                 vessel.SetWorldVelocity(Vector3d.zero);
                 vessel.IgnoreGForces(30);
-                Debug.Log("[KerbIgni] Перенос к развалинам: " + vessel.vesselName + ", высота " + alt.ToString("0.#") + " м");
+                Debug.Log("[KerbIgni] Перенос к развалинам: " + vessel.vesselName + ", на площадку корабля");
             }
             catch (Exception e)
             {
