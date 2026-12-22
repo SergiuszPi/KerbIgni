@@ -153,9 +153,7 @@ namespace KerbIgni
             {
                 ModuleEngines engine = Engine(part);
                 engine.maxThrust = Value(name, "thrust");
-                var curve = new FloatCurve();
-                curve.Add(0, Value(name, "isp"));
-                engine.atmosphereCurve = curve;
+                engine.atmosphereCurve = KerbIgniVacuumEngine.Curve(Value(name, "isp"));
                 // Расход игра считает из тяги и импульса один раз, при загрузке конфига.
                 engine.maxFuelFlow = engine.maxThrust / (Value(name, "isp") * engine.g);
                 Power(part).rate = Value(name, "power");
