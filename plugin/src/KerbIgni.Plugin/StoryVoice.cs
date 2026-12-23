@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 using KSP.Localization;
 using UnityEngine;
@@ -30,7 +31,6 @@ namespace KerbIgni
         // стоит, и текст исчез бы раньше.
         private const float MessageLife = 600;
 
-        private static StoryVoice _instance;
         private static VoiceMode? _mode;
 
         private readonly Queue<int> _queue = new Queue<int>();
@@ -44,6 +44,11 @@ namespace KerbIgni
         private float _left;
         private float _ready;
         private bool _loading = true, _paused, _speaking;
+
+        internal static StoryVoice Instance { get; private set; }
+
+        /// <summary>Настройка голоса доступна в любой сцене.</summary>
+        internal bool Ready => true;
 
         /// <summary>Выбор игрока, один на все сохранения.</summary>
         internal static VoiceMode Mode
@@ -83,17 +88,17 @@ namespace KerbIgni
         public static void Say(int what)
         {
             KerbIgniStory story = KerbIgniStory.Instance;
-            if (_instance == null || story == null || story.WasTold(what)) return;
-            if (_instance._event == what || _instance._queue.Contains(what)) return;
-            _instance._queue.Enqueue(what);
+            if (Instance == null || story == null || story.WasTold(what)) return;
+            if (Instance._event == what || Instance._queue.Contains(what)) return;
+            Instance._queue.Enqueue(what);
         }
 
         /// <summary>Проба из отладки: диалог сразу и сколько угодно раз, отметки в сохранении не трогает.</summary>
         public static void Test(int what)
         {
-            if (_instance == null) return;
-            _instance.Clear();
-            _instance.Begin(what);
+            if (Instance == null) return;
+            Instance.Clear();
+            Instance.Begin(what);
         }
 
         /// <summary>Подпись или реплика на языке игры.</summary>
@@ -129,9 +134,40 @@ namespace KerbIgni
         private static bool SameLanguage
             => Mode == VoiceMode.Pl || Folder == GameLanguage && (GameLanguage != "en" || (Localizer.CurrentLanguage ?? "").StartsWith("en"));
 
+        // Названия языков на них самих: польского в игре нет, и найти его должен тот, кто читает по-польски.
+        private static readonly string[] Names = { null, "Русский", "Polski", "English", null };
+
+        /// <summary>
+        /// Выбор голоса. Рисуют его окно Игни и вкладка «Игни» в настройках Kerb Navigator (просьба автора 2026-12-23):
+        /// тот находит Instance, Ready, Draw и DrawTest по именам, не переименовывать. Стили только из GUI.skin.
+        /// </summary>
+        internal void Draw()
+        {
+            GUILayout.Label(Text("Title"), GUI.skin.GetStyle(IgniSkin.HeaderName));
+            foreach (VoiceMode mode in (VoiceMode[])Enum.GetValues(typeof(VoiceMode)))
+            {
+                bool on = Mode == mode;
+                if (GUILayout.Toggle(on, Names[(int)mode] ?? Text(mode.ToString())) && !on) Mode = mode;
+            }
+            GUILayout.Label(Text("Hint"), GUI.skin.GetStyle(IgniSkin.NoteName));
+        }
+
+        /// <summary>
+        /// Кнопки диалогов, только под отладкой: они раскрывают сюжет. Без них каждый звучит раз за сохранение, и
+        /// проверить голос второй раз нельзя.
+        /// </summary>
+        internal static void DrawTest()
+        {
+            GUILayout.BeginHorizontal();
+            GUILayout.Label(Text("Test"), GUILayout.ExpandWidth(false));
+            for (int what = Scan; what <= Done; what++)
+                if (GUILayout.Button(what.ToString(CultureInfo.InvariantCulture), GUILayout.Width(36))) Test(what);
+            GUILayout.EndHorizontal();
+        }
+
         private void Awake()
         {
-            _instance = this;
+            Instance = this;
             DontDestroyOnLoad(gameObject);
             _audio = gameObject.AddComponent<AudioSource>();
             _audio.spatialBlend = 0;
@@ -147,7 +183,7 @@ namespace KerbIgni
             GameEvents.onGameSceneLoadRequested.Remove(SceneLeaving);
             GameEvents.onLevelWasLoadedGUIReady.Remove(SceneReady);
             Clear();
-            if (_instance == this) _instance = null;
+            if (Instance == this) Instance = null;
         }
 
         private void SceneLeaving(GameScenes scene)

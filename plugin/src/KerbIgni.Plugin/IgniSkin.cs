@@ -15,6 +15,8 @@ namespace KerbIgni
 
         private const int HeaderSize = 19, BodySize = 18;
         public const int SmallSize = 16;
+        /// <summary>Имена стилей для GUI.skin.GetStyle.</summary>
+        public const string HeaderName = "KerbIgniHeader", NoteName = "KerbIgniNote";
 
         public readonly GUISkin Skin;
         public readonly GUIStyle Window, Title, Header, Paragraph, Note, Tab, TabActive, TitleButton, Glyph, Toggle, Line, Scrollbar;
@@ -103,6 +105,13 @@ namespace KerbIgni
             };
             Toggle.normal.textColor = Toggle.onNormal.textColor = Toggle.focused.textColor = Text;
             Toggle.hover.textColor = Toggle.onHover.textColor = Toggle.onFocused.textColor = Blue;
+
+            // Страницу голоса рисует и Kerb Navigator (StoryVoice.Draw), а у него от этого стиля есть только Skin.
+            Skin.toggle = Toggle;
+            Skin.customStyles = new[]
+            {
+                new GUIStyle(Header) { name = HeaderName }, new GUIStyle(Note) { name = NoteName }
+            };
 
             Line = new GUIStyle { margin = new RectOffset(0, 0, 6, 6) };
             Line.normal.background = Solid(new Color(0.30f, 0.32f, 0.36f));
