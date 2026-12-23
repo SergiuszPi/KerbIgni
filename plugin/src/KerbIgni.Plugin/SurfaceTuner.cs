@@ -48,7 +48,6 @@ namespace KerbIgni
         // Числа, с которыми построен рельеф. Перестройка замораживает игру почти на секунду, а при исходных числах даёт
         // тот же рельеф: раньше панель строила его заново при каждом открытии и закрытии (2026-12-22).
         private float[] _built;
-        private string _status = "";
 
         private static string FilePath => LavaAssets.Data + "surface_tuned.txt";
 
@@ -184,14 +183,18 @@ namespace KerbIgni
             foreach (Slider s in All)
                 s.Value = IgniWindow.Slider(s.Label, s.Value, s.Min, s.Start, s.Max, "F2");
             ApplyLive();
-            if (GUILayout.Button(Loc.T("btn_apply", "Применить"))) Apply();
-            if (GUILayout.Button(Loc.T("btn_reset", "Вернуть исходное")))
+        }
+
+        // Ряд внизу окна, вне прокрутки (просьба автора 2026-12-23); им же пользуется Kerb Navigator, по имени.
+        internal void DrawButtons()
+        {
+            if (IgniWindow.FooterButton(Loc.T("btn_apply", "Применить"))) Apply();
+            if (IgniWindow.FooterButton(Loc.T("btn_save", "Записать"))) Save();
+            if (IgniWindow.FooterButton(Loc.T("btn_reset", "Вернуть исходное")))
             {
                 foreach (Slider s in All) s.Value = s.Start;
                 Apply();
             }
-            if (GUILayout.Button(Loc.T("btn_save", "Записать"))) Save();
-            if (_status.Length > 0) GUILayout.Label(_status);
         }
 
         private void Save()
@@ -202,12 +205,12 @@ namespace KerbIgni
             try
             {
                 File.WriteAllText(FilePath, text.ToString(), new UTF8Encoding(false));
-                _status = Loc.T("msg_saved", "Записано в PluginData/{0}", "surface_tuned.txt");
+                ScreenMessages.PostScreenMessage(Loc.T("msg_saved", "Записано в PluginData/{0}", "surface_tuned.txt"), 4f);
                 _hasSaved = true;
             }
             catch (IOException e)
             {
-                _status = Loc.T("msg_failed", "Не записалось: {0}", e.Message);
+                ScreenMessages.PostScreenMessage(Loc.T("msg_failed", "Не записалось: {0}", e.Message), 6f);
             }
             Debug.Log("[KerbIgni] Цвет земли:\n" + text);
         }

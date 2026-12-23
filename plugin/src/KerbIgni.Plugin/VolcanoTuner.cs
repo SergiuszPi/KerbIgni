@@ -187,11 +187,13 @@ namespace KerbIgni
         internal void DrawFountains()
         {
             DrawSliders(FountainSliders);
-            GUILayout.BeginHorizontal();
-            if (GUILayout.Button(Loc.T("btn_save", "Записать"))) SaveFountains();
-            if (GUILayout.Button(Loc.T("btn_reset", "Вернуть исходное")))
+        }
+
+        internal void DrawFountainButtons()
+        {
+            if (IgniWindow.FooterButton(Loc.T("btn_save", "Записать"))) SaveFountains();
+            if (IgniWindow.FooterButton(Loc.T("btn_reset", "Вернуть исходное")))
                 foreach (Slider s in FountainSliders) Change(s, s.Start);
-            GUILayout.EndHorizontal();
         }
 
         private static void SaveFountains()
@@ -214,22 +216,26 @@ namespace KerbIgni
         internal void DrawCrystals()
         {
             DrawSliders(CrystalSliders);
-            GUILayout.BeginHorizontal();
-            if (GUILayout.Button(Loc.T("btn_save", "Записать"))) Save();
-            if (GUILayout.Button(Loc.T("btn_reset", "Вернуть исходное")))
+        }
+
+        internal void DrawCrystalButtons()
+        {
+            if (IgniWindow.FooterButton(Loc.T("btn_save", "Записать"))) Save();
+            if (IgniWindow.FooterButton(Loc.T("btn_reset", "Вернуть исходное")))
                 foreach (Slider s in CrystalSliders) Change(s, s.Start);
-            GUILayout.EndHorizontal();
         }
 
         internal void Draw()
         {
             DrawSliders(Sliders);
+        }
 
-            GUILayout.BeginHorizontal();
-            if (GUILayout.Button(Loc.T("btn_save", "Записать"))) Save();
-            if (GUILayout.Button(Loc.T("btn_reset", "Вернуть исходное")))
+        // Ряд внизу окна, вне прокрутки (просьба автора 2026-12-23); им же пользуется Kerb Navigator, по имени.
+        internal void DrawButtons()
+        {
+            if (IgniWindow.FooterButton(Loc.T("btn_save", "Записать"))) Save();
+            if (IgniWindow.FooterButton(Loc.T("btn_reset", "Вернуть исходное")))
                 foreach (Slider s in Sliders) Change(s, s.Start);
-            GUILayout.EndHorizontal();
         }
 
         private void DrawSliders(Slider[] list)

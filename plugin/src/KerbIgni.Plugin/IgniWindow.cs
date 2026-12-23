@@ -263,6 +263,8 @@ namespace KerbIgni
             else
             {
                 GUILayout.BeginHorizontal();
+                // Кнопки вкладки в том же ряду, а не под ползунками: до них приходилось прокручивать (просьба автора 2026-12-23).
+                DrawButtons();
                 GUILayout.FlexibleSpace();
                 if (GUILayout.Button(Loc.Story("Close"), GUILayout.Height(CloseHeight), GUILayout.MinWidth(CloseWidth))) _pending = Close;
                 GUILayout.EndHorizontal();
@@ -412,6 +414,33 @@ namespace KerbIgni
             GUILayout.Label(Loc.Story("PlanetOffer"), _skin.Note, GUILayout.Width(width));
             NavigatorLink();
         }
+
+        private void DrawButtons()
+        {
+            if (_page == Page.Parts)
+            {
+                if (PartTuner.Instance != null && PartTuner.Instance.Ready) PartTuner.Instance.DrawButtons();
+            }
+            else if (_page != Page.Planet) return;
+            else if (_look == Look.Atmo)
+            {
+                if (AtmoTuner.Instance != null && AtmoTuner.Instance.Ready) AtmoTuner.Instance.DrawButtons();
+            }
+            else if (_look == Look.Surface)
+            {
+                if (SurfaceTuner.Instance != null && SurfaceTuner.Instance.Ready) SurfaceTuner.Instance.DrawButtons();
+            }
+            else if (VolcanoTuner.Instance != null && VolcanoTuner.Instance.Ready)
+            {
+                if (_look == Look.Volcano) VolcanoTuner.Instance.DrawButtons();
+                else if (_look == Look.Crystal) VolcanoTuner.Instance.DrawCrystalButtons();
+                else VolcanoTuner.Instance.DrawFountainButtons();
+            }
+        }
+
+        /// <summary>Кнопка нижнего ряда: по высоте как «Закрыть», по ширине как подпись.</summary>
+        internal static bool FooterButton(string text)
+            => GUILayout.Button(text, GUILayout.Height(CloseHeight), GUILayout.ExpandWidth(false));
 
         private void DrawParts(float width)
         {

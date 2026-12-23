@@ -29,24 +29,41 @@ namespace KerbIgni
             {
                 if (f.Part != part)
                 {
+                    if (part != null) GUILayout.Space(10);
                     part = f.Part;
                     GUILayout.Label("<b>" + PartLoader.getPartInfoByName(part).title + "</b>");
                 }
                 if (!_texts.TryGetValue(f, out string text)) _texts[f] = text = Format(f.Value);
-                GUILayout.BeginHorizontal();
-                GUILayout.Label(f.Label, GUILayout.Width(330));
-                GUI.SetNextControlName(FocusPrefix + f.Part + f.Key);
-                _texts[f] = GUILayout.TextField(text, 12, GUILayout.Width(110));
-                GUILayout.EndHorizontal();
+                _texts[f] = Row(f, text);
             }
+        }
 
-            GUILayout.BeginHorizontal();
-            if (GUILayout.Button(Loc.T("btn_save", "Записать"))) Save();
-            if (GUILayout.Button(Loc.T("btn_reset", "Вернуть исходное"))) Reset();
-            GUILayout.EndHorizontal();
-            if (HighLogic.LoadedSceneIsFlight && FlightGlobals.ActiveVessel != null
-                && GUILayout.Button(Loc.T("btn_heat", "Хранилище: нагреть до следующего порога")))
-                KerbIgniContainmentSystem.Advance(FlightGlobals.ActiveVessel);
+        // Место строки считается самим, как у ползунков (IgniWindow.Slider): у поля скина игры нет внешних отступов, и поля
+        // соседних строк сливались в одно (замечено автором 2026-12-23).
+        private static string Row(PartTuning.Field f, string text)
+        {
+            const float labelWidth = 330, fieldWidth = 110, fieldHeight = 28, gap = 8, between = 8;
+            var name = new GUIContent(f.Label);
+            float height = Mathf.Max(fieldHeight, GUI.skin.label.CalcHeight(name, labelWidth));
+            Rect row = GUILayoutUtility.GetRect(IgniWindow.ContentWidth, height + between, GUIStyle.none, GUILayout.ExpandWidth(false));
+            GUI.Label(new Rect(row.x, row.y, labelWidth, height), name);
+            GUI.SetNextControlName(FocusPrefix + f.Part + f.Key);
+            return GUI.TextField(new Rect(row.x + labelWidth + gap, row.y + (height - fieldHeight) / 2, fieldWidth, fieldHeight), text, 12);
+        }
+
+        // Ряд внизу окна, вне прокрутки (просьба автора 2026-12-23); им же пользуется Kerb Navigator, по имени.
+        internal void DrawButtons()
+        {
+            if (HighLogic.LoadedSceneIsFlight && FlightGlobals.ActiveVessel != null)
+            {
+                if (IgniWindow.FooterButton(Loc.T("btn_heat", "Хранилище: нагреть до следующего порога")))
+                    KerbIgniContainmentSystem.Advance(FlightGlobals.ActiveVessel);
+                // В один ряд с «Закрыть» эта подпись не помещается: ряд открыло окно, здесь начинается второй.
+                GUILayout.EndHorizontal();
+                GUILayout.BeginHorizontal();
+            }
+            if (IgniWindow.FooterButton(Loc.T("btn_save", "Записать"))) Save();
+            if (IgniWindow.FooterButton(Loc.T("btn_reset", "Вернуть исходное"))) Reset();
         }
 
         private static string Format(float value) => value.ToString("0.###", CultureInfo.InvariantCulture);

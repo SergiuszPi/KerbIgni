@@ -215,18 +215,20 @@ namespace KerbIgni
 
             GUILayout.Label(Loc.T("lbl_color", "Цвет (после кнопки «Пересчитать»):"));
             foreach (Slider s in _slow) Row(s);
-            if (GUILayout.Button(Loc.T("btn_recompute", "Пересчитать"))) Recompute();
+        }
 
-            GUILayout.BeginHorizontal();
-            if (GUILayout.Button(Loc.T("btn_save", "Записать"))) Save();
-            if (GUILayout.Button(Loc.T("btn_reset", "Вернуть исходное")))
+        // Ряд внизу окна, вне прокрутки (просьба автора 2026-12-23); им же пользуется Kerb Navigator, по имени.
+        internal void DrawButtons()
+        {
+            if (IgniWindow.FooterButton(Loc.T("btn_recompute", "Пересчитать"))) Recompute();
+            if (IgniWindow.FooterButton(Loc.T("btn_save", "Записать"))) Save();
+            if (IgniWindow.FooterButton(Loc.T("btn_reset", "Вернуть исходное")))
             {
                 foreach (Slider s in _slow) s.Value = s.Start;
                 foreach (Slider s in _fast) s.Value = s.Start;
                 ApplyFast();
                 Recompute();
             }
-            GUILayout.EndHorizontal();
         }
 
         private static bool Row(Slider s)
