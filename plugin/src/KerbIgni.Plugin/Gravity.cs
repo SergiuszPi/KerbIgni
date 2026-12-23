@@ -41,6 +41,10 @@ namespace KerbIgni
                 switchedOn ? "Отключить гравитацию" : "Включить гравитацию");
         }
 
+        // Без этого заголовок подсказки в списке деталей игра делает из имени класса: «Kerb Igni Gravity» (замечено автором
+        // 2026-12-23).
+        public override string GetModuleDisplayName() => Loc.Blueprints("GravityPartTitle", "Gravity Generator");
+
         public override string GetInfo() => Loc.Blueprints("GravityInfo",
             "Электричество: 100 в секунду\nТолько вне сфер тяготения планет\nНаука по связи: +25 %");
     }

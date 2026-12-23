@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using HarmonyLib;
 using KSP.UI.Screens;
+using RUI.Icons.Simple;
 using UnityEngine;
 
 namespace KerbIgni
@@ -34,21 +35,22 @@ namespace KerbIgni
         }
 
         // Значки свои (tools/MapGen/NodeIcons.cs): имя с «/» игра читает как путь к картинке в GameData.
-        // Позиции правее самых дальних узлов стокового дерева (у них x = -952, высоты 711-1470).
+        // Позиции правее самых дальних узлов стокового дерева (у них x = -952). Шаг как у него: 190 между столбцами и 70 между
+        // строками (2026-12-23: при 220 и 150-200 ветки расползались по экрану, замечено автором).
         private static readonly Node[] Nodes =
         {
-            new Node { Id = BlueprintsId, Name = "Blueprints", Icon = "KerbIgni/Icons/nodeBlueprints", Parent = null, Pos = "-700,1000,0", Cost = 0 },
-            new Node { Id = TheoryId, Name = "AntimatterTheory", Icon = "KerbIgni/Icons/nodeAntimatterTheory", Parent = BlueprintsId, Pos = "-480,1000,0", Cost = 1000 },
-            new Node { Id = ConverterId, Name = "Plant", Icon = "KerbIgni/Icons/nodeConverter", Parent = TheoryId, Pos = "-260,1100,0", Cost = 750, Theory = TheoryId },
-            new Node { Id = FuelId, Name = "Fuel", Icon = "KerbIgni/Icons/nodeFuel", Parent = TheoryId, Pos = "-260,900,0", Cost = 500, Theory = TheoryId },
-            new Node { Id = DriveId, Name = "Drive", Icon = "KerbIgni/Icons/nodeDrive", Parent = FuelId, Pos = "-40,900,0", Cost = 1500, Theory = TheoryId },
-            new Node { Id = FusionTheoryId, Name = "FusionTheory", Icon = "KerbIgni/Icons/nodeFusionTheory", Parent = BlueprintsId, Pos = "-480,700,0", Cost = 1000 },
-            new Node { Id = HeliumId, Name = "Helium", Icon = "KerbIgni/Icons/nodeHelium", Parent = FusionTheoryId, Pos = "-260,700,0", Cost = 300, Theory = FusionTheoryId },
-            new Node { Id = ReactorId, Name = "Reactor", Icon = "KerbIgni/Icons/nodeReactor", Parent = HeliumId, Pos = "-40,700,0", Cost = 2000, Theory = FusionTheoryId },
-            new Node { Id = GravityTheoryId, Name = "GravityTheory", Icon = "KerbIgni/Icons/nodeGravityTheory", Parent = BlueprintsId, Pos = "-480,1250,0", Cost = 1000 },
-            new Node { Id = GravityId, Name = "Gravity", Icon = "KerbIgni/Icons/nodeGravity", Parent = GravityTheoryId, Pos = "-260,1250,0", Cost = 1000, Theory = GravityTheoryId },
+            new Node { Id = BlueprintsId, Name = "Blueprints", Icon = "KerbIgni/Icons/nodeBlueprints", Parent = null, Pos = "-760,1000,0", Cost = 0 },
+            new Node { Id = TheoryId, Name = "AntimatterTheory", Icon = "KerbIgni/Icons/nodeAntimatterTheory", Parent = BlueprintsId, Pos = "-570,1070,0", Cost = 1000 },
+            new Node { Id = ConverterId, Name = "Plant", Icon = "KerbIgni/Icons/nodeConverter", Parent = TheoryId, Pos = "-380,1140,0", Cost = 750, Theory = TheoryId },
+            new Node { Id = FuelId, Name = "Fuel", Icon = "KerbIgni/Icons/nodeFuel", Parent = TheoryId, Pos = "-380,1070,0", Cost = 500, Theory = TheoryId },
+            new Node { Id = DriveId, Name = "Drive", Icon = "KerbIgni/Icons/nodeDrive", Parent = FuelId, Pos = "-190,1070,0", Cost = 1500, Theory = TheoryId },
+            new Node { Id = FusionTheoryId, Name = "FusionTheory", Icon = "KerbIgni/Icons/nodeFusionTheory", Parent = BlueprintsId, Pos = "-570,1000,0", Cost = 1000 },
+            new Node { Id = HeliumId, Name = "Helium", Icon = "KerbIgni/Icons/nodeHelium", Parent = FusionTheoryId, Pos = "-380,1000,0", Cost = 300, Theory = FusionTheoryId },
+            new Node { Id = ReactorId, Name = "Reactor", Icon = "KerbIgni/Icons/nodeReactor", Parent = HeliumId, Pos = "-190,1000,0", Cost = 2000, Theory = FusionTheoryId },
+            new Node { Id = GravityTheoryId, Name = "GravityTheory", Icon = "KerbIgni/Icons/nodeGravityTheory", Parent = BlueprintsId, Pos = "-570,930,0", Cost = 1000 },
+            new Node { Id = GravityId, Name = "Gravity", Icon = "KerbIgni/Icons/nodeGravity", Parent = GravityTheoryId, Pos = "-380,930,0", Cost = 1000, Theory = GravityTheoryId },
             // Шутка (решено автором 2026-12-22): после изучения только сообщение, узлов за ним нет.
-            new Node { Id = AntigravityId, Name = "Antigravity", Icon = "KerbIgni/Icons/nodeAntigravity", Parent = BlueprintsId, Pos = "-480,1400,0", Cost = 1000 },
+            new Node { Id = AntigravityId, Name = "Antigravity", Icon = "KerbIgni/Icons/nodeAntigravity", Parent = BlueprintsId, Pos = "-570,860,0", Cost = 1000 },
         };
 
         private void Awake()
@@ -84,6 +86,10 @@ namespace KerbIgni
                 var graphics = AccessTools.Method(typeof(RDNode), "UpdateGraphics");
                 if (graphics == null) Debug.LogError("[KerbIgni] Нет метода RDNode.UpdateGraphics: узлы за теорией будут видны сразу");
                 else harmony.Patch(graphics, postfix: new HarmonyMethod(typeof(BlueprintsPatch), nameof(GraphicsPostfix)));
+
+                var warmup = AccessTools.Method(typeof(RDNode), "Warmup");
+                if (warmup == null) Debug.LogError("[KerbIgni] Нет метода RDNode.Warmup: выводы теорий в описании узла не останутся");
+                else harmony.Patch(warmup, postfix: new HarmonyMethod(typeof(BlueprintsPatch), nameof(WarmupPostfix)));
             }
         }
 
@@ -165,6 +171,7 @@ namespace KerbIgni
             try
             {
                 if (__instance.tech == null) return;
+                Studied(__instance);
                 string theory = TheoryOf(__instance.tech.techID);
                 if (theory == null || IsBranchOpen(theory)) return;
                 __instance.SetButtonState(RDNode.State.HIDDEN);
@@ -174,6 +181,45 @@ namespace KerbIgni
             catch (Exception e)
             {
                 Debug.LogError("[KerbIgni] Узел звездолёта не скрыт: " + e);
+            }
+        }
+
+        // Игра переписывает описание узла из дерева при каждом Warmup, в том числе сразу после исследования, перед показом
+        // панели справа: поэтому дописывать приходится и здесь.
+        private static void WarmupPostfix(RDNode __instance)
+        {
+            try
+            {
+                if (__instance.tech != null) Studied(__instance);
+            }
+            catch (Exception e)
+            {
+                Debug.LogError("[KerbIgni] Описание изученного узла не дополнено: " + e);
+            }
+        }
+
+        private static Icon _dead;
+
+        // Изученный узел с выводом (теории и антигравитация): вывод из всплывающего окна остаётся в описании справа, а
+        // антигравитация получает перечёркнутый красный значок.
+        private static void Studied(RDNode rdNode)
+        {
+            foreach (Node node in Nodes)
+            {
+                if (node.Id != rdNode.tech.techID) continue;
+                string result = Loc.Blueprints(node.Name + "Result", null);
+                if (result == null || ResearchAndDevelopment.Instance == null || !IsResearched(node.Id)) return;
+                rdNode.description = Loc.Blueprints(node.Name + "Desc", "") + "\n\n" + result;
+                if (node.Id != AntigravityId) return;
+                if (_dead == null)
+                {
+                    Texture2D texture = GameDatabase.Instance.GetTexture("KerbIgni/Icons/nodeAntigravityDead", false);
+                    if (texture == null) return;
+                    _dead = new Icon("nodeAntigravityDead", texture);
+                }
+                rdNode.icon = _dead;
+                if (rdNode.graphics != null) rdNode.SetIconState(_dead);
+                return;
             }
         }
 
@@ -217,21 +263,26 @@ namespace KerbIgni
             }
         }
 
+        // Сообщение после изучения узла: есть там, где есть текст «<имя узла>Result» (теории и шуточная антигравитация).
         private void Researched(GameEvents.HostTargetAction<RDTech, RDTech.OperationResult> result)
         {
             try
             {
-                if (result.target != RDTech.OperationResult.Successful || result.host == null
-                    || result.host.techID != AntigravityId) return;
-                var centre = new Vector2(0.5f, 0.5f);
-                PopupDialog.SpawnPopupDialog(centre, centre, "kerbIgniAntigravity",
-                    Loc.Blueprints("AntigravityTitle", "Теория антигравитации"),
-                    Loc.Blueprints("AntigravityResult", "Учёные пришли к выводу: антигравитация невозможна."),
-                    "OK", false, HighLogic.UISkin);
+                if (result.target != RDTech.OperationResult.Successful || result.host == null) return;
+                foreach (Node node in Nodes)
+                {
+                    if (node.Id != result.host.techID) continue;
+                    string text = Loc.Blueprints(node.Name + "Result", null);
+                    if (text == null) return;
+                    var centre = new Vector2(0.5f, 0.5f);
+                    PopupDialog.SpawnPopupDialog(centre, centre, node.Id,
+                        Loc.Blueprints(node.Name + "Title", node.Name), text, "OK", false, HighLogic.UISkin);
+                    return;
+                }
             }
             catch (Exception e)
             {
-                Debug.LogError("[KerbIgni] Сообщение узла антигравитации не показано: " + e);
+                Debug.LogError("[KerbIgni] Сообщение после изучения узла не показано: " + e);
             }
         }
 

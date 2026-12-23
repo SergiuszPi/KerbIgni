@@ -35,6 +35,11 @@ static class NodeIcons
                     sheet[to + 3] = 255;
                 }
         }
+        // Изученная антигравитация - тупик (решено автором 2026-12-23): значок красный и перечёркнут крест-накрест.
+        // Отдельным файлом вне предпросмотра остальных: он цветной, а они белые.
+        string dead = Path.Combine(dir, "nodeAntigravityDead.png");
+        Png.WriteRgba(dead, Size, Size, Dead());
+        Console.WriteLine($"Значок узла: {dead}");
         if (preview != null) Png.WriteRgba(preview, Size * icons.Length, Size, sheet);
     }
 
@@ -163,6 +168,22 @@ static class NodeIcons
         Line(3, (20, 52), (20, 34)), Line(3, (15, 39), (20, 34), (25, 39)),
         Line(3, (44, 52), (44, 34)), Line(3, (39, 39), (44, 34), (49, 39))
     };
+
+    // Красный квадрат закрывает зелёный фон изученного узла; рисунок приглушён, чтобы крест читался поверх него.
+    static byte[] Dead()
+    {
+        var glyph = Render(Antigravity());
+        var cross = Render(new[] { Line(7, (9, 9), (55, 55)), Line(7, (55, 9), (9, 55)) });
+        var rgba = new byte[Size * Size * 4];
+        byte[] red = { 190, 45, 40 };
+        for (int o = 0; o < rgba.Length; o += 4)
+        {
+            double white = Math.Max(glyph[o + 3] / 255.0 * 0.55, cross[o + 3] / 255.0);
+            for (int c = 0; c < 3; c++) rgba[o + c] = (byte)Math.Round(red[c] + (255 - red[c]) * white);
+            rgba[o + 3] = 255;
+        }
+        return rgba;
+    }
 
     static byte[] Render(Shape[] shapes)
     {
