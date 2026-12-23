@@ -15,6 +15,8 @@ public static class Build
 {
     private const string ShaderPath = "Assets/KerbIgni/LavaSurface.shader";
     private const string BundleName = "igni_shaders.bundle";
+    // Шум столба извержения: файл строится заново при каждой сборке набора, в git не идёт.
+    private const string NoisePath = "Assets/Generated/PlumeNoise.asset";
     private const float Radius = 180000f;
 
     // Копия проекта вне репозитория нужна, когда сам проект открыт в редакторе: тогда путь задаётся переменной.
@@ -23,12 +25,15 @@ public static class Build
 
     public static void Bundle()
     {
+        Directory.CreateDirectory(Path.Combine(Application.dataPath, "Generated"));
+        AssetDatabase.CreateAsset(KerbIgni.PlumeNoise.Build(), NoisePath);
+        AssetDatabase.SaveAssets();
         string temp = Path.Combine(Repo, "tools/LavaShader/out/bundle");
         Directory.CreateDirectory(temp);
         var build = new AssetBundleBuild
         {
             assetBundleName = BundleName,
-            assetNames = new[] { ShaderPath, "Assets/KerbIgni/ScaledGlow.shader", "Assets/KerbIgni/SurfaceLayer.shader", "Assets/KerbIgni/Scatter.shader" }
+            assetNames = new[] { ShaderPath, "Assets/KerbIgni/ScaledGlow.shader", "Assets/KerbIgni/SurfaceLayer.shader", "Assets/KerbIgni/Scatter.shader", "Assets/KerbIgni/Plume.shader", NoisePath }
         };
         var result = BuildPipeline.BuildAssetBundles(temp, new[] { build },
             BuildAssetBundleOptions.ForceRebuildAssetBundle, BuildTarget.StandaloneWindows64);

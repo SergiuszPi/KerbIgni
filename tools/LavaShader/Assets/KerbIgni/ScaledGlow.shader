@@ -6,6 +6,7 @@ Shader "KerbIgni/ScaledGlow"
     {
         _GlowMask ("Маска свечения", 2D) = "black" {}
         _Fade ("Видимость", Float) = 1
+        _Season ("Сила сезона извержений 0-1", Range(0, 1)) = 0
     }
     SubShader
     {
@@ -23,7 +24,7 @@ Shader "KerbIgni/ScaledGlow"
             #include "UnityCG.cginc"
 
             sampler2D _GlowMask;
-            float _Fade;
+            float _Fade, _Season;
 
             struct v2f
             {
@@ -45,7 +46,11 @@ Shader "KerbIgni/ScaledGlow"
             {
                 float glow = tex2D(_GlowMask, i.uv).a;
                 float day = saturate(dot(normalize(i.normal), normalize(_WorldSpaceLightPos0.xyz)) * 3);
-                float strength = glow * lerp(1, 0.2, day) * _Fade;
+                float strength = glow * lerp(1, 0.2, day) * (1 + 0.7 * _Season);
+                // Кратер вулкана - середина карты, и там всегда полдень: общее ослабление на солнце гасило бы его и в
+                // извержение. Радиус озера и кромки около 9 км, это 0,05 радиана.
+                float away = length((i.uv - 0.5) * float2(6.2832, 3.1416));
+                strength = (strength + _Season * (0.25 + glow) * (1 - smoothstep(0.02, 0.06, away))) * _Fade;
                 return float4(float3(1.0, 0.40, 0.06) * strength, 0);
             }
             ENDCG

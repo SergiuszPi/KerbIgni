@@ -5,7 +5,8 @@ namespace KerbIgni
     /// <summary>
     /// Свечение лавы на виде с орбиты и на карте (2026-12-16): дальнюю сферу рисует шейдер игры, и на теневой
     /// стороне озёра пропадали. Поверх неё кладётся такая же сфера, которая только прибавляет свет. Дальние сферы
-    /// живут весь запуск, поэтому всё делается один раз из главного меню.
+    /// живут весь запуск, поэтому всё делается один раз из главного меню. С 2026-12-23 в сезон извержений лава светит ярче,
+    /// а кратер вулкана разгорается и на солнце.
     /// </summary>
     [KSPAddon(KSPAddon.Startup.MainMenu, true)]
     public class LavaGlow : MonoBehaviour
@@ -75,6 +76,7 @@ namespace KerbIgni
             _glow.enabled = _surface.enabled;
             if (!_glow.enabled) return;
             Material m = _surface.sharedMaterial;
+            _glow.sharedMaterial.SetFloat("_Season", Plume.Strength());
             _glow.sharedMaterial.SetFloat("_Fade", m != null && m.HasProperty("_Opacity") ? m.GetFloat("_Opacity") : 1);
         }
     }
