@@ -3,8 +3,8 @@ using UnityEngine;
 namespace KerbIgni
 {
     /// <summary>
-    /// Вид окна Игни: копия скина игры с шрифтом крупнее (умолчания IMGUI мельче штатных окон) и сплошным фоном, сквозь
-    /// фон скина видно ангар и карту. Цвета те же, что у окна Kerb Navigator.
+    /// Вид окна Игни - тот же, что у окна Kerb Navigator: размеры, цвета и отступы оттуда (просьба автора 2026-12-23).
+    /// Меняются там - поменять и здесь: ссылки на его сборку нет.
     /// </summary>
     internal sealed class IgniSkin
     {
@@ -13,43 +13,71 @@ namespace KerbIgni
         private static readonly Color Muted = new Color(0.62f, 0.64f, 0.68f);
         private static readonly Color Blue = new Color(0.55f, 0.85f, 1f);
 
+        private const int HeaderSize = 19, BodySize = 18;
+        public const int SmallSize = 16;
+
         public readonly GUISkin Skin;
         public readonly GUIStyle Window, Title, Header, Paragraph, Note, Tab, TabActive, TitleButton, Glyph, Toggle, Line, Scrollbar;
 
         /// <summary>Unity могла выгрузить текстуры при смене сцены: тогда окно стало бы прозрачным.</summary>
         public bool Stale => Skin == null || Window.normal.background == null;
 
+        /// <summary>Создавать только в OnGUI и до смены GUI.skin: основа - обычный скин Unity.</summary>
         public IgniSkin()
         {
-            Skin = Object.Instantiate(HighLogic.Skin);
+            GUISkin game = HighLogic.Skin;
+            // Шрифт задаётся каждому стилю: у надписи скина игры он свой, и цифры с латиницей выходили другим шрифтом
+            // (2026-12-23).
+            Font font = game.font;
+
+            // Основа - скин Unity, а не игры: у скина игры прокрутка со своим серым фоном, и содержимое было светлее окна.
+            Skin = Object.Instantiate(GUI.skin);
             Skin.hideFlags = HideFlags.HideAndDontSave;
-            Skin.label.fontSize = Skin.button.fontSize = Skin.textField.fontSize = 15;
-            Skin.label.normal.textColor = Text;
-            Skin.label.wordWrap = true;
+            Skin.font = font;
+            Skin.horizontalSlider = new GUIStyle(game.horizontalSlider);
+            Skin.horizontalSliderThumb = new GUIStyle(game.horizontalSliderThumb);
+
+            var label = new GUIStyle(game.label)
+            {
+                font = font, fontSize = BodySize, wordWrap = true, clipping = TextClipping.Overflow,
+                padding = new RectOffset(2, 2, 2, 2)
+            };
+            label.normal.textColor = Text;
+            Skin.label = label;
+            Skin.button = new GUIStyle(game.button) { font = font, fontSize = BodySize, padding = new RectOffset(12, 12, 5, 5) };
+            Skin.textField = new GUIStyle(game.textField)
+            {
+                font = font, fontSize = BodySize, alignment = TextAnchor.MiddleRight, padding = new RectOffset(6, 6, 3, 3)
+            };
 
             Texture2D row = Solid(new Color(0.16f, 0.17f, 0.20f)), selected = Solid(new Color(0.22f, 0.34f, 0.46f));
 
-            Window = new GUIStyle(HighLogic.Skin.window) { padding = new RectOffset(14, 14, 12, 14) };
+            Window = new GUIStyle(game.window) { font = font, padding = new RectOffset(14, 14, 12, 14) };
             Window.normal.background = Window.onNormal.background = Solid(new Color(0.086f, 0.094f, 0.114f));
 
-            Title = new GUIStyle(Skin.label) { fontSize = 21, fontStyle = FontStyle.Bold, wordWrap = false };
+            Title = new GUIStyle(game.label)
+            {
+                font = font, fontSize = 21, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleLeft,
+                padding = new RectOffset(2, 2, 0, 6)
+            };
             Title.normal.textColor = Orange;
-            Title.padding = new RectOffset(2, 2, 0, 6);
 
-            Header = new GUIStyle(Skin.label) { fontSize = 19, fontStyle = FontStyle.Bold };
+            Header = new GUIStyle(game.label)
+            {
+                font = font, fontSize = HeaderSize, fontStyle = FontStyle.Bold, wordWrap = true,
+                padding = new RectOffset(2, 2, 2, 4)
+            };
             Header.normal.textColor = Orange;
-            Header.padding = new RectOffset(2, 2, 4, 2);
 
-            Paragraph = new GUIStyle(Skin.label) { fontSize = 17 };
-            Paragraph.padding = new RectOffset(2, 4, 2, 8);
+            Paragraph = new GUIStyle(label) { padding = new RectOffset(2, 4, 2, 8) };
 
-            Note = new GUIStyle(Paragraph) { fontSize = 15 };
+            Note = new GUIStyle(label) { fontSize = SmallSize };
             Note.normal.textColor = Muted;
 
-            Tab = new GUIStyle(HighLogic.Skin.label)
+            Tab = new GUIStyle(game.label)
             {
-                fontSize = 16, alignment = TextAnchor.MiddleCenter, wordWrap = false, clipping = TextClipping.Clip,
-                padding = new RectOffset(4, 4, 4, 4), margin = new RectOffset(0, 0, 2, 2)
+                font = font, fontSize = SmallSize, alignment = TextAnchor.MiddleCenter, wordWrap = false,
+                clipping = TextClipping.Clip, padding = new RectOffset(6, 6, 4, 4), margin = new RectOffset(0, 0, 2, 2)
             };
             Tab.normal.background = Tab.hover.background = row;
             Tab.normal.textColor = Text;
@@ -59,32 +87,32 @@ namespace KerbIgni
             TabActive.hover.textColor = Text;
 
             // Знак рисуется надписью поверх пустой кнопки: отступы кнопки скина увели бы его из середины.
-            TitleButton = new GUIStyle(HighLogic.Skin.button) { padding = new RectOffset(), margin = new RectOffset() };
-            Glyph = new GUIStyle(HighLogic.Skin.label)
+            TitleButton = new GUIStyle(game.button) { padding = new RectOffset(), margin = new RectOffset() };
+            Glyph = new GUIStyle(game.label)
             {
-                fontSize = 22, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter,
+                font = font, fontSize = 22, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter,
                 padding = new RectOffset(), margin = new RectOffset()
             };
             Glyph.normal.textColor = Text;
 
-            // У скина переключатель узкий, подпись сидит ниже кружка: отступы те же, что в Kerb Navigator.
-            Toggle = new GUIStyle(HighLogic.Skin.toggle)
+            // У скина переключатель узкий, подпись сидит ниже кружка.
+            Toggle = new GUIStyle(game.toggle)
             {
-                fontSize = 17, alignment = TextAnchor.MiddleLeft, contentOffset = new Vector2(7, 0),
+                font = font, fontSize = BodySize, alignment = TextAnchor.MiddleLeft, contentOffset = new Vector2(7, 0),
                 padding = new RectOffset(26, 4, 3, 3), margin = new RectOffset(0, 14, 3, 3)
             };
-            Toggle.normal.textColor = Toggle.onNormal.textColor = Text;
-            Toggle.hover.textColor = Toggle.onHover.textColor = Blue;
+            Toggle.normal.textColor = Toggle.onNormal.textColor = Toggle.focused.textColor = Text;
+            Toggle.hover.textColor = Toggle.onHover.textColor = Toggle.onFocused.textColor = Blue;
 
             Line = new GUIStyle { margin = new RectOffset(0, 0, 6, 6) };
             Line.normal.background = Solid(new Color(0.30f, 0.32f, 0.36f));
 
-            Scrollbar = new GUIStyle(HighLogic.Skin.verticalScrollbar);
+            Scrollbar = new GUIStyle(game.verticalScrollbar);
             RectOffset bar = Scrollbar.margin;
             Scrollbar.margin = new RectOffset(6, bar.right, bar.top, bar.bottom);
         }
 
-        public float ScrollbarWidth => Scrollbar.fixedWidth + Scrollbar.margin.left;
+        public float ScrollbarWidth => Mathf.Max(0, Scrollbar.fixedWidth) + Scrollbar.margin.left;
 
         public void Separator() => GUILayout.Box(GUIContent.none, Line, GUILayout.ExpandWidth(true), GUILayout.Height(1));
 

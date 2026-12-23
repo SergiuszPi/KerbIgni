@@ -182,7 +182,7 @@ namespace KerbIgni
         internal void Draw()
         {
             foreach (Slider s in All)
-                s.Value = IgniWindow.Slider(s.Label, s.Value, s.Min, s.Max, "F2");
+                s.Value = IgniWindow.Slider(s.Label, s.Value, s.Min, s.Start, s.Max, "F2");
             ApplyLive();
             if (GUILayout.Button(Loc.T("btn_apply", "Применить"))) Apply();
             if (GUILayout.Button(Loc.T("btn_reset", "Вернуть исходное")))

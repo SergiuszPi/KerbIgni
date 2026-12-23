@@ -237,7 +237,7 @@ namespace KerbIgni
             foreach (Slider s in list)
             {
                 float old = s.Get();
-                float value = IgniWindow.Slider(s.Label, old, s.Min, s.Max, "0.##");
+                float value = IgniWindow.Slider(s.Label, old, s.Min, s.Start, s.Max, "0.##");
                 if (value != old) Change(s, value);
             }
         }

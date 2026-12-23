@@ -231,7 +231,7 @@ namespace KerbIgni
 
         private static bool Row(Slider s)
         {
-            float value = IgniWindow.Slider(s.Label, s.Value, 0, s.Max, "0.####");
+            float value = IgniWindow.Slider(s.Label, s.Value, 0, s.Start, s.Max, "0.####");
             if (value == s.Value) return false;
             s.Value = value;
             return true;

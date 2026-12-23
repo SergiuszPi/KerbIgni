@@ -21,11 +21,19 @@ namespace KerbIgni
 
         private const string Lock = "KerbIgniWindow", BodyName = "Igni";
         private const int WindowId = 12230717;
-        private const float Width = 660, MaxHeight = 720, Margin = 40;
+        // Размеры окна Kerb Navigator (просьба автора 2026-12-23): ширина 600 и полоса прокрутки, высота как у его
+        // настроек, «Контрактов» и «Атласа». Там высота своя у каждой вкладки, от 596 до 696, а здесь одна.
+        private const float BaseWidth = 600, MaxHeight = 636, Margin = 12;
+        private const float TabGap = 4, NoteIndent = 33;
+        private const int MinTabFont = 11;
+        // Содержимое без полей окна и полосы прокрутки.
+        private const float ContentWidth = BaseWidth - 28 - 2;
+
+        private float Width => BaseWidth + _skin.ScrollbarWidth;
 
         private IgniSkin _skin;
         private ApplicationLauncherButton _button;
-        private Rect _window = new Rect(60, 90, Width, MaxHeight);
+        private Rect _window = new Rect(60, 90, BaseWidth, MaxHeight);
         private Vector2 _scroll;
         private bool _open, _hidden, _loading, _locked, _debug, _help, _settings;
         private Page _page;
@@ -194,14 +202,19 @@ namespace KerbIgni
             if (TitleButton(2, _settings ? "←" : null)) Go(() => { _settings = !_settings; _help = false; });
 
             float full = Width - _skin.Window.padding.horizontal;
+            bool aside = _help || _settings;
             Page[] pages = _debug ? new[] { Page.History, Page.Planet, Page.Parts } : new[] { Page.History, Page.Planet };
-            // Щелчок по вкладке закрывает справку и настройки: иначе вкладка меняется, а на экране ничего.
-            Strip(pages, _help || _settings ? (Page?)null : _page, full, p => { _page = p; _help = _settings = false; });
-            bool planet = !_help && !_settings && _page == Page.Planet;
-            if (planet) Strip((Look[])Enum.GetValues(typeof(Look)), _look, full, l => _look = l);
+            // Щелчок по вкладке, и по открытой тоже, закрывает справку и настройки.
+            Strip(pages, _page, full, 30, aside, p => { _page = p; _help = _settings = false; });
             _skin.Separator();
+            bool planet = !aside && _page == Page.Planet;
+            if (planet)
+            {
+                Strip((Look[])Enum.GetValues(typeof(Look)), _look, full, 28, false, l => _look = l);
+                GUILayout.Space(4);
+            }
 
-            float width = full - _skin.ScrollbarWidth - 2;
+            const float width = ContentWidth;
             _scroll = GUILayout.BeginScrollView(_scroll, false, false, GUIStyle.none, _skin.Scrollbar, GUILayout.ExpandHeight(true));
             GUILayout.BeginVertical(GUILayout.Width(width));
             if (_help) DrawHelp(width);
@@ -211,37 +224,50 @@ namespace KerbIgni
             else DrawHistory(width);
             GUILayout.EndVertical();
             GUILayout.EndScrollView();
-            GUI.DragWindow(new Rect(0, 0, Width, 42));
+            if (aside)
+            {
+                _skin.Separator();
+                if (GUILayout.Button(Loc.Story("Back"))) Go(() => _help = _settings = false);
+            }
+            GUI.DragWindow(new Rect(0, 0, Width, 44));
         }
 
-        private void Strip<T>(T[] list, T? current, float width, Action<T> choose) where T : struct
+        // Вкладки по ширине подписей, лишняя ширина поровну. Меряется жирным: открытая вкладка не должна обрезаться.
+        // Немецкие и французские подписи длиннее русских: шрифт ряда уменьшается, пока он не поместится.
+        private void Strip<T>(T[] list, T current, float width, float height, bool reopen, Action<T> choose) where T : struct
         {
-            float each = width / list.Length;
-            GUILayout.BeginHorizontal();
-            foreach (T item in list)
+            float available = width - TabGap * (list.Length - 1), needed;
+            var widths = new float[list.Length];
+            int size = IgniSkin.SmallSize;
+            while (true)
             {
-                bool on = current.HasValue && item.Equals(current.Value);
-                var text = new GUIContent(Loc.Story("Tab" + item));
-                GUIStyle style = Fit(on ? _skin.TabActive : _skin.Tab, text, each);
-                T picked = item;
-                if (GUILayout.Button(text, style, GUILayout.Width(each), GUILayout.Height(28)) && !on) Go(() => choose(picked));
+                _skin.Tab.fontSize = _skin.TabActive.fontSize = size;
+                needed = 0;
+                for (int i = 0; i < list.Length; i++)
+                    needed += widths[i] = _skin.TabActive.CalcSize(new GUIContent(Loc.Story("Tab" + list[i]))).x;
+                if (needed <= available || size <= MinTabFont) break;
+                size--;
+            }
+            float extra = Mathf.Max(0, (available - needed) / list.Length);
+
+            GUILayout.BeginHorizontal(GUILayout.Height(height));
+            for (int i = 0; i < list.Length; i++)
+            {
+                if (i > 0) GUILayout.Space(TabGap);
+                T picked = list[i];
+                bool on = picked.Equals(current);
+                if (GUILayout.Button(Loc.Story("Tab" + picked), on ? _skin.TabActive : _skin.Tab,
+                        GUILayout.Width(widths[i] + extra), GUILayout.Height(height)) && (!on || reopen))
+                    Go(() => choose(picked));
             }
             GUILayout.EndHorizontal();
-        }
-
-        // Немецкие и французские подписи длиннее русских: шрифт уменьшается, пока подпись не поместится.
-        private static GUIStyle Fit(GUIStyle style, GUIContent text, float width)
-        {
-            if (style.CalcSize(text).x <= width) return style;
-            var small = new GUIStyle(style);
-            while (small.fontSize > 11 && small.CalcSize(text).x > width) small.fontSize--;
-            return small;
         }
 
         private void Section(float width, string key)
         {
             GUILayout.Label(Loc.Story(key + "Title"), _skin.Header, GUILayout.Width(width));
             GUILayout.Label(Loc.Story(key + "Text"), _skin.Paragraph, GUILayout.Width(width));
+            GUILayout.Space(4);
         }
 
         private void Sections(float width, string prefix, int from, int to)
@@ -323,22 +349,46 @@ namespace KerbIgni
                     _debug = !_debug;
                     if (!_debug && _page == Page.Parts) _page = Page.History;
                 };
-            GUILayout.Label(Loc.Story("DebugHint"), _skin.Note, GUILayout.Width(width));
+            GUILayout.BeginHorizontal(GUILayout.Width(width));
+            GUILayout.Space(NoteIndent);
+            GUILayout.Label(Loc.Story("DebugHint"), _skin.Note, GUILayout.Width(width - NoteIndent));
+            GUILayout.EndHorizontal();
             if (!_debug) return;
+            GUILayout.BeginHorizontal(GUILayout.Width(width));
+            GUILayout.Space(NoteIndent);
             GUI.enabled = RuinsTeleport.Available;
             if (GUILayout.Button(Loc.Story("Teleport"), GUILayout.ExpandWidth(false))) _pending = RuinsTeleport.Teleport;
             GUI.enabled = true;
+            GUILayout.EndHorizontal();
         }
 
-        /// <summary>Строка с ползунком, общая для всех вкладок настройки.</summary>
-        internal static float Slider(string label, float value, float min, float max, string format)
+        /// <summary>
+        /// Строка с ползунком, общая для всех вкладок настройки. Исходное значение <paramref name="start"/> всегда в
+        /// середине (просьба автора 2026-12-23): левая половина идёт от него до <paramref name="min"/>, правая до
+        /// <paramref name="max"/>. Симметричная шкала потеряла бы часть пределов или вышла за допустимое.
+        /// </summary>
+        internal static float Slider(string label, float value, float min, float start, float max, string format)
         {
-            GUILayout.BeginHorizontal();
-            GUILayout.Label(label, GUILayout.Width(330));
-            float result = GUILayout.HorizontalSlider(value, min, max, GUILayout.Width(180));
-            GUILayout.Label(result.ToString(format, CultureInfo.InvariantCulture), GUILayout.Width(70));
-            GUILayout.EndHorizontal();
-            return result;
+            const float labelWidth = 320, barWidth = 170, barHeight = 16, gap = 8;
+            GUIStyle text = GUI.skin.label;
+            var name = new GUIContent(label);
+            float height = Mathf.Max(26, text.CalcHeight(name, labelWidth));
+            Rect row = GUILayoutUtility.GetRect(ContentWidth, height, GUIStyle.none, GUILayout.ExpandWidth(false));
+            GUI.Label(new Rect(row.x, row.y, labelWidth, height), name, text);
+
+            // На краю шкалы середины нет: там обычный ползунок.
+            float middle = start > min && start < max ? start : (min + max) / 2;
+            float old = value <= middle ? 0.5f * Mathf.InverseLerp(min, middle, value)
+                : 0.5f + 0.5f * Mathf.InverseLerp(middle, max, value);
+            var bar = new Rect(row.x + labelWidth + gap, row.y + (height - barHeight) / 2, barWidth, barHeight);
+            float now = GUI.HorizontalSlider(bar, old, 0, 1);
+            // Нетронутый ползунок возвращает число как есть: пересчёт туда и обратно менял бы его в последнем знаке.
+            if (now != old)
+                value = now <= 0.5f ? Mathf.Lerp(min, middle, 2 * now) : Mathf.Lerp(middle, max, 2 * now - 1);
+
+            var number = new GUIContent(value.ToString(format, CultureInfo.InvariantCulture));
+            GUI.Label(new Rect(bar.xMax + gap, row.y, ContentWidth - labelWidth - barWidth - 2 * gap, height), number, text);
+            return value;
         }
     }
 }
