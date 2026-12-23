@@ -69,7 +69,7 @@ namespace KerbIgni
             return material;
         }
 
-        private static Transform Make(string name, Mesh mesh, Material material, int layer, out MeshRenderer renderer)
+        internal static Transform Make(string name, Mesh mesh, Material material, int layer, out MeshRenderer renderer)
         {
             var go = new GameObject(name) { layer = layer };
             DontDestroyOnLoad(go);

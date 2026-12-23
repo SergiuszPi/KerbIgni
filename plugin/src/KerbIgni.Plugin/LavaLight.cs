@@ -52,6 +52,8 @@ namespace KerbIgni
                 if (LavaLake.Above(vessel.mainBody, vessel.CoMD))
                     target = Mathf.Max(target, Mathf.Clamp01((float)(1 - (vessel.altitude - LavaLake.Level) / FadeAltitude)));
                 target *= target;
+                // Внутри чёрной стены раскалённый газ светит на аппарат багровым; сверху темно, поэтому снизу.
+                target = Mathf.Max(target, (float)WallNow.Cover(vessel));
                 // Свет идёт вверх - от лавы к аппарату.
                 _light.transform.rotation = Quaternion.LookRotation((Vector3)vessel.upAxis);
             }

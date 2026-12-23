@@ -45,7 +45,8 @@ namespace KerbIgni
             if (vessel == null || vessel.mainBody != _body || _body.pqsController == null
                 || vessel.radarAltitude > MaxRadarAltitude || FlightDriver.Pause || FountainTuning.Rate <= 0)
                 return;
-            if (Time.time < _nextFountain) return;
+            // Перед чёрной стеной фонтаны смолкают: новые не бьют, а нынешние доживают свои секунды.
+            if (Time.time < _nextFountain || WallNow.Quiet > 0.5f) return;
             // Интервал случайный, иначе фонтаны бьют в такт.
             // Сезон (2026-12-23) умножает и предел: высокие струи живут дольше, и прежний предел съел бы всю прибавку частоты.
             float more = SeasonNow.Factor(SeasonTuning.FountainRate);

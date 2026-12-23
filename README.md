@@ -72,8 +72,7 @@ Kerbal Space Program 1.12.5 on Windows. The lava shaders are built for Windows o
 
 ## Installation
 
-There is no release yet: for now the mod has to be built from source (below). The black wall
-is still in the works and will arrive by the first release.
+There is no release yet: for now the mod has to be built from source (below).
 
 1. **Back up your `saves` folder.** A new planet shifts the internal numbers of planet pack bodies, so accepted contracts for
    those bodies may point to the wrong one. Vessels and the stock bodies are not affected.

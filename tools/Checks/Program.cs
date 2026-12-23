@@ -548,6 +548,96 @@ Report.Section("Сезон на земле: бомбы, толчки, сила",
     Report.That(GroundRules.Rumble(0, 0, 0, 0) == 0 && GroundRules.Rumble(1, 1, 0, 20000) == 0 && GroundRules.Rumble(1, 1, 0, 0) <= 1, "гул вне сезона или высоко в небе");
 });
 
+Report.Section("Чёрная стена: время, край, накрытие", () =>
+{
+    IgniOrbit o = OrbitFromConfig();
+    int walls = 0, gap = 0, longest = 0;
+    var years = new List<long>();
+    for (long n = 0; n < 2000; n++)
+    {
+        SeasonSpan s = SeasonSpan.At(o, n * o.Period);
+        if (!WallRules.Happens(n))
+        {
+            longest = Math.Max(longest, ++gap);
+            bool none = double.IsNaN(WallRules.Launch(s));
+            for (double t = s.Start; t < s.End; t += 3000)
+                none &= WallRules.Front(s, t) < 0 && WallRules.Quiet(s, t) == 0 && WallRules.Sunk(s, t) == 0 && WallRules.Cover(s, t, 20000, 0) == 0;
+            Report.That(none, $"год {n}: стены нет, а следы её есть");
+            continue;
+        }
+        gap = 0;
+        walls++;
+        if (n < 20) years.Add(n);
+        double silence = WallRules.Silence(s), over = WallRules.Over(s);
+        Report.That(silence > s.Start && over + WallRules.RegrowTime < s.End, $"год {n}: стена не внутри сезона");
+        Report.That(s.Strength(silence) > 0.8 * s.Strength(s.Peak) && s.Strength(over) > 0.8 * s.Strength(s.Peak), $"год {n}: стена не в разгар сезона");
+    }
+    Report.That(walls is 1333 or 1334, $"стена в {walls} сезонах из 2000, решено два из трёх");
+    Report.That(longest <= 2, $"без стены {longest} сезонов подряд, больше двух быть не должно");
+    Console.WriteLine($"    стена в {walls / 20.0:0.0} % лет, самый долгий перерыв {longest}; тишина от начала игры, ч: " + string.Join(", ", years.Take(6).Select(n => (WallRules.Silence(SeasonSpan.At(o, n * o.Period)) / 3600).ToString("0.00", CultureInfo.InvariantCulture))));
+    if (years.Count == 0) return;
+
+    SeasonSpan season = SeasonSpan.At(o, years[^1] * o.Period);
+    double quietAt = WallRules.Silence(season), launch = WallRules.Launch(season), end = WallRules.Over(season);
+    Report.That(Math.Abs(launch - quietAt - 120) < 1e-6, "от тишины до падения столба не две минуты");
+    Report.That(WallRules.Front(season, launch - 1) < 0 && WallRules.Front(season, end + 1) < 0, "туча есть до начала или после конца");
+    Report.That(Math.Abs(WallRules.Arrival(season, 99999) - launch - 1000) < 1, "до дальнего края не 1000 с");
+    Report.That(double.IsNaN(WallRules.Arrival(season, 100000)), "край приходит за 100 км");
+    // На склон туча выходит, когда столба уже нет.
+    Report.That(WallRules.Sunk(season, WallRules.Arrival(season, 9000)) == 1, "туча вышла из кратера, а столб ещё стоит");
+    Report.That(WallRules.Quiet(season, quietAt + WallRules.HushTime) == 1 && WallRules.Sunk(season, launch) == 0, "столб падает до тишины");
+    Report.That(WallRules.Quiet(season, end + WallRules.WakeTime + 1) == 0 && WallRules.Sunk(season, end + WallRules.RegrowTime + 1) == 0, "после стены не всё вернулось");
+
+    foreach (double d in new[] { 0.0, 9000, 30000, 60000, 90000 })
+    {
+        double arrival = WallRules.Arrival(season, d), inside = 0;
+        for (double t = quietAt - 60; t < end + 700; t += 1)
+        {
+            double cover = WallRules.Cover(season, t, d, 2);
+            if (cover > 0.5) inside++;
+            if (cover > 0 && t < arrival) Report.That(false, $"{d / 1000} км: накрыло раньше прихода края");
+        }
+        Report.That(inside > 120 && inside <= 200, $"{d / 1000} км: внутри {inside:0} с, по расчёту до 200");
+    }
+    double tallest = 0, before = 0, jump = 0, beforeSunk = 0;
+    for (double t = quietAt - 60; t < end + 700; t += 1)
+    {
+        double front = WallRules.Front(season, t);
+        for (double d = 0; d < 130000; d += 500)
+        {
+            tallest = Math.Max(tallest, WallRules.Height(front, d));
+            if (WallRules.Cover(season, t, d, 2000) > 0) Report.That(false, $"на 2 км над землёй накрыло, {d / 1000} км");
+            if (d >= 100000 && WallRules.Cover(season, t, d, 0) > 0) Report.That(false, $"накрыло в {d / 1000} км от вулкана");
+        }
+        double quiet = WallRules.Quiet(season, t), sunk = WallRules.Sunk(season, t);
+        jump = Math.Max(jump, Math.Max(Math.Abs(quiet - before), Math.Abs(sunk - beforeSunk)));
+        before = quiet;
+        beforeSunk = sunk;
+    }
+    Report.That(tallest > 700 && tallest <= WallRules.Top, $"высота тучи {tallest:0} м");
+    // Жар и рёв: за минуту обшивка проходит предел слабых деталей в 1000 К, выше жара тучи не греет.
+    double skin = 400;
+    for (int i = 0; i < 3000; i++) skin = WallRules.Warm(skin, 1, 0.02);
+    Report.That(skin > 1000 && skin < WallRules.Heat, $"за минуту в туче обшивка {skin:0} К");
+    Report.That(WallRules.Warm(1400, 1, 60) == 1400 && WallRules.Warm(400, 0, 60) == 400, "туча охлаждает горячее или греет снаружи");
+    double half = launch + 400;
+    Report.That(WallRules.Roar(season, half, 30000, 0) == 1 && WallRules.Roar(season, half, 56000, 0) == 0 && WallRules.Roar(season, quietAt + 60, 9000, 0) == 0, "рёв: внутри 1, дальше 15 км и в тишине 0");
+    // Пока вулкан молчит, не падают бомбы и не трясёт.
+    int loud = 0;
+    for (double t = quietAt + 1; t < end; t += 5)
+    {
+        if (GroundRules.Tremor(season, t, 1) > 0 && t > quietAt + WallRules.HushTime) loud++;
+        for (int i = -10; i < 10; i++)
+            if (GroundRules.Bomb(season, GroundRules.SlotOf(t), i, i, 1, out BombFall b) && b.Hit > quietAt && b.Hit < end) loud++;
+    }
+    Report.That(loud == 0, $"в тишине {loud} бомб и толчков");
+    // Числа формы записаны и в шейдере: разойдутся - туча будет не там, где жжёт.
+    string shader = File.ReadAllText(Path.Combine(root, "tools", "LavaShader", "Assets", "KerbIgni", "Wall.shader"));
+    foreach (var (name, value) in new[] { ("TOP", WallRules.Top), ("BODY", WallRules.Body), ("RANGE", WallRules.Range) })
+        Report.That(shader.Contains($"#define {name} {value:0}.0"), $"Wall.shader: {name} не {value:0}");
+    Report.That(jump < 0.2, $"тишина или столб скачут на {jump:0.00} за секунду");
+});
+
 Report.Section("Собранный плагин", () =>
 {
     string dll = Path.Combine(source, "bin", "Release", "net472", "KerbIgni.dll");

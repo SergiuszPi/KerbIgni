@@ -15,7 +15,7 @@ public static class PlumePreview
     private const float Radius = 180;
     private const float MinHeight = -1, MaxHeight = 7.948f;
 
-    private static string Repo => Environment.GetEnvironmentVariable("KERBIGNI_REPO")
+    internal static string Repo => Environment.GetEnvironmentVariable("KERBIGNI_REPO")
         ?? Path.GetFullPath(Path.Combine(Application.dataPath, "../../.."));
 
     public static void Run()
@@ -86,7 +86,7 @@ public static class PlumePreview
     }
 
     // Переход между версиями: ближняя (с картой глубины) и дальняя (без неё) вместе должны дать ту же картинку, что одна.
-    private static void Seam(Camera camera, GameObject plume, Material near)
+    internal static void Seam(Camera camera, GameObject plume, Material near)
     {
         var far = UnityEngine.Object.Instantiate(plume);
         var farMaterial = new Material(near);
@@ -145,14 +145,14 @@ public static class PlumePreview
         plume.enabled = true;
     }
 
-    private static Texture2D Load(string file)
+    internal static Texture2D Load(string file)
     {
         var map = new Texture2D(2, 2, TextureFormat.RGBA32, true) { wrapMode = TextureWrapMode.Repeat };
         map.LoadImage(File.ReadAllBytes(Path.Combine(Repo, "mod/KerbIgni/PluginData", file)));
         return map;
     }
 
-    private static Vector3 Dir(double lat, double lon)
+    internal static Vector3 Dir(double lat, double lon)
     {
         double a = lat * Math.PI / 180, o = lon * Math.PI / 180;
         return new Vector3((float)(Math.Cos(a) * Math.Cos(o)), (float)Math.Sin(a), (float)(Math.Cos(a) * Math.Sin(o)));
@@ -171,7 +171,7 @@ public static class PlumePreview
     }
 
     // Сфера с рельефом по карте высот: гуще у вулкана, чтобы склоны и кратер были настоящими.
-    private static Mesh Planet(Texture2D height)
+    internal static Mesh Planet(Texture2D height)
     {
         const int rings = 700, segments = 900;
         Vector3 up = Dir(0, -90), side = Vector3.Cross(up, Vector3.up).normalized, north = Vector3.up;
@@ -214,7 +214,7 @@ public static class PlumePreview
         return mesh;
     }
 
-    private static void Aim(Camera camera, float away, float altitude, float aim, float view)
+    internal static void Aim(Camera camera, float away, float altitude, float aim, float view)
     {
         // Смещение и по широте: с экватора пояс и разлом ложились бы ровно по горизонту.
         Vector3 up = Dir(0, -90);
@@ -228,7 +228,7 @@ public static class PlumePreview
         camera.farClipPlane = 3000;
     }
 
-    private static Texture2D Render(Camera camera, int width, int height)
+    internal static Texture2D Render(Camera camera, int width, int height)
     {
         var target = new RenderTexture(width, height, 24);
         camera.targetTexture = target;

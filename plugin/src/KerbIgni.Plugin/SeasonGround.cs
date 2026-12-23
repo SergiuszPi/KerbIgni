@@ -136,6 +136,8 @@ namespace KerbIgni
             double x = (cellX + Hash(slot, cell, 0, 2)) * BombCell, y = (cellY + Hash(slot, cell, 0, 3)) * BombCell;
             double chance = BombChanceAt(season.Strength(hit), Math.Sqrt(x * x + y * y), peak);
             if (Hash(slot, cell, 0, 4) >= chance) return false;
+            // Перед чёрной стеной и пока она идёт, вулкан молчит (этап 16).
+            if (WallRules.Quiet(season, hit) > 0) return false;
             bomb = new BombFall
             {
                 Slot = slot, CellX = cellX, CellY = cellY, Hit = hit, X = x, Y = y,
@@ -194,7 +196,7 @@ namespace KerbIgni
             if (part <= 0 || part >= 1) return 0;
             // Быстро нарастает, долго стихает.
             double rise = Clamp01(part / 0.25), fall = Clamp01((1 - part) / 0.75);
-            return (0.4 + 0.6 * Hash(slot, 0, 0, 14)) * rise * rise * (3 - 2 * rise) * fall * fall * (3 - 2 * fall);
+            return (1 - WallRules.Quiet(season, ut)) * (0.4 + 0.6 * Hash(slot, 0, 0, 14)) * rise * rise * (3 - 2 * rise) * fall * fall * (3 - 2 * fall);
         }
 
         /// <summary>Доля силы толчка на расстоянии от вулкана, м.</summary>

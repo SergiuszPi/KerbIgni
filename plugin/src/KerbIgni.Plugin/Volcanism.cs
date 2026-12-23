@@ -49,7 +49,8 @@ namespace KerbIgni
             public float Rate;
             public int Most;
             public Color Color;
-            public float Dense = 1;
+            public float Dense = 1, Flow = 1;
+            public bool Fresh;        // струю только что собрали, и пар в ней уже стоит
         }
 
         // null - в ячейке фумаролы нет; хранится, чтобы не спрашивать высоту рельефа заново.
@@ -217,15 +218,21 @@ namespace KerbIgni
         private static void Thicken(Vent vent)
         {
             float dense = Mathf.Sqrt(SeasonNow.Factor(SeasonTuning.Steam));
-            if (vent.Steam == null || Mathf.Abs(dense - vent.Dense) < 0.005f && (dense != 1 || vent.Dense == 1)) return;
+            // Перед чёрной стеной струи иссякают: пар, который уже вышел, тает сам.
+            float flow = 1 - WallNow.Quiet;
+            if (vent.Steam == null) return;
+            if (vent.Fresh && flow < 0.5f) vent.Steam.Clear();
+            vent.Fresh = false;
+            if (Mathf.Abs(dense - vent.Dense) < 0.005f && (dense != 1 || vent.Dense == 1) && flow == vent.Flow) return;
             vent.Dense = dense;
+            vent.Flow = flow;
             var main = vent.Steam.main;
             main.maxParticles = Mathf.CeilToInt(vent.Most * dense);
             Color color = vent.Color;
             color.a = Mathf.Clamp01(color.a * dense);
             main.startColor = color;
             var emission = vent.Steam.emission;
-            emission.rateOverTime = vent.Rate * dense;
+            emission.rateOverTime = vent.Rate * dense * flow;
         }
 
         private static void Remember(Vent vent, ParticleSystem steam, Color color, float rate, int most)
@@ -235,6 +242,8 @@ namespace KerbIgni
             vent.Rate = rate;
             vent.Most = most;
             vent.Dense = 1;
+            vent.Flow = 1;
+            vent.Fresh = true;
         }
 
         // Крупные видно издалека, поэтому прореживаются вдвое реже.
@@ -408,7 +417,7 @@ namespace KerbIgni
         // В паузе и на карте игра звуки мода сама не глушит.
         private void Volume()
         {
-            float volume = FlightDriver.Pause || MapView.MapIsEnabled ? 0 : VolcanoTuning.HissVolume * GameSettings.SHIP_VOLUME;
+            float volume = FlightDriver.Pause || MapView.MapIsEnabled ? 0 : VolcanoTuning.HissVolume * GameSettings.SHIP_VOLUME * (1 - WallNow.Quiet);
             foreach (AudioSource source in _hisses)
                 if (source != null)
                 {
@@ -453,7 +462,7 @@ namespace KerbIgni
         // Брызги лопающихся пузырей на лаве рядом. С пузырями шейдера они не совпадают по месту: тех плагин не знает.
         private void Spray(Vessel vessel)
         {
-            if (Time.time < _nextSpray || FlightDriver.Pause || VolcanoTuning.SprayRate <= 0) return;
+            if (Time.time < _nextSpray || FlightDriver.Pause || VolcanoTuning.SprayRate <= 0 || WallNow.Quiet > 0.5f) return;
             // Разброс 0,44-1,56 от среднего интервала 1/частота (раньше 0,02-0,07 с, делённые на множитель).
             _nextSpray = Time.time + Random.Range(0.444f, 1.556f) / VolcanoTuning.SprayRate;
 
