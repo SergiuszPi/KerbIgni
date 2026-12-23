@@ -65,6 +65,7 @@ public sealed class PartModel
     };
 
     // Блеск материала 0..1. Лежит и в альфе текстуры: по ней шейдер KSP/Specular берёт силу блика.
+    // У огней альфа 1: KSP/Unlit берёт её за непрозрачность, и до 2026-12-23 сквозь солнце реактора просвечивала земля.
     public static readonly float[] Gloss = { 0.45f, 0.35f, 0.55f, 0.3f, 0.3f };
 
     // Листы 0,8 x 0,45 м со швами, заклёпками и лёгким разнотоном; у меди, рамы и огней - только разнотон.
@@ -92,7 +93,7 @@ public sealed class PartModel
                     float along = du < dv ? v : u;
                     if (new Vector2(edge - 0.035f, (Mathf.Repeat(along / 0.08f, 1) - 0.5f) * 0.08f).magnitude < 0.01f) tone *= 0.6f;
                 }
-                pixels[y * size + x] = new Color(color.r * tone, color.g * tone, color.b * tone, Gloss[material]);
+                pixels[y * size + x] = new Color(color.r * tone, color.g * tone, color.b * tone, material == Lamp ? 1 : Gloss[material]);
             }
         texture.SetPixels(pixels);
         texture.Apply();
@@ -394,8 +395,12 @@ public sealed class PartModel
 
     // ---------- реактор ----------
 
+    // Радиус солнца, общий с сиянием (ReactorGlow).
+    public const float ReactorSun = 0.62f;
+
     // Диаметр 3,75 м, длина 6 м. «Маленькое солнце в бочке» (описание детали): два барабана по краям, между ними открытая
-    // камера, где солнце видно сбоку между двумя катушками.
+    // камера, где солнце видно сбоку между двумя катушками. Второй ряд магнитов - шесть арочных окон вокруг солнца (выбраны
+    // автором 2026-12-23 из трёх эскизов: верх дуг, уходящих к оси, как в токамаке, прятался под барабаном).
     public static PartModel Reactor()
     {
         var m = new PartModel();
@@ -403,13 +408,13 @@ public sealed class PartModel
         m.Disc(-2.78f, 1.875f, 0.22f);
         for (int side = -1; side <= 1; side += 2)
         {
-            m.Turn(Ceramic, 64, 1.66f, side * 2.8f, 1.66f, side * 1.8f);
-            m.Turn(Hull, 64, 1.66f, side * 1.8f, 1.4f, side * 1.45f, 0.55f, side * 1.38f, 0.02f, side * 1.38f);
+            m.Mirrored(side, Ceramic, 64, 1.66f, 2.8f, 1.66f, 1.8f);
+            m.Mirrored(side, Hull, 64, 1.66f, 1.8f, 1.4f, 1.45f, 0.55f, 1.38f, 0.02f, 1.38f);
             m.Torus(side * 2.55f, 1.68f, 0.07f, Frame);
             m.Torus(side * 2.2f, 1.68f, 0.05f, Copper);
             m.Torus(side * 1.82f, 1.68f, 0.07f, Frame);
             // Подвес солнца: горловина из барабана.
-            m.Turn(Frame, 40, 0.42f, side * 1.4f, 0.2f, side * 0.95f, 0.2f, side * 0.6f);
+            m.Mirrored(side, Frame, 40, 0.42f, 1.4f, 0.2f, 0.95f, 0.2f, 0.6f);
             m.Torus(side * 0.98f, 0.25f, 0.045f, Copper);
             // Катушка с обмоткой.
             const float coil = 1.22f, at = 0.82f;
@@ -424,7 +429,7 @@ public sealed class PartModel
                 m.Tube(Ring(i, 6, coil, side * at), Ring(i, 6, 0.9f, side * 1.42f), 0.05f, Hull);
         }
         // Солнце и два наклонных удерживающих обруча.
-        const float sun = 0.62f;
+        const float sun = ReactorSun;
         const int steps = 20;
         var ball = new float[(steps + 1) * 2];
         for (int i = 0; i <= steps; i++)
@@ -443,7 +448,145 @@ public sealed class PartModel
                 i % 2 == 0 ? Hull : Frame);
         }
         for (int side = -1; side <= 1; side += 2) m.Torus(side * 1.45f, 1.8f, 0.05f, Frame);
+
+        for (int i = 0; i < 6; i++) m.WindowCoil(i);
+        for (int side = -1; side <= 1; side += 2)
+        {
+            m.ReactorFeeds(side);
+            for (int bay = 0; bay < 12; bay++) m.ReactorBay(bay, side);
+        }
+        // Обводные трубы - только вдоль толстых стоек: солнце они не закрывают.
+        for (int i = 0; i < 6; i++)
+            for (int k = -1; k <= 1; k += 2)
+            {
+                float a = i * 2 + 0.5f + k * 0.18f;
+                m.Pipe(k < 0 ? Copper : Hull, 0.028f, Ring(a, 12, 1.63f, 1.6f), Ring(a, 12, 1.74f, 1.4f), Ring(a, 12, 1.76f, 0.9f),
+                    Ring(a, 12, 1.76f, 0), Ring(a, 12, 1.76f, -0.9f), Ring(a, 12, 1.74f, -1.4f), Ring(a, 12, 1.63f, -1.6f));
+            }
         return m;
+    }
+
+    // Тело вращения верхнего барабана или его зеркало снизу. Порядок точек у зеркала обратный: до 2026-12-23 менялся только
+    // знак высоты, нормали смотрели внутрь, и нижний барабан в игре был вывернут наизнанку.
+    private void Mirrored(int side, int material, int sides, params float[] profile)
+    {
+        if (side < 0)
+        {
+            var mirror = new float[profile.Length];
+            for (int i = 0; i < profile.Length; i += 2)
+            {
+                mirror[profile.Length - 2 - i] = profile[i];
+                mirror[profile.Length - 1 - i] = -profile[i + 1];
+            }
+            profile = mirror;
+        }
+        Turn(material, sides, profile);
+    }
+
+    // Плоская катушка лицом наружу, верх и низ скруглены. Радиус 1,51: внутри горизонтальные катушки (до 1,37), снаружи
+    // стойки (от 1,73).
+    private void WindowCoil(int i)
+    {
+        Vector3 outward = Ring(i, 6, 1, 0), side = Vector3.Cross(Vector3.up, outward), middle = outward * 1.51f;
+        const float half = 0.58f, straight = 0.62f;
+        // Обход от верхней точки: стык концов трубы закрыт верхней клеммной коробкой.
+        var path = new List<Vector3>();
+        for (int k = 0; k <= 12; k++)
+        {
+            float a = Mathf.PI * (0.5f + k / 6f), up = k > 3 && k < 9 ? -straight : straight;
+            // Боковые точки двойные: конец одной дуги и начало другой, между ними прямой участок.
+            if (k == 9) path.Add(middle + side * half - Vector3.up * straight);
+            path.Add(middle + side * (Mathf.Cos(a) * half) + Vector3.up * (up + Mathf.Sin(a) * half));
+            if (k == 3) path.Add(middle - side * half - Vector3.up * straight);
+        }
+        Vector3[] points = path.ToArray();
+        Pipe(Frame, 0.065f, points);
+        Winding(points, 0.1f, 0.26f, 0.22f);
+        for (int s = -1; s <= 1; s += 2)
+        {
+            Vector3 end = middle + Vector3.up * (s * (straight + half));
+            Tube(end, outward * 1.5f + Vector3.up * (s * 1.62f), 0.06f, Hull);
+            Box(Ceramic, end, outward, new Vector3(0.3f, 0.26f, 0.26f));
+        }
+    }
+
+    // Обмотка вдоль пути трубы: тройки витков через step метров, у концов skip метров голые.
+    private void Winding(Vector3[] points, float r, float step, float skip)
+    {
+        float total = 0;
+        for (int i = 1; i < points.Length; i++) total += (points[i] - points[i - 1]).magnitude;
+        int groups = Mathf.RoundToInt((total - skip * 2) / step);
+        for (int k = 0; k <= groups; k++)
+            for (int t = -1; t <= 1; t++)
+            {
+                float left = skip + (total - skip * 2) * k / groups + t * 0.05f;
+                int s = 0;
+                while (s < points.Length - 2 && left > (points[s + 1] - points[s]).magnitude)
+                {
+                    left -= (points[s + 1] - points[s]).magnitude;
+                    s++;
+                }
+                float u = left / (points[s + 1] - points[s]).magnitude;
+                Vector3 c = Spline(points, s, u), along = Spline(points, s, u + 0.01f) - Spline(points, s, u - 0.01f);
+                Loop(c, along, r, 0.019f, Copper);
+            }
+    }
+
+    // Коллекторы гелия и тока у барабана и вводы от них ко всем катушкам, как питающие линии ИТЭР.
+    private void ReactorFeeds(int side)
+    {
+        Torus(side * 1.6f, 1.63f, 0.055f, Hull);
+        Torus(side * 1.5f, 1.5f, 0.03f, Copper);
+        for (int i = 0; i < 6; i++)
+        {
+            for (int k = -1; k <= 1; k += 2)
+            {
+                float a = i + k * 0.2f;
+                Pipe(k < 0 ? Hull : Copper, k < 0 ? 0.032f : 0.022f, Ring(a, 6, 1.63f, side * 1.6f), Ring(i + k * 0.3f, 6, 1.68f, side * 1.45f),
+                    Ring(i + k * 0.3f, 6, 1.62f, side * 1.26f), Ring(a, 6, 1.51f, side * 1.08f));
+            }
+            Pipe(Hull, 0.035f, Ring(i + 0.38f, 6, 1.5f, side * 1.5f), Ring(i + 0.38f, 6, 1.42f, side * 1.3f),
+                Ring(i + 0.42f, 6, 1.28f, side * 1.12f), Ring(i + 0.42f, 6, 1.22f, side * 0.85f));
+        }
+    }
+
+    // Отсек барабана между стойками: клеммный шкаф, пара магистралей с сильфоном или змеевик, по очереди. Не дальше 1,875 м
+    // от оси: на эту поверхность вешают неподвижные радиаторы.
+    private void ReactorBay(int bay, int side)
+    {
+        Vector3 outward = Ring(bay, 12, 1, 0), across = Vector3.Cross(Vector3.up, outward);
+        Vector3 At(float r, float x, float y) => outward * r + across * x + Vector3.up * (side * y);
+        // Сдвиг на отсек: шкафы сверху и снизу не стоят друг над другом.
+        int kind = (bay + (side < 0 ? 1 : 0)) % 3;
+        if (kind == 0)
+        {
+            Box(Hull, At(1.72f, 0, 2.2f), outward, new Vector3(0.5f, 0.46f, 0.2f));
+            for (int k = -1; k <= 1; k++)
+            {
+                Box(Frame, At(1.825f, 0, 2.2f) - Vector3.up * (0.02f + k * 0.07f), outward, new Vector3(0.38f, 0.03f, 0.03f));
+                Box(Lamp, At(1.825f, k * 0.09f, 2.2f) + Vector3.up * 0.16f, outward, new Vector3(0.045f, 0.03f, 0.02f));
+                Pipe(k == 0 ? Frame : Copper, 0.022f, At(1.74f, k * 0.13f, 2.0f), At(1.8f, k * 0.15f, 1.86f), At(1.77f, k * 0.1f, 1.72f),
+                    At(1.63f, k * 0.08f, 1.6f));
+            }
+        }
+        else if (kind == 1)
+        {
+            for (int k = -1; k <= 1; k += 2)
+            {
+                float x = k * 0.12f;
+                Pipe(k < 0 ? Hull : Copper, k < 0 ? 0.055f : 0.035f, At(1.74f, x, 2.8f), At(1.79f, x, 2.55f), At(1.79f, x, 2.2f),
+                    At(1.79f, x, 1.85f), At(1.72f, x, 1.68f), At(1.63f, x, 1.6f));
+            }
+            for (int k = 0; k < 6; k++) Loop(At(1.79f, -0.12f, 2.08f + k * 0.05f), Vector3.up, 0.055f, 0.022f, Frame);
+        }
+        else
+        {
+            var path = new List<Vector3> { At(1.62f, -0.24f, 2.42f) };
+            for (int row = 0; row < 5; row++)
+                for (int k = -1; k <= 1; k += 2) path.Add(At(1.76f, 0.22f * k * (row % 2 == 0 ? 1 : -1), 2.42f - row * 0.11f));
+            path.Add(At(1.63f, 0.2f, 1.6f));
+            Pipe(Copper, 0.026f, path.ToArray());
+        }
     }
 
     // ---------- простые тела ----------
@@ -576,6 +719,14 @@ public sealed class PartModel
             }
     }
 
+    // Точка сплайна Катмулла - Рома на отрезке s, t от 0 до 1. Общая у трубы и обмотки: витки сидят точно на трубе.
+    private static Vector3 Spline(Vector3[] points, int s, float t)
+    {
+        Vector3 p1 = points[s], p2 = points[s + 1], p0 = s > 0 ? points[s - 1] : p1 * 2 - p2;
+        Vector3 p3 = s + 2 < points.Length ? points[s + 2] : p2 * 2 - p1;
+        return 0.5f * (2 * p1 + (p2 - p0) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * (t * t) + (3 * p1 - p0 - 3 * p2 + p3) * (t * t * t));
+    }
+
     // Гнутая труба через точки (сплайн Катмулла - Рома). Поперечные оси переносятся вдоль пути: на изгибах труба не
     // перекручивается. Торцов нет, концы должны уходить внутрь других тел.
     private void Pipe(int material, float r, params Vector3[] points)
@@ -586,10 +737,7 @@ public sealed class PartModel
         for (int i = 0; i <= last; i++)
         {
             int s = Mathf.Min(i / steps, points.Length - 2);
-            float t = i / (float)steps - s;
-            Vector3 p1 = points[s], p2 = points[s + 1], p0 = s > 0 ? points[s - 1] : p1 * 2 - p2;
-            Vector3 p3 = s + 2 < points.Length ? points[s + 2] : p2 * 2 - p1;
-            path[i] = 0.5f * (2 * p1 + (p2 - p0) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * (t * t) + (3 * p1 - p0 - 3 * p2 + p3) * (t * t * t));
+            path[i] = Spline(points, s, i / (float)steps - s);
         }
         Vector3 u = Vector3.zero;
         float length = 0;

@@ -45,12 +45,44 @@ namespace KerbIgni
         private int _shown;
         private ScreenMessage _message;
 
+        private static bool _glowFailed;
+        private ReactorGlow _glow;
+        private float _level;
+
         public override void OnStart(StartState state)
         {
             Fields["output"].guiName = Loc.Blueprints("ReactorOutput", "Output");
             Fields["cooling"].guiName = Loc.Blueprints("ReactorCooling", "Cooling");
             Fields["lasts"].guiName = Loc.Blueprints("ReactorLasts", "Fuel lasts");
             _alarm = heat > Reserve;
+        }
+
+        // Сияние солнца: в полёте по выработке, в цехе всегда полное. Не ребёнок детали: иначе подсветка детали красила бы
+        // ореол, а свечение гравитации считало бы его частью корабля (как струя двигателя).
+        private void LateUpdate()
+        {
+            if (!HighLogic.LoadedSceneIsFlight && !HighLogic.LoadedSceneIsEditor) return;
+            if (_glow == null)
+            {
+                if (_glowFailed) return;
+                Shader shader = LavaAssets.Shader("KerbIgni/ReactorGlow");
+                if (shader == null)
+                {
+                    // Ошибка уже в журнале, второй раз набор не спрашиваем каждый кадр.
+                    _glowFailed = true;
+                    return;
+                }
+                _glow = new ReactorGlow(shader);
+            }
+            _glow.Root.position = part.transform.position;
+            _glow.Root.rotation = part.transform.rotation;
+            _glow.Set(HighLogic.LoadedSceneIsEditor ? 1 : _level);
+        }
+
+        private void OnDestroy()
+        {
+            if (_glow != null) _glow.Destroy();
+            _glow = null;
         }
 
         public override string GetInfo() => Loc.Blueprints("ReactorInfo",
@@ -198,6 +230,7 @@ namespace KerbIgni
 
         private void Show(double level, double share, PartResource fuel)
         {
+            _level = (float)level;
             output = (Power * level).ToString("0") + " " + Loc.Blueprints("ReactorPerSecond", "/s");
             cooling = (share * 100).ToString("0") + " %";
             // Остаток при полной мощности, в кербинских годах.

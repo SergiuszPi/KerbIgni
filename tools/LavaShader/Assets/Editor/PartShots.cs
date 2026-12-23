@@ -21,8 +21,8 @@ public static class PartShots
             materials[i].SetFloat("_Metallic", metallic[i]);
             materials[i].SetFloat("_Glossiness", PartModel.Gloss[i]);
         }
-        materials[PartModel.Lamp].EnableKeyword("_EMISSION");
-        materials[PartModel.Lamp].SetColor("_EmissionColor", new Color(1f, 0.72f, 0.30f));
+        // Огни без освещения, как KSP/Unlit в игре: Standard рисовал на солнце реактора блики.
+        materials[PartModel.Lamp] = new Material(Shader.Find("Unlit/Texture")) { mainTexture = PartModel.Texture(PartModel.Lamp) };
 
         var sun = Lamp("sun", new Color(1f, 0.95f, 0.86f), 1.25f, Quaternion.Euler(38, -35, 0));
         sun.shadows = LightShadows.Soft;
@@ -121,6 +121,36 @@ public static class PartShots
         bell.transform.position = new Vector3(-5.5f, -2.25f, 0);
         bell.transform.localScale = new Vector3(2, 1.75f, 2);
         Shot(camera, dir, "drive_size", new Vector3(-2.5f, -1.5f, -17), new Vector3(-2.5f, -1.8f, 0), 30);
+    }
+
+    // Реактор крупно: -executeMethod PartShots.Reactor, картинки part_reactor*.png.
+    public static void Reactor()
+    {
+        Material[] materials = Setup(out Camera camera, out string dir);
+        PartModel model = PartModel.Reactor();
+        var box = new Bounds();
+        int triangles = 0;
+        for (int i = 0; i < PartModel.Materials; i++)
+        {
+            Mesh mesh = model.ToMesh(i);
+            if (mesh == null) continue;
+            box.Encapsulate(mesh.bounds);
+            triangles += mesh.triangles.Length / 3;
+        }
+        Debug.Log("[KerbIgni] Реактор: габариты " + box.size.ToString("F2") + ", треугольников " + triangles);
+        Add(model, materials, Vector3.zero);
+        Shader shader = AssetDatabase.LoadAssetAtPath<Shader>("Assets/KerbIgni/ReactorGlow.shader");
+        if (shader == null || !shader.isSupported) throw new Exception("Шейдер ReactorGlow не собрался");
+        var glow = new ReactorGlow(shader);
+        Shot(camera, dir, "reactor", new Vector3(5.5f, 3.5f, -13), Vector3.zero, 30);
+        Shot(camera, dir, "reactor_low", new Vector3(-3, -5, -12), Vector3.zero, 30);
+        Shot(camera, dir, "reactor_close", new Vector3(3.2f, 0.9f, -5.5f), Vector3.zero, 36);
+        // Половина мощности, затем светлое небо: ореол не должен превратиться в пятно.
+        glow.Set(0.5f);
+        Shot(camera, dir, "reactor_half", new Vector3(5.5f, 3.5f, -13), Vector3.zero, 30);
+        glow.Set(1);
+        camera.backgroundColor = new Color(0.50f, 0.68f, 0.82f);
+        Shot(camera, dir, "reactor_day", new Vector3(5.5f, 3.5f, -13), Vector3.zero, 30);
     }
 
     // Бак гелия-3 рядом с хранилищем антиматерии: -executeMethod PartShots.Helium, картинка part_helium.png.
