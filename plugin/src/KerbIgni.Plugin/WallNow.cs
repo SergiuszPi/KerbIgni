@@ -11,13 +11,13 @@ namespace KerbIgni
         private static int _frame = -1;
         private static SeasonSpan _season;
         private static double _ut;
-        private static float _quiet, _sunk, _front = -1;
+        private static float _quiet, _sunk, _ash, _ashFront, _front = -1;
 
         private static void Refresh()
         {
             if (_frame == Time.frameCount) return;
             _frame = Time.frameCount;
-            _quiet = _sunk = 0;
+            _quiet = _sunk = _ash = _ashFront = 0;
             _front = -1;
             // В главном меню времени игры ещё нет.
             if (!HighLogic.LoadedSceneIsGame || Planetarium.fetch == null || !Season.Ready) return;
@@ -26,6 +26,8 @@ namespace KerbIgni
             _quiet = (float)WallRules.Quiet(_season, _ut);
             _sunk = (float)WallRules.Sunk(_season, _ut);
             _front = (float)WallRules.Front(_season, _ut);
+            _ash = (float)WallRules.AshAmount(_season, _ut);
+            _ashFront = (float)WallRules.AshFront(_season, _ut);
         }
 
         /// <summary>Насколько смолкли фонтаны, струи и гул, 0..1.</summary>
@@ -55,6 +57,26 @@ namespace KerbIgni
             {
                 Refresh();
                 return _front;
+            }
+        }
+
+        /// <summary>Заметность пепла на земле, 0..1.</summary>
+        public static float Ash
+        {
+            get
+            {
+                Refresh();
+                return _ash;
+            }
+        }
+
+        /// <summary>До какого расстояния от вулкана лёг пепел, м.</summary>
+        public static float AshFront
+        {
+            get
+            {
+                Refresh();
+                return _ashFront;
             }
         }
 

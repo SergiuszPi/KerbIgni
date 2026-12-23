@@ -43,6 +43,9 @@ namespace KerbIgni
         /// <summary>Сколько секунд живёт в туче кербонавт снаружи.</summary>
         public const double KerbalLife = 5;
 
+        /// <summary>За сколько секунд до конца сезона пепел сходит на нет.</summary>
+        public const double AshFade = 0.5 * SeasonSpan.Day;
+
         // Стена бывает в разгар: за четверть суток до пика - полсуток после. Сила сезона там не ниже 0,8 от пика.
         private const double Earliest = -0.25 * SeasonSpan.Day, Latest = 0.5 * SeasonSpan.Day;
         // Последняя доля пути, на которой туча оседает: иначе она обрывалась бы на 100 км отвесной стеной.
@@ -89,6 +92,24 @@ namespace KerbIgni
             double reach = Smooth(Clamp01((1 - distance / Range) / (1 - FadeFrom)));
             return Top * nose * tail * reach;
         }
+
+        /// <summary>
+        /// До какого расстояния от вулкана уже лёг пепел, м: за кольцом, от его середины. 0 - нигде: стены нет, она ещё не
+        /// вышла или сезон кончился.
+        /// </summary>
+        public static double AshFront(SeasonSpan season, double ut)
+        {
+            double launch = Launch(season);
+            if (!(ut > launch) || ut >= season.End) return 0;
+            return Math.Max(0, Math.Min(Range, (ut - launch) * Speed - Body / 2));
+        }
+
+        /// <summary>
+        /// Насколько пепел заметен, 0..1. На планете он не пропал бы, сверху лёг бы следующий; в игре к концу сезона плавно
+        /// убирается (2026-12-24, этап 16).
+        /// </summary>
+        public static double AshAmount(SeasonSpan season, double ut) =>
+            AshFront(season, ut) > 0 ? Smooth(Clamp01((season.End - ut) / AshFade)) : 0;
 
         /// <summary>Накрыто ли место: 1 - внутри тучи, 0 - снаружи, между ними клубы у верхней границы. above - над землёй, м.</summary>
         public static double Cover(SeasonSpan season, double ut, double distance, double above)

@@ -599,6 +599,11 @@ Report.Section("Чёрная стена: время, край, накрытие"
         }
         Report.That(inside > 120 && inside <= 200, $"{d / 1000} км: внутри {inside:0} с, по расчёту до 200");
     }
+    // Пепел: ложится за кольцом, не дальше пути стены, и к концу сезона пропадает.
+    Report.That(WallRules.AshFront(season, launch - 1) == 0 && WallRules.AshAmount(season, launch - 1) == 0, "пепел раньше стены");
+    Report.That(WallRules.AshFront(season, launch + 400) == 30000 && WallRules.AshAmount(season, launch + 400) == 1, "пепел отстаёт не на полкольца");
+    Report.That(WallRules.AshFront(season, end + 700) == WallRules.Range, "после стены пепел не на всём её пути");
+    Report.That(WallRules.AshAmount(season, season.End - 1) < 0.01 && WallRules.AshAmount(season, season.End + 1) == 0, "пепел остаётся после сезона");
     double tallest = 0, before = 0, jump = 0, beforeSunk = 0;
     for (double t = quietAt - 60; t < end + 700; t += 1)
     {

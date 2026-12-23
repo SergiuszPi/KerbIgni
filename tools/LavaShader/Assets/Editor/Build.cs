@@ -295,6 +295,14 @@ public static class Build
         Directory.CreateDirectory(outDir);
         Shot(camera, outDir, "ground_2km", 2000, 90);
         Shot(camera, outDir, "ground_50km", 50000, 90);
+        // Пепел после чёрной стены: лёг весь и лёг наполовину (край в 78,5 км от вулкана, под камерой).
+        Shader.SetGlobalFloat("_IgniAsh", 1);
+        Shader.SetGlobalFloat("_IgniAshFront", 100000);
+        Shot(camera, outDir, "ground_ash_2km", 2000, 90);
+        Shot(camera, outDir, "ground_ash_50km", 50000, 90);
+        Shader.SetGlobalFloat("_IgniAshFront", 79500);
+        Shot(camera, outDir, "ground_ash_edge", 5000, 90);
+        Shader.SetGlobalFloat("_IgniAsh", 0);
     }
 
     // Суша - всё выше уровня океана на карте высот (код 28,5 из 255, Params.cs).

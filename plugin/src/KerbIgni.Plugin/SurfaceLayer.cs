@@ -48,6 +48,9 @@ namespace KerbIgni
         {
             Vessel vessel = FlightGlobals.ActiveVessel;
             PQS surface = _body.pqsController;
+            // Пепел после чёрной стены рисует тот же слой (2026-12-24): на кораблях и постройках его так не бывает.
+            Shader.SetGlobalFloat("_IgniAsh", WallNow.Ash);
+            Shader.SetGlobalFloat("_IgniAshFront", WallNow.AshFront);
             if (vessel == null || vessel.mainBody != _body || surface == null || surface.quads == null) return;
             foreach (PQ quad in surface.quads)
                 Cover(quad);
