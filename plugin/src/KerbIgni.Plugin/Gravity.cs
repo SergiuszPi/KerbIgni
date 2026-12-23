@@ -51,7 +51,7 @@ namespace KerbIgni
 
     public class KerbIgniGravitySystem : VesselModule
     {
-        private const double Power = 100;
+        public const double Power = 100;
         public const float ScienceBonus = 0.25f;
 
         // Ток на грани хватает через раз: одиночный недобор тяжесть не выключает.

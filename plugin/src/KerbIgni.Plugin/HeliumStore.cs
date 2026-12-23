@@ -87,7 +87,7 @@ namespace KerbIgni
 
         private static void Say(string key, string fallback, double first, double second)
         {
-            string text = string.Format(Loc.Blueprints(key, fallback), Math.Floor(first), Math.Floor(second));
+            string text = Loc.Blueprints(key, fallback, Math.Floor(first).ToString("0"), Math.Floor(second).ToString("0"));
             ScreenMessages.PostScreenMessage(text, 8f);
             Debug.Log("[KerbIgni] " + text);
         }

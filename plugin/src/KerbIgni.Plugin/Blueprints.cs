@@ -277,7 +277,7 @@ namespace KerbIgni
         private static string Verdict()
             => Understood
                 ? Loc.Blueprints("BlueprintsUnderstood", "The scientists have worked out which way up the drawings go.")
-                : string.Format(Loc.Blueprints("BlueprintsPuzzle", "These are drawings. {0} is needed."), ScienceTitle);
+                : Loc.Blueprints("BlueprintsPuzzle", "These are drawings. {0} is needed.", ScienceTitle);
 
         private static void Popup(string id, string title, string text)
         {

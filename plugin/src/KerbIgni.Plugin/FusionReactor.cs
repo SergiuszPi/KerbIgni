@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace KerbIgni
@@ -13,7 +14,7 @@ namespace KerbIgni
         /// <summary>Свой ресурс, а не гелий бака: тот переливается и его наливают буры, а реактор не перезаправляется.</summary>
         public const string Fuel = "KerbIgniReactorHelium";
 
-        private const double Power = 150;
+        public const double Power = 150;
         // 100 кербинских лет по 426 дней из 6 часов на полной мощности.
         private const double Life = 100 * 426 * 21600.0;
         // Тепло в единицах maxEnergyTransfer стоковых радиаторов: два больших раскладных дают ровно столько.
@@ -107,7 +108,7 @@ namespace KerbIgni
                 return;
             }
 
-            double share = Cooling();
+            double share = CoolingShare(part, vessel.parts, false);
             // На столе и полосе не греется: окна старта можно ждать часами.
             if (vessel.situation != Vessel.Situations.PRELAUNCH) Heat(dt, share);
             else StopCountdown();
@@ -125,11 +126,12 @@ namespace KerbIgni
 
         // Доля тепла, которую отводят радиаторы. Раскладные на всём корабле делятся между работающими реакторами поровну,
         // неподвижные считаются только прикреплённые к самому реактору, как в стоке.
-        private double Cooling()
+        // design - расчёт в цехе: сложенные радиаторы считаются раскрытыми, раскрыть их успеют в полёте.
+        public static double CoolingShare(Part self, List<Part> parts, bool design)
         {
             double shared = 0, own = 0;
             int reactors = 0;
-            foreach (Part p in vessel.parts)
+            foreach (Part p in parts)
             {
                 var reactor = p.FindModuleImplementing<KerbIgniReactor>();
                 if (reactor != null)
@@ -144,10 +146,10 @@ namespace KerbIgni
                 var deployable = p.FindModuleImplementing<ModuleDeployableRadiator>();
                 if (deployable != null)
                 {
-                    if (deployable.deployState == ModuleDeployablePart.DeployState.EXTENDED)
+                    if (design || deployable.deployState == ModuleDeployablePart.DeployState.EXTENDED)
                         shared += radiator.maxEnergyTransfer;
                 }
-                else if (p.parent == part || part.parent == p) own += radiator.maxEnergyTransfer;
+                else if (p.parent == self || self.parent == p) own += radiator.maxEnergyTransfer;
             }
             return Math.Min(1, (own + shared / Math.Max(1, reactors)) / Waste);
         }
@@ -216,8 +218,8 @@ namespace KerbIgni
             if (seconds == _shown) return;
             _shown = seconds;
             if (_message != null) ScreenMessages.RemoveMessage(_message);
-            string text = Loc.Blueprints("ReactorCountdown", "The reactor is overheating! Explosion in {0} s.");
-            _message = ScreenMessages.PostScreenMessage(text.Replace("{0}", seconds.ToString()), 1.5f,
+            string text = Loc.Blueprints("ReactorCountdown", "The reactor is overheating! Explosion in {0} s.", seconds.ToString());
+            _message = ScreenMessages.PostScreenMessage(text, 1.5f,
                 ScreenMessageStyle.UPPER_CENTER);
         }
 

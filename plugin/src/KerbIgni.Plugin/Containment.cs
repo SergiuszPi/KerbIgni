@@ -55,7 +55,7 @@ namespace KerbIgni
         public const double Limit = 3600;
 
         // Электричества в секунду на хранилище: удержание и отдельно охлаждение после перегрева.
-        private const double Hold = 20;
+        public const double Hold = 20;
         private const double Cool = 20;
 
         private const double FirstWarning = 1800;
@@ -246,8 +246,8 @@ namespace KerbIgni
             if (seconds == _shown) return;
             _shown = seconds;
             if (_message != null) ScreenMessages.RemoveMessage(_message);
-            string text = Loc.Blueprints("TankCountdown", "Перегрев Хранилища Антиматерии! До большого бада-бума {0} с.");
-            _message = ScreenMessages.PostScreenMessage(text.Replace("{0}", seconds.ToString()), 1.5f,
+            string text = Loc.Blueprints("TankCountdown", "Перегрев Хранилища Антиматерии! До большого бада-бума {0} с.", seconds.ToString());
+            _message = ScreenMessages.PostScreenMessage(text, 1.5f,
                 ScreenMessageStyle.UPPER_CENTER);
         }
 
