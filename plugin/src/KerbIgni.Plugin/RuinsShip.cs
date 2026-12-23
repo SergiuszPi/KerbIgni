@@ -51,6 +51,10 @@ namespace KerbIgni
                 Vessel vessel = FlightGlobals.ActiveVessel;
                 bool here = vessel != null && vessel.mainBody == _body;
                 double distance = here ? RuinsSite.SurfaceDistance(_body.Radius, vessel.latitude, vessel.longitude) : double.MaxValue;
+                // По прямой, а не по земле: корабль строится и под аппаратом на орбите, а оттуда его не разглядеть.
+                if (_ship != null && here && !vessel.packed && KerbIgniStory.Instance != null
+                    && Vector3.Distance(vessel.transform.position, _ship.transform.position) <= CreateRange)
+                    KerbIgniStory.Instance.Approach();
                 if (_ship == null)
                 {
                     if (distance <= CreateRange) Create();

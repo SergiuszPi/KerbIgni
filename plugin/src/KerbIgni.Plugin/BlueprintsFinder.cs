@@ -63,6 +63,7 @@ namespace KerbIgni
             if (!container.AddData(data)) return;
             // Окна передачи снаружи нет (решено автором 2026-12-22): кербонавт возвращается в аппарат и передаёт оттуда.
             Debug.Log("[KerbIgni] Чертежи найдены: " + vessel.vesselName + " в хранилище, данные ждут доклада");
+            StoryVoice.Say(StoryVoice.Plans);
             Announce(Loc.Blueprints("Found", "There are starship plans in the wreck. Get back into your craft and transmit the data."));
         }
 

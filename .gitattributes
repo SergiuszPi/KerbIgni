@@ -7,3 +7,4 @@
 *.dll binary
 *.bundle binary
 *.mu binary
+*.wav binary

@@ -355,6 +355,8 @@ namespace KerbIgni
 
         private void DrawSettings(float width)
         {
+            DrawVoice(width);
+            _skin.Separator();
             GUILayout.Label(Loc.Story("SettingsTitle"), _skin.Header, GUILayout.Width(width));
             if (GUILayout.Toggle(_debug, Loc.Story("Debug"), _skin.Toggle, GUILayout.Width(width)) != _debug)
                 _pending = () =>
@@ -372,6 +374,36 @@ namespace KerbIgni
             GUI.enabled = RuinsTeleport.Available;
             if (GUILayout.Button(Loc.Story("Teleport"), GUILayout.ExpandWidth(false))) _pending = RuinsTeleport.Teleport;
             GUI.enabled = true;
+            GUILayout.EndHorizontal();
+            // Диалоги по событиям: без этого каждый звучит раз за сохранение, и проверить голос второй раз нельзя.
+            GUILayout.BeginHorizontal(GUILayout.Width(width));
+            GUILayout.Space(NoteIndent);
+            GUILayout.Label(StoryVoice.Text("Test"), GUILayout.ExpandWidth(false));
+            for (int i = StoryVoice.Scan; i <= StoryVoice.Done; i++)
+            {
+                int what = i;
+                if (GUILayout.Button(i.ToString(CultureInfo.InvariantCulture), GUILayout.Width(36))) _pending = () => StoryVoice.Test(what);
+            }
+            GUILayout.EndHorizontal();
+        }
+
+        // Названия языков на них самих: польского в игре нет, и найти его должен тот, кто читает по-польски.
+        private static readonly string[] VoiceNames = { null, "Русский", "Polski", "English", null };
+
+        private void DrawVoice(float width)
+        {
+            GUILayout.Label(StoryVoice.Text("Title"), _skin.Header, GUILayout.Width(width));
+            foreach (VoiceMode mode in (VoiceMode[])Enum.GetValues(typeof(VoiceMode)))
+            {
+                VoiceMode picked = mode;
+                bool on = StoryVoice.Mode == mode;
+                string name = VoiceNames[(int)mode] ?? StoryVoice.Text(mode.ToString());
+                if (GUILayout.Toggle(on, name, _skin.Toggle, GUILayout.Width(width)) && !on)
+                    _pending = () => StoryVoice.Mode = picked;
+            }
+            GUILayout.BeginHorizontal(GUILayout.Width(width));
+            GUILayout.Space(NoteIndent);
+            GUILayout.Label(StoryVoice.Text("Hint"), _skin.Note, GUILayout.Width(width - NoteIndent));
             GUILayout.EndHorizontal();
         }
 

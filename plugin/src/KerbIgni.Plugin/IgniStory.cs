@@ -27,6 +27,10 @@ namespace KerbIgni
         [KSPField(isPersistant = true)]
         public bool studied;
 
+        // Какие диалоги (StoryVoice) уже были: бит на событие.
+        [KSPField(isPersistant = true)]
+        public int told;
+
         private float _next;
         private bool _failed;
 
@@ -35,6 +39,19 @@ namespace KerbIgni
         public bool Studying => studyEnd > 0 && !studied;
 
         public double Remaining => Math.Max(0, studyEnd - Planetarium.GetUniversalTime());
+
+        public bool WasTold(int what) => (told & 1 << what) != 0;
+
+        public void Tell(int what) => told |= 1 << what;
+
+        /// <summary>
+        /// Звездолёт рядом. После доклада о чертежах удивляться ему поздно, а в песочнице докладов нет, и там срок изучения
+        /// идёт с самого обзора: молчим только после его конца.
+        /// </summary>
+        public void Approach()
+        {
+            if (!studied && (studyEnd <= 0 || Sandbox)) StoryVoice.Say(StoryVoice.Near);
+        }
 
         public override void OnAwake()
         {
@@ -58,15 +75,19 @@ namespace KerbIgni
                 {
                     found = true;
                     Debug.Log("[KerbIgni] История: звездолёт найден");
+                    if (!reported) StoryVoice.Say(StoryVoice.Scan);
                 }
                 if (studyEnd <= 0 && (reported || found && Sandbox))
                 {
                     studyEnd = Planetarium.GetUniversalTime() + StudyDays * (double)KSPUtil.dateTimeFormatter.Day;
                     Debug.Log("[KerbIgni] История: изучение данных до " + studyEnd.ToString("0", System.Globalization.CultureInfo.InvariantCulture));
+                    // В песочнице передавать нечего: «Данные у нас» было бы неправдой.
+                    if (reported && !Sandbox) StoryVoice.Say(StoryVoice.Data);
                 }
                 if (studyEnd <= 0 || Remaining > 0) return;
                 studied = true;
                 Debug.Log("[KerbIgni] История: данные изучены");
+                StoryVoice.Say(StoryVoice.Done);
                 BlueprintsFinder.Announce(Loc.Story("Studied"), Loc.Story("Window"));
             }
             catch (Exception e)
