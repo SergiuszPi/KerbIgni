@@ -125,12 +125,21 @@ namespace KerbIgni
             return sum;
         }
 
-        /// <summary>Реактор, который будет работать: в карьере при пустом складе он уедет на старт без гелия.</summary>
-        public static bool IsFuelled(Part part)
+        /// <summary>
+        /// Реактор, залитый в цехе. Для охлаждения склад не важен: до 2026-12-23 при пустом складе отчёт писал только про
+        /// гелий и молчал о радиаторах, и игрок узнал бы о них, лишь добыв гелий.
+        /// </summary>
+        public static bool IsLoaded(Part part)
         {
             if (part.FindModuleImplementing<KerbIgniReactor>() == null) return false;
             PartResource fuel = part.Resources.Get(KerbIgniReactor.Fuel);
-            if (fuel == null || fuel.amount <= 0) return false;
+            return fuel != null && fuel.amount > 0;
+        }
+
+        /// <summary>Реактор, который будет работать: в карьере при пустом складе он уедет на старт без гелия.</summary>
+        public static bool IsFuelled(Part part)
+        {
+            if (!IsLoaded(part)) return false;
             KerbIgniHeliumStore store = KerbIgniHeliumStore.Instance;
             return !KerbIgniHeliumStore.Limited || store == null || store.stock > 0;
         }
@@ -164,7 +173,7 @@ namespace KerbIgni
         }
     }
 
-    /// <summary>У работающего реактора нет ни одного радиатора: единственный случай, когда он взрывается.</summary>
+    /// <summary>У заправленного реактора нет ни одного радиатора: единственный случай, когда он взрывается.</summary>
     internal sealed class ReactorNoCooling : DesignCheck
     {
         public ReactorNoCooling() : base("NoCooling", DesignConcernSeverity.CRITICAL) { }
@@ -172,7 +181,7 @@ namespace KerbIgni
         protected override bool Bad(List<Part> parts)
         {
             foreach (Part part in parts)
-                if (ShipPower.IsFuelled(part) && KerbIgniReactor.CoolingShare(part, parts, true) <= 0) Affected.Add(part);
+                if (ShipPower.IsLoaded(part) && KerbIgniReactor.CoolingShare(part, parts, true) <= 0) Affected.Add(part);
             return Affected.Count > 0;
         }
     }
@@ -187,7 +196,7 @@ namespace KerbIgni
             double worst = 1;
             foreach (Part part in parts)
             {
-                if (!ShipPower.IsFuelled(part)) continue;
+                if (!ShipPower.IsLoaded(part)) continue;
                 double share = KerbIgniReactor.CoolingShare(part, parts, true);
                 if (share <= 0 || share >= 0.999) continue;
                 Affected.Add(part);
