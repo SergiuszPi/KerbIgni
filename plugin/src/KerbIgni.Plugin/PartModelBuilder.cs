@@ -37,7 +37,7 @@ namespace KerbIgni
             Transform root = part.transform.Find("model");
             if (root == null || root.Find(HolderName) != null) return;
             PartModel model = kind == "Drive" ? PartModel.Drive() : kind == "Tank" ? PartModel.Tank()
-                : kind == "Converter" ? PartModel.Converter() : null;
+                : kind == "Gravity" ? PartModel.Gravity() : kind == "Converter" ? PartModel.Converter() : kind == "HeliumTank" ? PartModel.HeliumTank() : null;
             if (model == null) throw new ArgumentException("неизвестный вид детали");
             // Материалы до удаления пустышки: если шейдера нет, в префабе ничего не меняется.
             Material[] materials = Materials();
@@ -82,7 +82,7 @@ namespace KerbIgni
             return go;
         }
 
-        // Материалы общие у всех трёх деталей. Шейдеры KSP: с ними работают подсветка детали и накал.
+        // Материалы общие у всех деталей. Шейдеры KSP: с ними работают подсветка детали и накал.
         private static Material[] Materials()
         {
             if (_materials != null) return _materials;

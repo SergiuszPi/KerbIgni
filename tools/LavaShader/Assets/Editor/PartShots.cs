@@ -11,7 +11,7 @@ using UnityEngine.Rendering;
 /// </summary>
 public static class PartShots
 {
-    public static void Run()
+    private static Material[] Setup(out Camera camera, out string dir)
     {
         var materials = new Material[PartModel.Materials];
         float[] metallic = { 0.55f, 0.5f, 0.75f, 0.15f, 0 };
@@ -52,21 +52,30 @@ public static class PartShots
         RenderSettings.defaultReflectionMode = DefaultReflectionMode.Custom;
         RenderSettings.customReflection = cube;
 
-        var camera = new GameObject("camera").AddComponent<Camera>();
+        camera = new GameObject("camera").AddComponent<Camera>();
         camera.clearFlags = CameraClearFlags.SolidColor;
         camera.backgroundColor = new Color(0.20f, 0.22f, 0.25f);
         camera.allowHDR = false;
         camera.renderingPath = RenderingPath.Forward;
 
         string repo = Environment.GetEnvironmentVariable("KERBIGNI_REPO") ?? Path.GetFullPath(Path.Combine(Application.dataPath, "../../.."));
-        string dir = Path.Combine(repo, "tools/LavaShader/out");
+        dir = Path.Combine(repo, "tools/LavaShader/out");
         Directory.CreateDirectory(dir);
 
-        // Три детали в ряд.
+        return materials;
+    }
+
+    public static void Run()
+    {
+        Material[] materials = Setup(out Camera camera, out string dir);
+
+        // Детали в ряд.
         var drive = Add(PartModel.Drive(), materials, new Vector3(-4, 1.6f, 0));
         var tank = Add(PartModel.Tank(), materials, new Vector3(0, -0.7f, 0));
         var converter = Add(PartModel.Converter(), materials, new Vector3(3.6f, -0.1f, 0));
-        Shot(camera, dir, "row", new Vector3(0, 4.5f, -17), new Vector3(0, -0.1f, 0), 30);
+        var reactor = Add(PartModel.Reactor(), materials, new Vector3(8.2f, 1.4f, 0));
+        Shot(camera, dir, "row", new Vector3(1.8f, 5.5f, -24), new Vector3(1.8f, -0.1f, 0), 30);
+        reactor.gameObject.SetActive(false);
         // Они же стеком, как на ракете: конвертер, бак, двигатель.
         converter.position = new Vector3(0, 2.4f, 0);
         tank.position = Vector3.zero;
@@ -76,6 +85,53 @@ public static class PartShots
         tank.gameObject.SetActive(false);
         converter.gameObject.SetActive(false);
         Shot(camera, dir, "drive", new Vector3(4.6f, -4.6f, -6.2f), new Vector3(0, -2.5f, 0), 34);
+        // Реактор крупно: сбоку чуть сверху и под углом снизу.
+        drive.gameObject.SetActive(false);
+        reactor.gameObject.SetActive(true);
+        reactor.position = Vector3.zero;
+        Shot(camera, dir, "reactor", new Vector3(5.5f, 3.5f, -13), Vector3.zero, 34);
+        Shot(camera, dir, "reactor_close", new Vector3(1.6f, -2.2f, -8.5f), new Vector3(0, -0.1f, 0), 34);
+    }
+
+    // Бак гелия-3 рядом с хранилищем антиматерии: -executeMethod PartShots.Helium, картинка part_helium.png.
+    public static void Helium()
+    {
+        Material[] materials = Setup(out Camera camera, out string dir);
+        Add(PartModel.Tank(), materials, new Vector3(-1.7f, -0.85f, 0));
+        Add(PartModel.HeliumTank(), materials, new Vector3(1.7f, 0, 0));
+        Shot(camera, dir, "helium", new Vector3(2.5f, 2.5f, -12), new Vector3(0, -0.1f, 0), 30);
+    }
+
+    // Генератор силы тяжести и свечение вокруг корабля: -executeMethod PartShots.Gravity, картинки part_gravity*.png.
+    public static void Gravity()
+    {
+        Material[] materials = Setup(out Camera camera, out string dir);
+        var generator = Add(PartModel.Gravity(), materials, Vector3.zero);
+        Shot(camera, dir, "gravity", new Vector3(2.6f, 1.5f, -3.7f), new Vector3(0, -0.05f, 0), 36);
+        Shot(camera, dir, "gravity_side", new Vector3(0, 0, -5), Vector3.zero, 34);
+        generator.gameObject.SetActive(false);
+
+        // Один и тот же корабль три раза: выключено, ровный ореол, ореол с волнами.
+        Shader shader = AssetDatabase.LoadAssetAtPath<Shader>("Assets/KerbIgni/GravityGlow.shader");
+        if (shader == null || !shader.isSupported) throw new Exception("Шейдер GravityGlow не собрался");
+        camera.backgroundColor = new Color(0.012f, 0.014f, 0.022f);
+        for (int i = 0; i < 3; i++)
+        {
+            var at = new Vector3((i - 1) * 8.5f, 0, 0);
+            Add(PartModel.Tank(), materials, at + new Vector3(0, 3.5f, 0));
+            Add(PartModel.Gravity(), materials, at + new Vector3(0, 2.1f, 0));
+            Add(PartModel.Converter(), materials, at + new Vector3(0, 0.1f, 0));
+            Add(PartModel.Drive(), materials, at + new Vector3(0, -1.4f, 0));
+            if (i == 0) continue;
+            var glow = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+            // Корабль 2,5 x 8,9 м; оболочка по габаритам с запасом, как будет считать плагин.
+            glow.transform.position = at + new Vector3(0, -0.05f, 0);
+            glow.transform.localScale = new Vector3(2.5f, 8.9f, 2.5f) * 1.35f + Vector3.one * 2;
+            var material = new Material(shader);
+            material.SetFloat("_Bands", i == 2 ? 1 : 0);
+            glow.GetComponent<MeshRenderer>().sharedMaterial = material;
+        }
+        Shot(camera, dir, "gravity_glow", new Vector3(0, 2, -35), new Vector3(0, -0.1f, 0), 27);
     }
 
     private static Light Lamp(string name, Color color, float intensity, Quaternion turn)

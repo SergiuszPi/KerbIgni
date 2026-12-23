@@ -163,6 +163,40 @@ public sealed class PartModel
         return m;
     }
 
+    // ---------- бак гелия-3 ----------
+
+    // 2,5 x 3,5 м. Два шара один над другим, как баллоны для газа под давлением: по силуэту не путается с хранилищем
+    // антиматерии. Шары в бандажах, снаружи стойки.
+    public static PartModel HeliumTank()
+    {
+        var m = new PartModel();
+        m.Disc(1.75f, 1.25f, 0.14f);
+        m.Disc(-1.61f, 1.25f, 0.14f);
+        const float ball = 0.78f;
+        const int steps = 20;
+        m.Turn(Frame, 40, 0.3f, 1.61f, 0.3f, -1.61f);
+        foreach (float y in new[] { 0.8f, -0.8f })
+        {
+            var profile = new float[(steps + 1) * 2];
+            for (int i = 0; i <= steps; i++)
+            {
+                float a = i / (float)steps * Mathf.PI;
+                profile[i * 2] = Mathf.Max(Mathf.Sin(a) * ball, 0.005f);
+                profile[i * 2 + 1] = y + Mathf.Cos(a) * ball;
+            }
+            m.Turn(Ceramic, 48, profile);
+            m.Torus(y, ball + 0.02f, 0.05f, Frame);
+            m.Torus(y + 0.45f, 0.65f, 0.025f, Copper);
+            m.Torus(y - 0.45f, 0.65f, 0.025f, Copper);
+        }
+        for (int i = 0; i < 8; i++)
+        {
+            m.Tube(Ring(i + 0.5f, 8, 1.19f, 1.62f), Ring(i + 0.5f, 8, 1.19f, -1.62f), 0.045f, Frame);
+            foreach (float y in new[] { 0.8f, -0.8f }) m.Tube(Ring(i + 0.5f, 8, ball, y), Ring(i + 0.5f, 8, 1.19f, y), 0.025f, Hull);
+        }
+        return m;
+    }
+
     // ---------- конвертер ----------
 
     public static PartModel Converter()
@@ -195,6 +229,88 @@ public sealed class PartModel
             m.Tube(at + Vector3.up * 0.6f, at + Vector3.up * 0.25f, 0.17f, Hull);
             m.Tube(at + Vector3.up * -0.25f, at + Vector3.up * -0.6f, 0.17f, Hull);
         }
+        return m;
+    }
+
+    // ---------- генератор силы тяжести ----------
+
+    // 2,5 x 1 м. Один толстый тор с обмоткой вокруг тяжёлого ядра: вращающиеся колёса на пенсии, колесо осталось внутри
+    // корпуса и стоит.
+    public static PartModel Gravity()
+    {
+        var m = new PartModel();
+        m.Disc(0.5f, 1.25f, 0.14f);
+        m.Disc(-0.36f, 1.25f, 0.14f);
+        // Ядро: керамическая линза с медным поясом на оси.
+        m.Turn(Frame, 40, 0.22f, 0.36f, 0.22f, -0.36f);
+        m.Turn(Ceramic, 48, 0.22f, 0.3f, 0.45f, 0.2f, 0.55f, 0.04f, 0.55f, -0.04f, 0.45f, -0.2f, 0.22f, -0.3f);
+        m.Torus(0, 0.56f, 0.035f, Copper);
+        m.Torus(0, 0.9f, 0.17f, Frame);
+        // Обмотка тора: витки поперёк него, группами по четыре с просветом.
+        for (int i = 0; i < 60; i++)
+        {
+            if (i % 5 == 4) continue;
+            Vector3 radial = Ring(i, 60, 1, 0), tangent = Vector3.Cross(Vector3.up, radial);
+            m.Loop(radial * 0.9f, tangent, 0.19f, 0.016f, Copper);
+        }
+        // Спицы держат тор на ядре, стойки по краю - диски друг на друге.
+        for (int i = 0; i < 12; i++) m.Tube(Ring(i + 0.5f, 12, 0.5f, 0), Ring(i + 0.5f, 12, 0.73f, 0), 0.03f, Hull);
+        for (int i = 0; i < 8; i++)
+            m.Tube(Ring(i + 0.5f, 8, 1.19f, 0.38f), Ring(i + 0.5f, 8, 1.19f, -0.38f), 0.05f, i % 2 == 0 ? Hull : Frame);
+        return m;
+    }
+
+    // ---------- реактор ----------
+
+    // Диаметр 3,75 м, длина 6 м. «Маленькое солнце в бочке» (описание детали): два барабана по краям, между ними открытая
+    // камера, где солнце видно сбоку между двумя катушками.
+    public static PartModel Reactor()
+    {
+        var m = new PartModel();
+        m.Disc(3f, 1.875f, 0.22f);
+        m.Disc(-2.78f, 1.875f, 0.22f);
+        for (int side = -1; side <= 1; side += 2)
+        {
+            m.Turn(Ceramic, 64, 1.66f, side * 2.8f, 1.66f, side * 1.8f);
+            m.Turn(Hull, 64, 1.66f, side * 1.8f, 1.4f, side * 1.45f, 0.55f, side * 1.38f, 0.02f, side * 1.38f);
+            m.Torus(side * 2.55f, 1.68f, 0.07f, Frame);
+            m.Torus(side * 2.2f, 1.68f, 0.05f, Copper);
+            m.Torus(side * 1.82f, 1.68f, 0.07f, Frame);
+            // Подвес солнца: горловина из барабана.
+            m.Turn(Frame, 40, 0.42f, side * 1.4f, 0.2f, side * 0.95f, 0.2f, side * 0.6f);
+            m.Torus(side * 0.98f, 0.25f, 0.045f, Copper);
+            // Катушка с обмоткой.
+            const float coil = 1.22f, at = 0.82f;
+            m.Torus(side * at, coil, 0.11f, Frame);
+            for (int i = 0; i < 24; i++)
+            {
+                Vector3 radial = Ring(i, 24, 1, 0), tangent = Vector3.Cross(Vector3.up, radial);
+                for (int t = -1; t <= 1; t++)
+                    m.Loop(radial * coil + Vector3.up * (side * at) + tangent * (t * 0.055f), tangent, 0.15f, 0.022f, Copper);
+            }
+            for (int i = 0; i < 6; i++)
+                m.Tube(Ring(i, 6, coil, side * at), Ring(i, 6, 0.9f, side * 1.42f), 0.05f, Hull);
+        }
+        // Солнце и два наклонных удерживающих обруча.
+        const float sun = 0.62f;
+        const int steps = 20;
+        var ball = new float[(steps + 1) * 2];
+        for (int i = 0; i <= steps; i++)
+        {
+            float a = i / (float)steps * Mathf.PI;
+            ball[i * 2] = Mathf.Max(Mathf.Sin(a) * sun, 0.005f);
+            ball[i * 2 + 1] = Mathf.Cos(a) * sun;
+        }
+        m.Turn(Lamp, 48, ball);
+        m.Loop(Vector3.zero, new Vector3(0.45f, 1, 0), 0.82f, 0.025f, Copper);
+        m.Loop(Vector3.zero, new Vector3(-0.45f, 1, 0), 0.88f, 0.025f, Copper);
+        // Силовые стойки: держат барабаны, по ним же идёт поверхность для навесных панелей.
+        for (int i = 0; i < 12; i++)
+        {
+            m.Tube(Ring(i + 0.5f, 12, 1.8f, 2.8f), Ring(i + 0.5f, 12, 1.8f, -2.8f), i % 2 == 0 ? 0.07f : 0.035f,
+                i % 2 == 0 ? Hull : Frame);
+        }
+        for (int side = -1; side <= 1; side += 2) m.Torus(side * 1.45f, 1.8f, 0.05f, Frame);
         return m;
     }
 

@@ -64,6 +64,9 @@ namespace KerbIgni
             if (GUILayout.Button(Loc.T("btn_save", "Записать"))) Save();
             if (GUILayout.Button(Loc.T("btn_reset", "Вернуть исходное"))) Reset();
             GUILayout.EndHorizontal();
+            if (HighLogic.LoadedSceneIsFlight && FlightGlobals.ActiveVessel != null
+                && GUILayout.Button(Loc.T("btn_heat", "Хранилище: нагреть до следующего порога")))
+                KerbIgniContainmentSystem.Advance(FlightGlobals.ActiveVessel);
             if (GUILayout.Button(Loc.T("btn_close", "Закрыть"))) Close();
             GUI.DragWindow();
         }

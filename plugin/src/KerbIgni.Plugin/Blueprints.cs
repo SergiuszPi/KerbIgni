@@ -8,21 +8,27 @@ namespace KerbIgni
 {
     /// <summary>
     /// Узлы технологий звездолёта (этап 6, DEVELOPMENT.md §10): «Чертежи» с ценой 0, который открывает только кербонавт у
-    /// развалин (BlueprintsFinder), и три узла за науку: двигатель и топливо зависят от него, конвертер - от топлива. Дерево не подменяется файлом TechTree.cfg:
+    /// развалин (BlueprintsFinder), и узлы за науку: теория антиматерии, от неё производство и хранение, за хранением двигатель;
+    /// теория термояда, за ней добыча гелия-3;
+    /// теория гравитации с искусственной гравитацией и теория антигравитации, за которой ничего нет. Пока теория не изучена, всё за ней скрыто (постфикс на RDNode.UpdateGraphics). Дерево не подменяется файлом TechTree.cfg:
     /// это сломало бы чужие моды, правящие дерево, поэтому узлы добавляет постфикс Harmony на RDTechTree.GetTechNodesFromDB.
     /// Второй постфикс, на ResearchAndDevelopment.OnLoad, кладёт запись узлов в состоянии Unavailable в старых сохранениях:
     /// у них нет блока Tech для нового узла, и RDTech.Start падает с NullReferenceException на GetTechState(id).state (§7).
-    /// Оба постфикса не возвращают ничего и не трогают чужое: ошибка пишется в журнал, игра идёт дальше без нашего узла.
+    /// Постфиксы не возвращают ничего и не трогают чужое: ошибка пишется в журнал, игра идёт дальше без нашего узла.
     /// </summary>
     [KSPAddon(KSPAddon.Startup.Instantly, true)]
     public class BlueprintsPatch : MonoBehaviour
     {
         public const string BlueprintsId = "kerbIgniBlueprints", DriveId = "kerbIgniDrive", FuelId = "kerbIgniFuel",
-            ConverterId = "kerbIgniConverter";
+            ConverterId = "kerbIgniConverter", TheoryId = "kerbIgniAntimatterTheory",
+            FusionTheoryId = "kerbIgniFusionTheory", HeliumId = "kerbIgniHelium",
+            GravityTheoryId = "kerbIgniGravityTheory", GravityId = "kerbIgniGravity", AntigravityId = "kerbIgniAntigravity";
 
         private struct Node
         {
             public string Id, Name, Icon, Parent, Pos;
+            // Теория, без которой узел не виден; null - узел виден всегда.
+            public string Theory;
             public int Cost;
         }
 
@@ -31,10 +37,16 @@ namespace KerbIgni
         private static readonly Node[] Nodes =
         {
             new Node { Id = BlueprintsId, Name = "Blueprints", Icon = "KerbIgni/Icons/nodeBlueprints", Parent = null, Pos = "-700,1000,0", Cost = 0 },
-            new Node { Id = DriveId, Name = "Drive", Icon = "KerbIgni/Icons/nodeDrive", Parent = BlueprintsId, Pos = "-480,1100,0", Cost = 1500 },
-            new Node { Id = FuelId, Name = "Fuel", Icon = "KerbIgni/Icons/nodeFuel", Parent = BlueprintsId, Pos = "-480,900,0", Cost = 1000 },
-            // Свой узел у конвертера - по слову автора 2026-12-22; был в узле топлива вместе с баками.
-            new Node { Id = ConverterId, Name = "Plant", Icon = "KerbIgni/Icons/nodeConverter", Parent = FuelId, Pos = "-260,900,0", Cost = 750 },
+            new Node { Id = TheoryId, Name = "AntimatterTheory", Icon = "KerbIgni/Icons/nodeAntimatterTheory", Parent = BlueprintsId, Pos = "-480,1000,0", Cost = 1000 },
+            new Node { Id = ConverterId, Name = "Plant", Icon = "KerbIgni/Icons/nodeConverter", Parent = TheoryId, Pos = "-260,1100,0", Cost = 750, Theory = TheoryId },
+            new Node { Id = FuelId, Name = "Fuel", Icon = "KerbIgni/Icons/nodeFuel", Parent = TheoryId, Pos = "-260,900,0", Cost = 500, Theory = TheoryId },
+            new Node { Id = DriveId, Name = "Drive", Icon = "KerbIgni/Icons/nodeDrive", Parent = FuelId, Pos = "-40,900,0", Cost = 1500, Theory = TheoryId },
+            new Node { Id = FusionTheoryId, Name = "FusionTheory", Icon = "KerbIgni/Icons/nodeFusionTheory", Parent = BlueprintsId, Pos = "-480,700,0", Cost = 1000 },
+            new Node { Id = HeliumId, Name = "Helium", Icon = "KerbIgni/Icons/nodeHelium", Parent = FusionTheoryId, Pos = "-260,700,0", Cost = 300, Theory = FusionTheoryId },
+            new Node { Id = GravityTheoryId, Name = "GravityTheory", Icon = "KerbIgni/Icons/nodeGravityTheory", Parent = BlueprintsId, Pos = "-480,1250,0", Cost = 1000 },
+            new Node { Id = GravityId, Name = "Gravity", Icon = "KerbIgni/Icons/nodeGravity", Parent = GravityTheoryId, Pos = "-260,1250,0", Cost = 1000, Theory = GravityTheoryId },
+            // Шутка (решено автором 2026-12-22): после изучения только сообщение, узлов за ним нет.
+            new Node { Id = AntigravityId, Name = "Antigravity", Icon = "KerbIgni/Icons/nodeAntigravity", Parent = BlueprintsId, Pos = "-480,1400,0", Cost = 1000 },
         };
 
         private void Awake()
@@ -42,6 +54,7 @@ namespace KerbIgni
             // Аддон один на всю игру: доклад принимают и в полёте, и при возвращении аппарата.
             DontDestroyOnLoad(this);
             GameEvents.OnScienceRecieved.Add(Received);
+            GameEvents.OnTechnologyResearched.Add(Researched);
 
             try
             {
@@ -65,6 +78,10 @@ namespace KerbIgni
                 var load = AccessTools.Method(typeof(ResearchAndDevelopment), "OnLoad");
                 if (load == null) Debug.LogError("[KerbIgni] Нет метода ResearchAndDevelopment.OnLoad: старые сохранения не защищены");
                 else harmony.Patch(load, postfix: new HarmonyMethod(typeof(BlueprintsPatch), nameof(LoadPostfix)));
+
+                var graphics = AccessTools.Method(typeof(RDNode), "UpdateGraphics");
+                if (graphics == null) Debug.LogError("[KerbIgni] Нет метода RDNode.UpdateGraphics: узлы за теорией будут видны сразу");
+                else harmony.Patch(graphics, postfix: new HarmonyMethod(typeof(BlueprintsPatch), nameof(GraphicsPostfix)));
             }
         }
 
@@ -138,6 +155,51 @@ namespace KerbIgni
             }
         }
 
+        // Постфикс на RDNode.UpdateGraphics: скрывает узел, пока не изучена его теория (решено автором 2026-12-23: иначе
+        // заранее видно, за какой теорией ничего нет). Игра зовёт этот метод при открытии окна и для всех узлов после
+        // каждого исследования, поэтому узлы появляются сразу. Сама игра без изученного предка узел только гасит (FADED).
+        private static void GraphicsPostfix(RDNode __instance)
+        {
+            try
+            {
+                if (__instance.tech == null) return;
+                string theory = TheoryOf(__instance.tech.techID);
+                if (theory == null || IsBranchOpen(theory)) return;
+                __instance.SetButtonState(RDNode.State.HIDDEN);
+                // Линии к узлу - свои объекты, вместе со значком они не скрываются.
+                __instance.ShowArrows(false, __instance.controller.gridArea.LineMaterialGray, null);
+            }
+            catch (Exception e)
+            {
+                Debug.LogError("[KerbIgni] Узел звездолёта не скрыт: " + e);
+            }
+        }
+
+        private static string TheoryOf(string id)
+        {
+            foreach (Node node in Nodes)
+                if (node.Id == id) return node.Theory;
+            return null;
+        }
+
+        // Ветка открыта, если изучена теория или любой узел за ней. Второе - для сохранений, где узлы изучены до появления
+        // теории (до 2026-12-23): изученное прятать нельзя, а скрытый узел перед ним оставил бы линию из пустоты.
+        private static bool IsBranchOpen(string theory)
+        {
+            if (IsResearched(theory)) return true;
+            foreach (Node node in Nodes)
+                if (node.Theory == theory && IsResearched(node.Id)) return true;
+            return false;
+        }
+
+        internal static bool IsResearched(string id)
+        {
+            ResearchAndDevelopment rd = ResearchAndDevelopment.Instance;
+            if (rd == null) return true;
+            ProtoTechNode node = rd.GetTechState(id);
+            return node != null && node.state == RDTech.State.Available;
+        }
+
         // Доклад о чертежах передан по связи или доставлен с аппаратом.
         private void Received(float science, ScienceSubject subject, ProtoVessel vessel, bool reverseEngineered)
         {
@@ -150,6 +212,24 @@ namespace KerbIgni
             catch (Exception e)
             {
                 Debug.LogError("[KerbIgni] Доклад о чертежах не принят: " + e);
+            }
+        }
+
+        private void Researched(GameEvents.HostTargetAction<RDTech, RDTech.OperationResult> result)
+        {
+            try
+            {
+                if (result.target != RDTech.OperationResult.Successful || result.host == null
+                    || result.host.techID != AntigravityId) return;
+                var centre = new Vector2(0.5f, 0.5f);
+                PopupDialog.SpawnPopupDialog(centre, centre, "kerbIgniAntigravity",
+                    Loc.Blueprints("AntigravityTitle", "Теория антигравитации"),
+                    Loc.Blueprints("AntigravityResult", "Учёные пришли к выводу: антигравитация невозможна."),
+                    "OK", false, HighLogic.UISkin);
+            }
+            catch (Exception e)
+            {
+                Debug.LogError("[KerbIgni] Сообщение узла антигравитации не показано: " + e);
             }
         }
 
@@ -168,12 +248,7 @@ namespace KerbIgni
             return true;
         }
 
-        public static bool IsUnlocked()
-        {
-            ResearchAndDevelopment rd = ResearchAndDevelopment.Instance;
-            if (rd == null) return true; // песочница: узлов нет, искать нечего
-            ProtoTechNode node = rd.GetTechState(BlueprintsId);
-            return node != null && node.state == RDTech.State.Available;
-        }
+        // В песочнице R&D нет, и IsResearched отвечает «да»: искать нечего.
+        public static bool IsUnlocked() => IsResearched(BlueprintsId);
     }
 }
