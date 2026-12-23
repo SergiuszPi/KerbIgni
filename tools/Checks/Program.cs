@@ -20,7 +20,7 @@ string root = Path.GetFullPath(Arg("--root", FindRoot()));
 string relic = Path.GetFullPath(Arg("--relic", Path.Combine(root, "..", "KerbRelic")));
 string mod = Path.Combine(root, "mod", "KerbIgni"), data = Path.Combine(mod, "PluginData");
 string source = Path.Combine(root, "plugin", "src", "KerbIgni.Plugin");
-string[] languages = { "en-us", "ru", "pl", "de", "fr", "es-es", "it", "pt-br", "ja", "zh-cn" };
+string[] languages = { "en-us", "ru", "pl", "de-de", "fr-fr", "es-es", "it-it", "pt-br", "ja", "zh-cn" };
 
 string Rel(string path) => Path.GetRelativePath(root, path).Replace('\\', '/');
 IEnumerable<string> Files(string dir, string mask) => Directory.Exists(dir)
