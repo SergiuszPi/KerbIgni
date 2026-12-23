@@ -26,6 +26,8 @@ namespace KerbIgni
         private const float BaseWidth = 600, MaxHeight = 636, Margin = 12;
         private const float TabGap = 4, NoteIndent = 33;
         private const int MinTabFont = 11;
+        // Размер «Закрыть» как на «Поиске кораблей» в Kerb Navigator (просьба автора 2026-12-23).
+        private const float CloseHeight = 40, CloseWidth = 110;
         // Содержимое без полей окна и полосы прокрутки.
         private const float ContentWidth = BaseWidth - 28 - 2;
 
@@ -237,7 +239,7 @@ namespace KerbIgni
             {
                 GUILayout.BeginHorizontal();
                 GUILayout.FlexibleSpace();
-                if (GUILayout.Button(Loc.Story("Close"), GUILayout.MinWidth(110))) _pending = Close;
+                if (GUILayout.Button(Loc.Story("Close"), GUILayout.Height(CloseHeight), GUILayout.MinWidth(CloseWidth))) _pending = Close;
                 GUILayout.EndHorizontal();
             }
             GUI.DragWindow(new Rect(0, 0, Width, 44));
