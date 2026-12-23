@@ -1,0 +1,102 @@
+# Igni
+
+A planet mod for Kerbal Space Program 1.12.5: a small scorching world between Kerbol and Moho. One side is lava seas around
+a giant volcano, the other is cold black rock, and between them lies a narrow twilight belt where you can live.
+
+**English** | [Русский](README.ru.md). All in-game texts are in 10 languages: English, Russian, Polish, German, French,
+Spanish, Italian, Portuguese, Japanese and Chinese.
+
+## The planet
+
+| Parameter | Value |
+|---|---|
+| Orbit | between Kerbol and Moho, half of Moho's distance; eccentricity 0.09, inclination 10° |
+| Year | about 36 Kerbin days |
+| Radius | 180 km |
+| Surface gravity | 0.275 g, about the same as Moho |
+| Rotation | always turns the same face to Kerbol, rocking slightly |
+| Atmosphere | sulfuric, 20 km high, 0.25 kPa at the surface; no oxygen, and too thin for helicopters |
+| Biomes | 10, from the volcano crater to the frozen lava of the night side |
+
+## What is there
+
+- **Lava.** Seas of flowing crust that glow in the dark and are visible from orbit. A part that touches lava is destroyed,
+  with splashes and fire.
+- **Volcanism.** A volcano with a lava lake in its crater, lava fountains, bubbling shores, sulfur vents with steam and
+  hissing.
+- **Rocks and crystals.** Boulders, slabs, sulfur crystals and tall spires around your craft. The large ones are solid.
+- **Heat.** A kerbal outside on the day side overheats: about 4 minutes with Kerbol overhead, 15 minutes when it is low.
+  A cabin cools them down.
+- **Science.** Reports and samples from 10 biomes. With the Breaking Ground expansion, a rover arm can study six kinds of
+  objects, from a boulder to the lava itself.
+- **Its own window.** The planet's history, survival tips and sliders for its look: atmosphere glow, ground color, eruptions,
+  crystals and fountains.
+
+## Getting there
+
+Igni is harder to reach than Moho. In the best launch window of the year:
+
+| Leg | Delta-v, m/s |
+|---|---|
+| Low Kerbin orbit to low Igni orbit | about 8,500 |
+| Landing and ascent | about 1,600 |
+| Whole trip there and back, with a landing | about 15,300 |
+
+A flyby of Eve saves about 1,200 m/s on the way out. Ore can be mined on Igni, so you can refuel on the spot. The safest
+place to land is the twilight belt.
+
+**Recommended: [Kerb Navigator](https://github.com/SergiuszPi/KerbNavigator)**, a mod by the same author. It calculates the
+route and the launch window. Igni works without it.
+
+## Requirements
+
+Kerbal Space Program 1.12.5 on Windows. The lava shaders are built for Windows only.
+
+| Mod | Needed? | What for |
+|---|---|---|
+| [Kopernicus](https://github.com/Kopernicus/Kopernicus) | required | adds the planet to the game; install it with everything it requires itself |
+| [ModuleManager](https://github.com/sarbian/ModuleManager) | required | applies the planet's configs |
+| [HarmonyKSP](https://github.com/KSPModdingLibs/HarmonyKSP) | required | lava splashes instead of water |
+| [Scatterer](https://github.com/LGhassen/Scatterer) | optional | yellow haze and atmosphere glow |
+| [Deferred](https://github.com/LGhassen/Deferred) | optional | sharp ground color up close |
+| Breaking Ground (official expansion) | optional | studying objects with a rover arm |
+
+## Installation
+
+There is no release yet: for now the mod has to be built from source (below).
+
+1. **Back up your `saves` folder.** A new planet shifts the internal numbers of planet pack bodies, so accepted contracts for
+   those bodies may point to the wrong one. Vessels and the stock bodies are not affected.
+2. Install the required mods.
+3. Copy the `KerbIgni` folder into the game's `GameData`.
+
+Before removing the mod, bring your vessels home from Igni: without the planet the game has nowhere to put them.
+
+Planet settings you save with the sliders are stored in `GameData/KerbIgni/PluginData`, in files ending with `_tuned.txt`.
+Delete them to return to the original look. The mod does not use the network: the Kerb Navigator button only opens a page in
+your browser.
+
+## Building from source
+
+You need the .NET SDK and an installed KSP 1.12.5 with HarmonyKSP. The plugin is C# 7.3, net472.
+
+```bash
+# path to the game: the KSPRoot property (plugin/Directory.Build.props) or a KSP.local.props file
+dotnet build plugin/src/KerbIgni.Plugin -c Release   # the plugin: bin/Release/net472/KerbIgni.dll
+dotnet run --project tools/Checks                    # file checks, without the game
+```
+
+Copy `mod/KerbIgni` into `GameData`, and `KerbIgni.dll` into `GameData/KerbIgni/Plugins`.
+
+The planet's maps are drawn by `tools/MapGen` from numbers, not by hand. The specification is in `DEVELOPMENT.md` and the
+project rules are in `AGENTS.md` (both in Russian).
+
+## Support
+
+Report bugs and ideas in [Issues](https://github.com/SergiuszPi/KerbIgni/issues). Please attach the `[KerbIgni]` lines from
+`KSP.log` in the game folder and a list of your mods.
+
+## License
+
+[GNU GPL v3.0](LICENSE). Kerbal Space Program is a trademark of its owner; Igni is an unofficial fan mod and is not
+affiliated with Squad, Intercept Games or Take-Two.
