@@ -37,7 +37,8 @@ namespace KerbIgni
             Transform root = part.transform.Find("model");
             if (root == null || root.Find(HolderName) != null) return;
             PartModel model = kind == "Drive" ? PartModel.Drive() : kind == "Tank" ? PartModel.Tank()
-                : kind == "Gravity" ? PartModel.Gravity() : kind == "Converter" ? PartModel.Converter() : kind == "HeliumTank" ? PartModel.HeliumTank() : null;
+                : kind == "Gravity" ? PartModel.Gravity() : kind == "Converter" ? PartModel.Converter() : kind == "HeliumTank" ? PartModel.HeliumTank()
+                : kind == "Reactor" ? PartModel.Reactor() : null;
             if (model == null) throw new ArgumentException("неизвестный вид детали");
             // Материалы до удаления пустышки: если шейдера нет, в префабе ничего не меняется.
             Material[] materials = Materials();
@@ -61,7 +62,7 @@ namespace KerbIgni
 
             // Столкновения - выпуклый цилиндр по габариту: по самой модели с кольцами физика считала бы долго.
             var collider = Child(holder.transform, "collider").AddComponent<MeshCollider>();
-            collider.sharedMesh = Cylinder(Mathf.Min(bounds.extents.x, 1.25f), bounds.min.y, bounds.max.y);
+            collider.sharedMesh = Cylinder(Mathf.Min(bounds.extents.x, kind == "Reactor" ? 1.875f : 1.25f), bounds.min.y, bounds.max.y);
             collider.convex = true;
 
             if (kind == "Drive")

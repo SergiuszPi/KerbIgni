@@ -44,7 +44,7 @@ namespace KerbIgni
                 double got = 0;
                 foreach (ProtoPartSnapshot part in vessel.protoPartSnapshots)
                     foreach (ProtoPartResourceSnapshot r in part.resources)
-                        if (r.resourceName == Resource) got += r.amount;
+                        if (r.resourceName == Resource || r.resourceName == KerbIgniReactor.Fuel) got += r.amount;
                 if (got < 0.5) return;
                 stock += got;
                 Say("HeliumReceived", "Helium-3 received: {0}. In storage: {1}.", got, stock);
@@ -62,16 +62,18 @@ namespace KerbIgni
             {
                 if (!Limited || ship == null) return;
                 double wanted = 0, loaded = 0;
+                // Баки и реакторы берут из одного запаса.
                 foreach (Part part in ship.parts)
-                {
-                    PartResource r = part.Resources[Resource];
-                    if (r == null || r.amount <= 0) continue;
-                    wanted += r.amount;
-                    double take = Math.Min(r.amount, stock);
-                    r.amount = take;
-                    stock -= take;
-                    loaded += take;
-                }
+                    foreach (string name in new[] { Resource, KerbIgniReactor.Fuel })
+                    {
+                        PartResource r = part.Resources[name];
+                        if (r == null || r.amount <= 0) continue;
+                        wanted += r.amount;
+                        double take = Math.Min(r.amount, stock);
+                        r.amount = take;
+                        stock -= take;
+                        loaded += take;
+                    }
                 if (wanted <= 0) return;
                 Debug.Log("[KerbIgni] Гелий-3 со склада: " + loaded + " из " + wanted + ", осталось " + stock);
                 if (wanted - loaded >= 0.5)
@@ -91,7 +93,7 @@ namespace KerbIgni
         }
     }
 
-    /// <summary>Строка «На складе» в меню бака в сборочном цехе.</summary>
+    /// <summary>Строка «На складе» в меню бака и реактора в сборочном цехе.</summary>
     public class KerbIgniHeliumTank : PartModule
     {
         [KSPField(guiActiveEditor = true, guiActive = false, guiName = "In storage")]

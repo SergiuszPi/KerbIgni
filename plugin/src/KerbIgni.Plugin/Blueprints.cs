@@ -9,7 +9,7 @@ namespace KerbIgni
     /// <summary>
     /// Узлы технологий звездолёта (этап 6, DEVELOPMENT.md §10): «Чертежи» с ценой 0, который открывает только кербонавт у
     /// развалин (BlueprintsFinder), и узлы за науку: теория антиматерии, от неё производство и хранение, за хранением двигатель;
-    /// теория термояда, за ней добыча гелия-3;
+    /// теория термояда, за ней добыча гелия-3 и реактор;
     /// теория гравитации с искусственной гравитацией и теория антигравитации, за которой ничего нет. Пока теория не изучена, всё за ней скрыто (постфикс на RDNode.UpdateGraphics). Дерево не подменяется файлом TechTree.cfg:
     /// это сломало бы чужие моды, правящие дерево, поэтому узлы добавляет постфикс Harmony на RDTechTree.GetTechNodesFromDB.
     /// Второй постфикс, на ResearchAndDevelopment.OnLoad, кладёт запись узлов в состоянии Unavailable в старых сохранениях:
@@ -22,7 +22,8 @@ namespace KerbIgni
         public const string BlueprintsId = "kerbIgniBlueprints", DriveId = "kerbIgniDrive", FuelId = "kerbIgniFuel",
             ConverterId = "kerbIgniConverter", TheoryId = "kerbIgniAntimatterTheory",
             FusionTheoryId = "kerbIgniFusionTheory", HeliumId = "kerbIgniHelium",
-            GravityTheoryId = "kerbIgniGravityTheory", GravityId = "kerbIgniGravity", AntigravityId = "kerbIgniAntigravity";
+            GravityTheoryId = "kerbIgniGravityTheory", GravityId = "kerbIgniGravity", AntigravityId = "kerbIgniAntigravity",
+            ReactorId = "kerbIgniReactor";
 
         private struct Node
         {
@@ -43,6 +44,7 @@ namespace KerbIgni
             new Node { Id = DriveId, Name = "Drive", Icon = "KerbIgni/Icons/nodeDrive", Parent = FuelId, Pos = "-40,900,0", Cost = 1500, Theory = TheoryId },
             new Node { Id = FusionTheoryId, Name = "FusionTheory", Icon = "KerbIgni/Icons/nodeFusionTheory", Parent = BlueprintsId, Pos = "-480,700,0", Cost = 1000 },
             new Node { Id = HeliumId, Name = "Helium", Icon = "KerbIgni/Icons/nodeHelium", Parent = FusionTheoryId, Pos = "-260,700,0", Cost = 300, Theory = FusionTheoryId },
+            new Node { Id = ReactorId, Name = "Reactor", Icon = "KerbIgni/Icons/nodeReactor", Parent = HeliumId, Pos = "-40,700,0", Cost = 2000, Theory = FusionTheoryId },
             new Node { Id = GravityTheoryId, Name = "GravityTheory", Icon = "KerbIgni/Icons/nodeGravityTheory", Parent = BlueprintsId, Pos = "-480,1250,0", Cost = 1000 },
             new Node { Id = GravityId, Name = "Gravity", Icon = "KerbIgni/Icons/nodeGravity", Parent = GravityTheoryId, Pos = "-260,1250,0", Cost = 1000, Theory = GravityTheoryId },
             // Шутка (решено автором 2026-12-22): после изучения только сообщение, узлов за ним нет.
