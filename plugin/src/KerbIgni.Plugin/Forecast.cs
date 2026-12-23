@@ -8,6 +8,35 @@ using UnityEngine;
 namespace KerbIgni
 {
     /// <summary>
+    /// «Прогноз» для окна настроек Kerb Navigator (2026-12-24): при убранной кнопке Игни до прогноза, предупреждения и
+    /// «Извержения опасны» было не добраться. Навигатор ищет класс и члены по именам, как у настроек планеты: не
+    /// переименовывать.
+    /// </summary>
+    [KSPAddon(KSPAddon.Startup.MainMenu, true)]
+    public class ForecastPage : MonoBehaviour
+    {
+        internal static ForecastPage Instance { get; private set; }
+
+        internal bool Ready => Season.Ready;
+
+        private IgniSkin _skin;
+
+        private void Awake()
+        {
+            Instance = this;
+            DontDestroyOnLoad(this);
+        }
+
+        internal void Draw()
+        {
+            if (_skin == null || _skin.Stale) _skin = new IgniSkin();
+            // Только на раскладке: между проходами одного кадра число строк меняться не должно.
+            if (Event.current.type == EventType.Layout) Forecast.Refresh();
+            Forecast.Draw(_skin, IgniWindow.ContentWidth);
+        }
+    }
+
+    /// <summary>
     /// Вкладка «Прогноз» окна Игни (2026-12-23): когда извержение и когда Кербол взойдёт или зайдёт над аппаратом. Тексты
     /// готовит Refresh из Update: между проходами одного кадра IMGUI число строк меняться не должно.
     /// </summary>
