@@ -43,6 +43,13 @@ namespace KerbIgni
             public bool Large, Far, Mid;
             public float Strength;
             public double Priority;   // кто остаётся, когда струй на панели меньше, чем мест
+            public double Lake = -1;  // высота земли в чаше кратера, м: в сезон озеро поднимается и такую струю заливает
+            // Струя без сезона: он умножает эти числа, а потом они возвращаются.
+            public ParticleSystem Steam;
+            public float Rate;
+            public int Most;
+            public Color Color;
+            public float Dense = 1;
         }
 
         // null - в ячейке фумаролы нет; хранится, чтобы не спрашивать высоту рельефа заново.
@@ -147,9 +154,12 @@ namespace KerbIgni
 
             Vector3d here = VesselBody(vessel);
             _wanted.Clear();
-            Collect(here, _cells, Cell, Range, false, false, Mathf.RoundToInt(VolcanoTuning.MaxVents));
-            Collect(here, _midCells, MidCell, MidRange, true, false, Mathf.RoundToInt(VolcanoTuning.MidVents));
-            Collect(here, _farCells, FarCell, FarRange, false, true, Mathf.RoundToInt(VolcanoTuning.FogVents));
+            // Сезон поднимает предел числа, а не густоту мест: прежние струи остаются на своих местах, новые добавляются
+            // дальше двух ячеек от аппарата, где конусы не возникнут под ним (2026-12-23).
+            float more = SeasonNow.Factor(SeasonTuning.Vents);
+            Collect(here, _cells, Cell, Range, false, false, Mathf.RoundToInt(VolcanoTuning.MaxVents * more));
+            Collect(here, _midCells, MidCell, MidRange, true, false, Mathf.RoundToInt(VolcanoTuning.MidVents * more));
+            Collect(here, _farCells, FarCell, FarRange, false, true, Mathf.RoundToInt(VolcanoTuning.FogVents * more));
 
             _gone.Clear();
             foreach (Vent vent in _active.Keys)
@@ -166,7 +176,10 @@ namespace KerbIgni
                 _active.Remove(vent);
             }
             foreach (Vent vent in _wanted)
+            {
                 if (!_active.ContainsKey(vent)) _active[vent] = Create(vent);
+                Thicken(vent);
+            }
             _hisses.RemoveAll(h => h == null);
         }
 
@@ -185,7 +198,7 @@ namespace KerbIgni
             {
                 var key = center + new Vector3Int(x, y, z);
                 if (!cells.TryGetValue(key, out Vent vent)) cells[key] = vent = Make(key, cell, mid, far);
-                if (vent != null && (vent.Body - here).magnitude < range) _near.Add(vent);
+                if (vent != null && (vent.Body - here).magnitude < range && (vent.Lake < 0 || vent.Lake >= LavaLake.Level)) _near.Add(vent);
             }
             _near.Sort((a, b) => Rank(a).CompareTo(Rank(b)));
             // 2026-12-17: набор брался по жребию без учёта близости, и при ходьбе новая фумарола с лучшим жребием вытесняла
@@ -197,6 +210,31 @@ namespace KerbIgni
                 if ((vent.Body - here).magnitude < pin) { _wanted.Add(vent); taken++; }
             foreach (Vent vent in _near)
                 if (taken < most && (vent.Body - here).magnitude >= pin) { _wanted.Add(vent); taken++; }
+        }
+
+        // Густота пара по сезону, на живой струе: пересборка мигала бы. Поровну частицами и плотностью: одни частицы на пике
+        // стоили бы кадров.
+        private static void Thicken(Vent vent)
+        {
+            float dense = Mathf.Sqrt(SeasonNow.Factor(SeasonTuning.Steam));
+            if (vent.Steam == null || Mathf.Abs(dense - vent.Dense) < 0.005f && (dense != 1 || vent.Dense == 1)) return;
+            vent.Dense = dense;
+            var main = vent.Steam.main;
+            main.maxParticles = Mathf.CeilToInt(vent.Most * dense);
+            Color color = vent.Color;
+            color.a = Mathf.Clamp01(color.a * dense);
+            main.startColor = color;
+            var emission = vent.Steam.emission;
+            emission.rateOverTime = vent.Rate * dense;
+        }
+
+        private static void Remember(Vent vent, ParticleSystem steam, Color color, float rate, int most)
+        {
+            vent.Steam = steam;
+            vent.Color = color;
+            vent.Rate = rate;
+            vent.Most = most;
+            vent.Dense = 1;
         }
 
         // Крупные видно издалека, поэтому прореживаются вдвое реже.
@@ -233,8 +271,8 @@ namespace KerbIgni
             double ground = Ground(lat, lon);
             // Под лавой ближней фумаролы нет: ни в морях, ни в озере кратера. Туман же лежит и над лавой - она тоже
             // выделяет серу, и без этого над морем было бы чисто.
-            bool lake = fromSub < 8500 && ground < LavaLake.Level;
-            if (far) ground = lake ? LavaLake.Level : Math.Max(ground, 0);
+            bool lake = fromSub < 8500 && ground < LavaLake.BaseLevel;
+            if (far) ground = lake ? LavaLake.BaseLevel : Math.Max(ground, 0);
             else if (ground < 2 || lake) return null;
 
             bool large = random.NextDouble() < (volcano || rift ? 0.3 : 0.08);
@@ -245,6 +283,7 @@ namespace KerbIgni
                 Far = far,
                 Mid = mid,
                 Priority = random.NextDouble(),
+                Lake = !far && fromSub < 8500 ? ground : -1,
                 Strength = (float)(0.7 + 0.6 * random.NextDouble()) * (volcano ? 1.4f : 1)
             };
         }
@@ -282,7 +321,9 @@ namespace KerbIgni
             if (steam == null) return go;
             Shape(steam, (Vector3)up, speed, life);
             // Дальней струе частиц нужно меньше: клубы крупнее и смотрят на неё издалека.
-            Steady(steam, life, (vent.Mid ? 4f / 7 : vent.Large ? 10f / 7 : 1) * VolcanoTuning.SteamRate, vent.Mid ? 120 : 260);
+            float rate = (vent.Mid ? 4f / 7 : vent.Large ? 10f / 7 : 1) * VolcanoTuning.SteamRate;
+            Steady(steam, life, rate, vent.Mid ? 120 : 260);
+            Remember(vent, steam, color, rate, vent.Mid ? 120 : 260);
             if (vent.Large && !vent.Mid) Hiss(go);
             return go;
         }
@@ -298,6 +339,7 @@ namespace KerbIgni
             if (fog == null) return;
             Drift(fog, up, 0, 0.25f);
             Steady(fog, life, 0.8f, 36);
+            Remember(vent, fog, color, 0.8f, 36);
         }
 
         // Пар тормозит кверху и копится там шапкой, ветер кренит струю, шум клубит её края. Было (2026-12-16) - ровные

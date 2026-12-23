@@ -45,7 +45,7 @@ namespace KerbIgni
     }
 
     /// <summary>
-    /// Вкладки «Эффекты», «Кристаллы» и «Фонтаны» окна Игни: ползунки действуют в полёте у Игни. Плотность и громкость
+    /// Вкладки «Эффекты», «Кристаллы», «Фонтаны» и «Сезон» окна Игни: ползунки действуют в полёте у Игни. Плотность и громкость
     /// без игры не увидеть, а каждая проба через код стоила бы перезапуска. До 2026-12-23 это были три своих окна, которые
     /// включал Kerb Navigator.
     /// </summary>
@@ -69,7 +69,7 @@ namespace KerbIgni
 
         // Когда пересобрать струи: не на каждом шаге ползунка, а после паузы.
         private float _rebuildAt = -1;
-        private static Slider[] _crystalSliders, _fountainSliders;
+        private static Slider[] _crystalSliders, _fountainSliders, _seasonSliders;
 
         private static Slider S(string key, string label, float min, float max, Func<float> get, Action<float> set,
             bool vents = false)
@@ -132,6 +132,7 @@ namespace KerbIgni
             ApplySaved(Sliders, "volcano_tuned.txt");
             ApplySaved(CrystalSliders, "volcano_tuned.txt");
             ApplySaved(FountainSliders, "fountain_tuned.txt");
+            ApplySaved(SeasonSliders, "season_tuned.txt");
             VolcanoTuning.ApplyBubbles();
         }
 
@@ -164,6 +165,25 @@ namespace KerbIgni
             S("Volume", "Звук: громкость", 0, 2, () => FountainTuning.Volume, v => FountainTuning.Volume = v),
         });
 
+        // Сезон на земле (2026-12-23): своя вкладка и своя запись. Все числа - значения на пике сезона.
+        private static Slider[] SeasonSliders => _seasonSliders ?? (_seasonSliders = new[]
+        {
+            S("SeasonFountainHeight", "Фонтаны: высота, раз", 1, 4, () => SeasonTuning.FountainHeight, v => SeasonTuning.FountainHeight = v),
+            S("SeasonFountainRate", "Фонтаны: частота, раз", 1, 4, () => SeasonTuning.FountainRate, v => SeasonTuning.FountainRate = v),
+            S("SeasonVents", "Струи: число, раз", 1, 2, () => SeasonTuning.Vents, v => SeasonTuning.Vents = v),
+            S("SeasonSteam", "Пар и туман: густота, раз", 1, 3, () => SeasonTuning.Steam, v => SeasonTuning.Steam = v),
+            S("SeasonLakeRise", "Озеро в кратере: подъём, м", 0, 240, () => SeasonTuning.LakeRise, v => SeasonTuning.LakeRise = v),
+            S("SeasonRumble", "Гул: громкость", 0, 1, () => SeasonTuning.Rumble, v => SeasonTuning.Rumble = v),
+            S("SeasonTremorChance", "Толчки: частота (0 - нет)", 0, 1, () => SeasonTuning.TremorChance, v => SeasonTuning.TremorChance = v),
+            S("SeasonShake", "Толчки: дрожь камеры", 0, 2, () => SeasonTuning.Shake, v => SeasonTuning.Shake = v),
+            S("SeasonSway", "Толчки: качание аппарата, м/с²", 0, 1, () => SeasonTuning.Sway, v => SeasonTuning.Sway = v),
+            S("SeasonBombChance", "Бомбы: частота (0 - нет)", 0, 1, () => SeasonTuning.BombChance, v => SeasonTuning.BombChance = v),
+            S("SeasonBombClose", "Бомбы: доля близких", 0, 1, () => SeasonTuning.BombClose, v => SeasonTuning.BombClose = v),
+            S("SeasonBombDirect", "Бомбы: доля прямых попаданий", 0, 1, () => SeasonTuning.BombDirect, v => SeasonTuning.BombDirect = v),
+            S("SeasonBombSize", "Бомбы: размер глыбы, м", 0.5f, 6, () => SeasonTuning.BombSize, v => SeasonTuning.BombSize = v),
+            S("SeasonBombVolume", "Бомбы: громкость", 0, 2, () => SeasonTuning.BombVolume, v => SeasonTuning.BombVolume = v),
+        });
+
         private void Awake() => Instance = this;
 
         private void Update()
@@ -191,26 +211,36 @@ namespace KerbIgni
 
         internal void DrawFountainButtons()
         {
-            if (IgniWindow.FooterButton(Loc.T("btn_save", "Записать"))) SaveFountains();
+            if (IgniWindow.FooterButton(Loc.T("btn_save", "Записать"))) SaveOwn(FountainSliders, "fountain_tuned.txt");
             if (IgniWindow.FooterButton(Loc.T("btn_reset", "Вернуть исходное")))
                 foreach (Slider s in FountainSliders) Change(s, s.Start);
         }
 
-        private static void SaveFountains()
+        internal void DrawSeason() => DrawSliders(SeasonSliders);
+
+        internal void DrawSeasonButtons()
+        {
+            if (IgniWindow.FooterButton(Loc.T("btn_save", "Записать"))) SaveOwn(SeasonSliders, "season_tuned.txt");
+            if (IgniWindow.FooterButton(Loc.T("btn_reset", "Вернуть исходное")))
+                foreach (Slider s in SeasonSliders) Change(s, s.Start);
+        }
+
+        // Вкладка со своим файлом: фонтаны и сезон.
+        private static void SaveOwn(Slider[] list, string file)
         {
             var text = new StringBuilder(TunedFile.Header);
-            foreach (Slider s in FountainSliders)
+            foreach (Slider s in list)
                 text.Append(s.Key).Append(" = ").Append(s.Get().ToString("0.###", CultureInfo.InvariantCulture)).Append('\n');
             try
             {
-                File.WriteAllText(LavaAssets.Data + "fountain_tuned.txt", text.ToString(), new UTF8Encoding(false));
-                ScreenMessages.PostScreenMessage(Loc.T("msg_saved", "Записано в PluginData/{0}", "fountain_tuned.txt"), 4f);
+                File.WriteAllText(LavaAssets.Data + file, text.ToString(), new UTF8Encoding(false));
+                ScreenMessages.PostScreenMessage(Loc.T("msg_saved", "Записано в PluginData/{0}", file), 4f);
             }
             catch (IOException e)
             {
                 ScreenMessages.PostScreenMessage(Loc.T("msg_failed", "Не записалось: {0}", e.Message), 6f);
             }
-            Debug.Log("[KerbIgni] Подобранные фонтаны:\n" + text);
+            Debug.Log("[KerbIgni] Подобранные числа " + file + ":\n" + text);
         }
 
         internal void DrawCrystals()

@@ -14,7 +14,14 @@ namespace KerbIgni
         // Центр кратера в игровых координатах: подсолнечная точка карты (tools/MapGen/Params.cs).
         private const double Latitude = 0, Longitude = -90;
         // Дно кратера на 6200 м; выше этой отметки карта цвета лаву уже не рисует (LavaLakeLevel - 50), м.
-        public const double Level = 6450;
+        public const double BaseLevel = 6450;
+        /// <summary>
+        /// Уровень сейчас, м: в сезон озеро поднимается (2026-12-23). Дно остаётся на месте, а берег по склону чаши уходит
+        /// выше. Что строится надолго (россыпи, места фумарол), берёт BaseLevel: иначе после сезона на берегу была бы пустая полоса.
+        /// </summary>
+        public static double Level => LevelAt(SeasonNow.Strength);
+        /// <summary>Уровень при силе сезона strength.</summary>
+        public static double LevelAt(double strength) => BaseLevel + SeasonTuning.LakeRise * strength;
         // Дальше от центра склоны снаружи вулкана тоже ниже уровня, м.
         private const double Radius = 8500;
 
@@ -35,7 +42,7 @@ namespace KerbIgni
             _lake = new Material(sea);
             DontDestroyOnLoad(_lake);
             _lake.SetFloat("_Lake", 1);
-            _lake.SetFloat("_LakeLevel", (float)Level);
+            _lake.SetFloat("_LakeLevel", (float)BaseLevel);
             // Та же поверхность, что у земли: сдвиг по глубине, чтобы лава не мерцала с ней.
             _lake.SetFloat("_DepthOffset", -2);
         }
@@ -52,7 +59,8 @@ namespace KerbIgni
         /// <summary>Деталь лежит в озере: касается земли в чаше ниже уровня лавы.</summary>
         public static bool Touches(Part part)
         {
-            return part.GroundContact && part.vessel.terrainAltitude < Level
+            // Подъём лавы - тоже урон от извержения: с выключенной опасностью жжёт только обычный берег.
+            return part.GroundContact && part.vessel.terrainAltitude < (SeasonNow.Danger ? Level : BaseLevel)
                 && Above(part.vessel.mainBody, part.vessel.CoMD);
         }
 
@@ -64,6 +72,7 @@ namespace KerbIgni
             // Издалека озеро видно по карте цвета, лишний проход по кускам не нужен.
             Vector3d center = _body.position + _body.GetSurfaceNVector(Latitude, Longitude) * (_body.Radius + Level);
             if ((vessel.CoMD - center).magnitude > 60000) return;
+            _lake.SetFloat("_LakeLevel", (float)Level);
             foreach (PQ quad in surface.quads)
                 Cover(quad, center);
         }

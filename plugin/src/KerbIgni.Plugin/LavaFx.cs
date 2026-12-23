@@ -112,6 +112,26 @@ namespace KerbIgni
             Object.Destroy(root, 8);
         }
 
+        /// <summary>
+        /// Удар вулканической бомбы о землю (2026-12-23): раскалённые осколки, вспышка и столб пыли. Size - поперечник глыбы, м.
+        /// </summary>
+        public static void Impact(CelestialBody body, Vector3 position, float size)
+        {
+            Vector3 up = (position - (Vector3)body.position).normalized;
+            var root = new GameObject("KerbIgniImpact");
+            root.transform.SetParent(body.bodyTransform, true);
+            root.transform.position = position;
+            float gravity = (float)(body.GeeASL * PhysicsGlobals.GravitationalAcceleration);
+
+            Burst(Emitter(root.transform, body, up, true, new Color(1, 0.5f, 0.1f), 2, 6, 6, 26, 0.12f * size, 0.4f * size, 55,
+                0.4f * size, 1, gravity), 140);
+            Burst(Emitter(root.transform, body, up, true, new Color(1, 0.6f, 0.2f, 0.9f), 0.25f, 0.7f, 1, 6, 2 * size, 4 * size, 70,
+                0.4f * size, 1.6f, 0), 14);
+            Burst(Emitter(root.transform, body, up, false, new Color(0.17f, 0.14f, 0.12f, 0.6f), 4, 10, 2, 14, 2.5f * size, 6 * size,
+                50, 0.6f * size, 3, 0), 60);
+            Object.Destroy(root, 11);
+        }
+
         private static void Burst(ParticleSystem ps, int count)
         {
             if (ps == null) return;

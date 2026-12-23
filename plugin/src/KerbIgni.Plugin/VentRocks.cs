@@ -16,6 +16,10 @@ namespace KerbIgni
         public static readonly System.Collections.Generic.List<GameObject> Live = new System.Collections.Generic.List<GameObject>();
         private const int Variants = 4;
         private static Mesh[] _rock, _glow;
+        // Ступени остывания бомбы: яркость лежит в цветах вершин, общий материал на глыбу не меняется.
+        private const int BombGlows = 8;
+        private static Mesh[] _bomb;
+        private static Mesh[][] _bombGlow;
         private static Material _rockMaterial, _glowMaterial;
 
         /// <summary>Конус и глыбы на месте жерла; size - радиус конуса, м.</summary>
@@ -31,6 +35,37 @@ namespace KerbIgni
             root.transform.localScale = Vector3.one * size;
             Part(root, RockPart, _rock[variant], _rockMaterial);
             Part(root, "Glow", _glow[variant], _glowMaterial);
+        }
+
+        /// <summary>
+        /// Глыба вулканической бомбы (2026-12-23) поперечником size м, низ - в начале координат parent. Возвращает её саму;
+        /// без шейдеров игры - null.
+        /// </summary>
+        public static GameObject Bomb(Transform parent, Vector3 up, float size, double seed)
+        {
+            if (!Prepare()) return null;
+            var root = new GameObject("KerbIgniBomb");
+            root.transform.SetParent(parent, false);
+            root.transform.rotation = Quaternion.FromToRotation(Vector3.up, up) * Quaternion.Euler(0, (float)(seed * 7919 % 1 * 360), 0);
+            root.transform.localScale = Vector3.one * size;
+            Part(root, RockPart, BombMesh(seed), _rockMaterial);
+            Part(root, GlowPart, _bombGlow[BombVariant(seed)][BombGlows - 1], _glowMaterial);
+            return root;
+        }
+
+        private const string GlowPart = "Glow";
+        private static int BombVariant(double seed) => (int)(seed * 1000) % Variants;
+
+        /// <summary>Сетка глыбы, она же для коллайдера.</summary>
+        public static Mesh BombMesh(double seed) => _bomb[BombVariant(seed)];
+
+        /// <summary>Свечение глыбы по свежести, 0..1.</summary>
+        public static void Cool(GameObject bomb, double seed, double freshness)
+        {
+            Transform glow = bomb.transform.Find(GlowPart);
+            int level = Mathf.CeilToInt((float)freshness * BombGlows) - 1;
+            glow.gameObject.SetActive(level >= 0);
+            if (level >= 0) glow.GetComponent<MeshFilter>().sharedMesh = _bombGlow[BombVariant(seed)][level];
         }
 
         private static void Part(GameObject root, string name, Mesh mesh, Material material)
@@ -87,6 +122,22 @@ namespace KerbIgni
                 _glow[v] = glow.ToMesh("KerbIgniRockGlow" + v, false);
                 Object.DontDestroyOnLoad(_rock[v]);
                 Object.DontDestroyOnLoad(_glow[v]);
+            }
+            _bomb = new Mesh[Variants];
+            _bombGlow = new Mesh[Variants][];
+            for (int v = 0; v < Variants; v++)
+            {
+                var rock = new Builder();
+                var glow = new Builder();
+                Boulder(new System.Random(5231 + v * 101), rock, glow, new Vector3(0, 0.3f, 0), 0.5f, 0.9, 0.8);
+                _bomb[v] = rock.ToMesh("KerbIgniBomb" + v, true);
+                Object.DontDestroyOnLoad(_bomb[v]);
+                _bombGlow[v] = new Mesh[BombGlows];
+                for (int k = 0; k < BombGlows; k++)
+                {
+                    _bombGlow[v][k] = glow.ToMesh("KerbIgniBombGlow" + v, false, (k + 1f) / BombGlows);
+                    Object.DontDestroyOnLoad(_bombGlow[v][k]);
+                }
             }
             return true;
         }
@@ -194,7 +245,8 @@ namespace KerbIgni
             glow.Ribbon(a + push, b + push, hint, 0.035f, Core);
         }
 
-        private static void Boulder(System.Random random, Builder rock, Builder glow, Vector3 c, float r)
+        // side и rim - доля рёбер с трещинами: между кольцами и по верхнему кольцу.
+        private static void Boulder(System.Random random, Builder rock, Builder glow, Vector3 c, float r, double side = 0.45, double rim = 0.3)
         {
             const int n = 6;
             Vector3 stretch = new Vector3(Noise(random, 0.25f), Noise(random, 0.2f), Noise(random, 0.25f));
@@ -230,8 +282,8 @@ namespace KerbIgni
             for (int i = 0; i < n; i++)
             {
                 int j = (i + 1) % n;
-                if (random.NextDouble() < 0.45) Seam(glow, ring[0][i], ring[1][i], c, r);
-                if (random.NextDouble() < 0.3) Seam(glow, ring[0][i], ring[0][j], c, r);
+                if (random.NextDouble() < side) Seam(glow, ring[0][i], ring[1][i], c, r);
+                if (random.NextDouble() < rim) Seam(glow, ring[0][i], ring[0][j], c, r);
             }
         }
 
@@ -291,11 +343,13 @@ namespace KerbIgni
                 }
             }
 
-            public Mesh ToMesh(string name, bool normals)
+            /// <summary>light - жар трещин, 0..1: остывая, они тускнеют и краснеют.</summary>
+            public Mesh ToMesh(string name, bool normals, float light = 1)
             {
                 var mesh = new Mesh { name = name };
                 mesh.SetVertices(_vertices);
-                mesh.SetColors(_colors);
+                mesh.SetColors(light >= 1 ? _colors
+                    : _colors.ConvertAll(c => new Color(c.r, c.g * (0.3f + 0.7f * light), c.b * light, c.a * (0.15f + 0.85f * light))));
                 mesh.SetUVs(0, _uv);
                 mesh.SetTriangles(_triangles, 0);
                 if (normals) mesh.RecalculateNormals();

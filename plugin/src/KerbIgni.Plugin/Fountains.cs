@@ -47,8 +47,10 @@ namespace KerbIgni
                 return;
             if (Time.time < _nextFountain) return;
             // Интервал случайный, иначе фонтаны бьют в такт.
-            _nextFountain = Time.time + Random.Range(0.5f, 1.5f) / FountainTuning.Rate;
-            if (_active >= Mathf.RoundToInt(FountainTuning.MaxActive)) return;
+            // Сезон (2026-12-23) умножает и предел: высокие струи живут дольше, и прежний предел съел бы всю прибавку частоты.
+            float more = SeasonNow.Factor(SeasonTuning.FountainRate);
+            _nextFountain = Time.time + Random.Range(0.5f, 1.5f) / (FountainTuning.Rate * more);
+            if (_active >= Mathf.RoundToInt(FountainTuning.MaxActive * more)) return;
             Launch(vessel);
         }
 
@@ -88,7 +90,8 @@ namespace KerbIgni
         private void Fire(Vector3 position, Vector3 up, float distance)
         {
             float gravity = (float)(_body.GeeASL * PhysicsGlobals.GravitationalAcceleration);
-            float height = Random.Range(FountainTuning.MinHeight, FountainTuning.MaxHeight) * FountainTuning.Height;
+            float height = Random.Range(FountainTuning.MinHeight, FountainTuning.MaxHeight) * FountainTuning.Height
+                * SeasonNow.Factor(SeasonTuning.FountainHeight);
             if (height < 1 || gravity <= 0) return;
             // Высота подъёма h = v^2 / 2g: скорость берётся из неё, чтобы ползунок высоты был в метрах.
             float speed = Mathf.Sqrt(2 * gravity * height);

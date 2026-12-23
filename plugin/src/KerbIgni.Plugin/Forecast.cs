@@ -13,37 +13,68 @@ namespace KerbIgni
     /// </summary>
     internal static class Forecast
     {
-        private const string SettingsFile = "forecast_tuned.txt", AlarmKey = "Alarm";
+        private const string SettingsFile = "forecast_tuned.txt", AlarmKey = "Alarm", DangerKey = "Danger";
         private const float Interval = 0.5f;
 
         private static readonly List<string> SeasonLines = new List<string>(), SunLines = new List<string>();
         private static readonly Horizon Ground = new Horizon();
         private static float _next;
-        private static bool _loaded, _alarm = true;
+        private static bool _loaded, _alarm = true, _danger = true;
 
         /// <summary>Предупреждать ли об извержении и останавливать ли ускорение. Это настройка игрока, а не сохранения.</summary>
         public static bool Alarm
         {
             get
             {
-                if (_loaded) return _alarm;
-                _loaded = true;
-                if (TunedFile.ReadCurrent(SettingsFile).TryGetValue(AlarmKey, out string text)) _alarm = text != "0";
+                Load();
                 return _alarm;
             }
             private set
             {
-                _loaded = true;
+                Load();
                 _alarm = value;
-                try
-                {
-                    File.WriteAllText(TunedFile.Path(SettingsFile), TunedFile.Header + AlarmKey + " = " + (value ? "1" : "0") + "\n",
-                        new UTF8Encoding(false));
-                }
-                catch (Exception e) when (e is IOException || e is UnauthorizedAccessException)
-                {
-                    ScreenMessages.PostScreenMessage(Loc.T("msg_failed", "Не записалось: {0}", e.Message), 6f);
-                }
+                Save();
+            }
+        }
+
+        /// <summary>
+        /// «Извержения опасны» (2026-12-23): выключено - вид сезона остаётся, а урона и толчков нет. Настройка игрока на все
+        /// сохранения, как и предупреждение.
+        /// </summary>
+        public static bool Danger
+        {
+            get
+            {
+                Load();
+                return _danger;
+            }
+            private set
+            {
+                Load();
+                _danger = value;
+                Save();
+            }
+        }
+
+        private static void Load()
+        {
+            if (_loaded) return;
+            _loaded = true;
+            Dictionary<string, string> saved = TunedFile.ReadCurrent(SettingsFile);
+            if (saved.TryGetValue(AlarmKey, out string alarm)) _alarm = alarm != "0";
+            if (saved.TryGetValue(DangerKey, out string danger)) _danger = danger != "0";
+        }
+
+        private static void Save()
+        {
+            try
+            {
+                File.WriteAllText(TunedFile.Path(SettingsFile), TunedFile.Header + AlarmKey + " = " + (_alarm ? "1" : "0") + "\n"
+                    + DangerKey + " = " + (_danger ? "1" : "0") + "\n", new UTF8Encoding(false));
+            }
+            catch (Exception e) when (e is IOException || e is UnauthorizedAccessException)
+            {
+                ScreenMessages.PostScreenMessage(Loc.T("msg_failed", "Не записалось: {0}", e.Message), 6f);
             }
         }
 
@@ -107,6 +138,11 @@ namespace KerbIgni
             GUILayout.Label(Loc.Story("AlarmInfo"), skin.Paragraph, wide);
             bool on = Alarm;
             if (GUILayout.Button(Loc.Story(on ? "AlarmOn" : "AlarmOff"), GUILayout.ExpandWidth(false))) Alarm = !on;
+            skin.Separator();
+            GUILayout.Label(Loc.Story("DangerHead"), skin.Header, wide);
+            GUILayout.Label(Loc.Story("DangerInfo"), skin.Paragraph, wide);
+            bool danger = Danger;
+            if (GUILayout.Button(Loc.Story(danger ? "DangerOn" : "DangerOff"), GUILayout.ExpandWidth(false))) Danger = !danger;
         }
 
         /// <summary>

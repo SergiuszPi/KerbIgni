@@ -534,7 +534,7 @@ namespace KerbIgni
                 double ground = _body.TerrainAltitude(lat, lon, true);
                 // Ни под водой, ни в озере кратера: как у фумарол.
                 double fromSub = Vector3d.Angle(c.Point.normalized, ToBody(0, SubLongitude)) * Math.PI / 180 * radius;
-                if (ground < 2 || (fromSub < 8500 && ground < LavaLake.Level)) continue;
+                if (ground < 2 || (fromSub < 8500 && ground < LavaLake.BaseLevel)) continue;
 
                 Vector3d up = _body.GetSurfaceNVector(lat, lon);
                 if (!TryLand(lat, lon, up, ground, chunk.Distance, rule.Group.ToString(), out ground)) continue;

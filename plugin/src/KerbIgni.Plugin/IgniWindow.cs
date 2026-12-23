@@ -21,7 +21,7 @@ namespace KerbIgni
     public class IgniWindow : MonoBehaviour
     {
         private enum Page { History, Forecast, Planet }
-        private enum Look { Atmo, Surface, Volcano, Crystal, Fountain }
+        private enum Look { Atmo, Surface, Volcano, Crystal, Fountain, Season }
 
         private const string Lock = "KerbIgniWindow", BodyName = "Igni";
         private const int WindowId = 12230717;
@@ -383,7 +383,8 @@ namespace KerbIgni
             {
                 if (_look == Look.Volcano) VolcanoTuner.Instance.Draw();
                 else if (_look == Look.Crystal) VolcanoTuner.Instance.DrawCrystals();
-                else VolcanoTuner.Instance.DrawFountains();
+                else if (_look == Look.Fountain) VolcanoTuner.Instance.DrawFountains();
+                else VolcanoTuner.Instance.DrawSeason();
             }
             else GUILayout.Label(Loc.Story("NoteFlight"), _skin.Paragraph, GUILayout.Width(width));
 
@@ -408,7 +409,8 @@ namespace KerbIgni
             {
                 if (_look == Look.Volcano) VolcanoTuner.Instance.DrawButtons();
                 else if (_look == Look.Crystal) VolcanoTuner.Instance.DrawCrystalButtons();
-                else VolcanoTuner.Instance.DrawFountainButtons();
+                else if (_look == Look.Fountain) VolcanoTuner.Instance.DrawFountainButtons();
+                else VolcanoTuner.Instance.DrawSeasonButtons();
             }
         }
 

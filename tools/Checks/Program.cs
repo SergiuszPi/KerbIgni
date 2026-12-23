@@ -347,6 +347,144 @@ Report.Section("Календарь: сезон и солнце", () =>
     Report.That(Math.Abs(south - 180) < 1e-6 && Math.Abs(eastward - 90) < 1e-6, $"азимуты {south:0.0} и {eastward:0.0}, нужно 180 и 90");
 });
 
+Report.Section("Сезон на земле: бомбы, толчки, сила", () =>
+{
+    IgniOrbit o = OrbitFromConfig();
+    const double radius = 180000, gravity = 0.275 * 9.80665;
+    SeasonSpan season = SeasonSpan.At(o, o.Period);
+    double peak = season.Peak;
+    long first = GroundRules.SlotOf(season.Start), last = GroundRules.SlotOf(season.End);
+
+    // Вне сезона множитель ровно 1: числа игрока возвращаются как были.
+    Report.That(GroundRules.Factor(0, 2) == 1 && GroundRules.Factor(1, 2) == 2 && GroundRules.Factor(0.5, 1) == 1, "множитель сезона: вне сезона должен быть 1, на пике - заданный");
+
+    // Место: туда и обратно, и расстояние по шару то же, что по плоскости.
+    foreach (var (x, y) in new[] { (0.0, 0.0), (12000.0, -3000.0), (-59000.0, 10000.0), (0.0, 60000.0), (-1.0, 1.0) })
+    {
+        GroundRules.ToLatLon(radius, x, y, out double lat, out double lon);
+        GroundRules.FromLatLon(radius, lat, lon, out double bx, out double by);
+        Report.That(Math.Abs(bx - x) < 0.01 && Math.Abs(by - y) < 0.01, $"место {x}, {y} вернулось как {bx:0.00}, {by:0.00}");
+        double cos = Math.Cos(lat * Math.PI / 180) * Math.Cos((lon + 90) * Math.PI / 180);
+        Report.That(Math.Abs(Math.Acos(Math.Min(1, cos)) * radius - Math.Sqrt(x * x + y * y)) < 1, $"место {x}, {y}: расстояние до вулкана не сохранилось");
+    }
+    GroundRules.ToLatLon(radius, 1000, 1000, out double northLat, out double eastLon);
+    Report.That(northLat > 0 && eastLon > -90, "север или восток перепутаны");
+
+    // Дальность и частота.
+    Report.That(GroundRules.BombChanceAt(1, 60000, 0.9) == 0 && GroundRules.BombChanceAt(1, 59000, 0.9) > 0, "бомбы падают не до 60 км");
+    Report.That(GroundRules.BombChanceAt(0, 0, 0.9) == 0 && GroundRules.BombChanceAt(1, 0, 0.9) == 0.9, "доля бомб у вулкана не та");
+    Report.That(GroundRules.BombChanceAt(1, 0, 5) == 1, "доля бомб больше единицы");
+
+    // Весь сезон у нескольких стоянок, и с нацеливанием: ближе BombNear - не чаще одной в 30 с.
+    foreach (var (px, py, name) in new[] { (9500.0, 0.0, "край кратера"), (800.0 * 20, 800.0 * 20, "угол клеток"), (-20000.0, 7777.0, "склон"), (40400.0, -30.0, "40 км") })
+    {
+        double before = double.NegativeInfinity, gap = double.PositiveInfinity;
+        int near = 0, close = 0, direct = 0, landed = 0;
+        for (long slot = first - 1; slot <= last + 1; slot++)
+        {
+            var hits = new List<(double Time, double Away)>();
+            BombFall best = default;
+            double bestAway = double.PositiveInfinity;
+            int cx = GroundRules.CellOf(px), cy = GroundRules.CellOf(py);
+            for (int i = cx - 2; i <= cx + 2; i++)
+                for (int j = cy - 2; j <= cy + 2; j++)
+                {
+                    if (!GroundRules.Bomb(season, slot, i, j, SeasonTuning.BombChance, out BombFall b)) continue;
+                    landed++;
+                    if (b.Hit < season.Start || b.Hit > season.End || b.Lead < 5 || b.Lead > 8 || b.Scale < 0.6 || b.Scale > 1.4 || GroundRules.CellOf(b.X) != i || GroundRules.CellOf(b.Y) != j)
+                        Report.That(false, $"{name}: бомба вне сезона, своей клетки или пределов");
+                    double middle = Math.Sqrt(Math.Pow((i + 0.5) * GroundRules.BombCell - px, 2) + Math.Pow((j + 0.5) * GroundRules.BombCell - py, 2));
+                    hits.Add((b.Hit, Math.Sqrt((b.X - px) * (b.X - px) + (b.Y - py) * (b.Y - py))));
+                    if (middle < bestAway) { bestAway = middle; best = b; }
+                }
+            if (hits.Count == 0) continue;
+            int aim = GroundRules.Aim(best, SeasonTuning.BombClose, SeasonTuning.BombDirect);
+            if (aim > 0)
+            {
+                GroundRules.CloseOffset(best, 5, out double dx, out double dy);
+                double away = aim == 2 ? 0 : Math.Sqrt(dx * dx + dy * dy);
+                if (aim == 2) direct++; else { close++; Report.That(away >= 35 && away <= 155, $"{name}: близкая бомба в {away:0} м"); }
+                hits.RemoveAll(h => h.Time == best.Hit);
+                hits.Add((best.Hit, away));
+            }
+            foreach (var h in hits.Where(h => h.Away < GroundRules.BombNear).OrderBy(h => h.Time))
+            {
+                near++;
+                gap = Math.Min(gap, h.Time - before);
+                before = h.Time;
+            }
+        }
+        Report.That(landed > 0 && near > 0, $"{name}: за сезон ни одной бомбы");
+        Report.That(gap >= 30, $"{name}: между ударами рядом {gap:0.0} с, нужно не меньше 30");
+        double hours = (season.End - season.Start) / 3600;
+        // Один сезон - это 18 часов у вулкана на обычной скорости.
+        Report.That(direct / hours < 1, $"{name}: прямых попаданий {direct} за {hours:0} ч, это не редкость");
+        Console.WriteLine($"    {name}: за сезон ({hours:0} ч) рядом {near}, из них близких {close}, прямых {direct}");
+    }
+
+    // Одно и то же при каждом вопросе, а в разные годы - разное.
+    int same = 0, other = 0;
+    SeasonSpan after = SeasonSpan.At(o, 2 * o.Period);
+    long middleSlot = GroundRules.SlotOf(peak), year = GroundRules.SlotOf(after.Peak) - middleSlot;
+    for (int i = 0; i < 40; i++)
+        for (int j = 0; j < 40; j++)
+        {
+            bool a = GroundRules.Bomb(season, middleSlot, i, j, 0.9, out BombFall one), b = GroundRules.Bomb(season, middleSlot, i, j, 0.9, out BombFall two);
+            if (a != b || one.X != two.X || one.Hit != two.Hit) same++;
+            if (a && GroundRules.Bomb(after, middleSlot + year, i, j, 0.9, out BombFall later) && Math.Abs(later.X - one.X) < 1e-6) other++;
+        }
+    Report.That(same == 0, "та же бомба при втором вопросе другая");
+    Report.That(other == 0, "бомбы через год падают на те же места");
+
+    // Путь: к удару сходится в точку, не уходит под землю, вблизи снижается.
+    for (double left = 0; left <= 8; left += 0.25)
+    {
+        GroundRules.Path(left, gravity, out double back, out double up);
+        GroundRules.Path(left + 0.25, gravity, out double back2, out double up2);
+        Report.That(left == 0 ? back == 0 && up == 0 : back > 0 && up > 0, $"за {left} с до удара бомба в {back:0} м и на высоте {up:0} м");
+        Report.That(up2 > up && back2 > back, $"за {left} с до удара бомба не снижается");
+    }
+
+    Report.That(GroundRules.Freshness(0) == 1 && GroundRules.Freshness(GroundRules.CoolSeconds) == 0 && GroundRules.Freshness(-1) == 0, "свежесть глыбы: 1 при падении, 0 после остывания");
+
+    // Толчки: плавные, только в сезон, на пике часто, но с паузами.
+    double jump = 0, previous = 0, most = 0, shaking = 0, seconds = 0;
+    for (double t = peak - 3600; t < peak + 3600; t += 0.05)
+    {
+        double now = GroundRules.Tremor(season, t, SeasonTuning.TremorChance);
+        jump = Math.Max(jump, Math.Abs(now - previous));
+        previous = now;
+        most = Math.Max(most, now);
+        seconds += 0.05;
+        if (now > 0) shaking += 0.05;
+    }
+    Report.That(jump < 0.12, $"толчок скачет на {jump:0.00} за 0,05 с");
+    Report.That(most > 0.8 && most <= 1, $"самый сильный толчок {most:0.00}");
+    Report.That(shaking / seconds > 0.02 && shaking / seconds < 0.2, $"на пике трясёт {100 * shaking / seconds:0} % времени");
+    bool quiet = true;
+    for (double t = season.End; t < season.End + 20 * SeasonSpan.Day; t += 7) quiet &= GroundRules.Tremor(season, t, 1) == 0 && GroundRules.Tremor(SeasonSpan.At(o, t), t, 1) == 0;
+    Report.That(quiet, "толчок вне сезона");
+    Report.That(GroundRules.TremorAt(0) == 1 && GroundRules.TremorAt(100000) == 0, "толчки чувствуются не до 100 км");
+
+    // Качание: не больше заданного и десятой доли тяжести, в среднем ноль, дальше 15 км нет.
+    double strongest = 0, sumEast = 0, sumNorth = 0;
+    for (double t = 1e9; t < 1e9 + 1000; t += 0.02)
+    {
+        GroundRules.Sway(t, 1, 0, 5, gravity, out double e, out double n);
+        strongest = Math.Max(strongest, Math.Sqrt(e * e + n * n));
+        sumEast += e * 0.02;
+        sumNorth += n * 0.02;
+    }
+    Report.That(strongest <= 0.1 * gravity + 1e-9 && strongest > 0.05 * gravity, $"качание {strongest:0.00} м/с2 при тяжести {gravity:0.00}");
+    Report.That(Math.Abs(sumEast) < 0.1 && Math.Abs(sumNorth) < 0.1, "качание сносит аппарат в сторону");
+    GroundRules.Sway(1e9, 1, 15000, 5, gravity, out double farEast, out double farNorth);
+    Report.That(farEast == 0 && farNorth == 0, "аппарат качает дальше 15 км от вулкана");
+
+    double belt = GroundRules.Rumble(1, 0, 283000, 0), rim = GroundRules.Rumble(1, 0, 10000, 0);
+    Report.That(belt > 0.05 && belt < rim / 2, $"гул в поясе {belt:0.00}, у вулкана {rim:0.00}");
+    Report.That(GroundRules.Rumble(0, 0, 0, 0) == 0 && GroundRules.Rumble(1, 1, 0, 20000) == 0 && GroundRules.Rumble(1, 1, 0, 0) <= 1, "гул вне сезона или высоко в небе");
+});
+
 Report.Section("Собранный плагин", () =>
 {
     string dll = Path.Combine(source, "bin", "Release", "net472", "KerbIgni.dll");
@@ -380,6 +518,11 @@ Report.Section("Собранный плагин", () =>
     // На этот метод опираются столб, толчки и наука сезона.
     MethodInfo strength = plugin.GetType("KerbIgni.Season", true).GetMethod("Strength", any, new[] { typeof(double) });
     Report.That(strength?.ReturnType == typeof(double), "нет Season.Strength(double)");
+
+    // Наука сезона (этап 15) спрашивает у глыбы место и свежесть.
+    Type boulder = plugin.GetType("KerbIgni.HotBoulder", true);
+    foreach (string m in new[] { "Known", "Nearest", "Freshness", "Position", "Body", "Latitude", "Longitude", "Fell" })
+        Report.That(boulder.GetMember(m, any).Length > 0, "нет HotBoulder." + m);
 
     // Ось и знак покачивания: те же углы через методы самой игры, как в CelestialBody.CBUpdate и GetLatitudeAndLongitude.
     IgniOrbit o = OrbitFromConfig();
