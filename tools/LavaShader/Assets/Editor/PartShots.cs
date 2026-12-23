@@ -134,6 +134,70 @@ public static class PartShots
         Shot(camera, dir, "gravity_glow", new Vector3(0, 2, -35), new Vector3(0, -0.1f, 0), 27);
     }
 
+    // Струя двигателя: -executeMethod PartShots.Plume, картинки part_plume*.png.
+    public static void Plume()
+    {
+        Material[] materials = Setup(out Camera camera, out string dir);
+        Shader beam = AssetDatabase.LoadAssetAtPath<Shader>("Assets/KerbIgni/DriveBeam.shader");
+        Shader field = AssetDatabase.LoadAssetAtPath<Shader>("Assets/KerbIgni/DriveField.shader");
+        if (beam == null || !beam.isSupported || field == null || !field.isSupported) throw new Exception("Шейдеры струи не собрались");
+        camera.backgroundColor = new Color(0.012f, 0.014f, 0.022f);
+        // Тяга 100, 50 и 15 %.
+        float[] levels = { 1, 0.5f, 0.15f };
+        for (int i = 0; i < 3; i++)
+        {
+            var at = new Vector3(i * 12, 0, 0);
+            Add(PartModel.Tank(), materials, at + new Vector3(0, 0.9f, 0));
+            Add(PartModel.Drive(), materials, at);
+            var plume = new DrivePlume(beam, field);
+            plume.Root.position = at + new Vector3(0, -2.95f, 0);
+            plume.Root.rotation = Quaternion.LookRotation(Vector3.down, Vector3.forward);
+            plume.Set(levels[i]);
+        }
+        Shot(camera, dir, "plume", new Vector3(12, -10, -58), new Vector3(12, -10.5f, 0), 30);
+        Shot(camera, dir, "plume_near", new Vector3(4.5f, -3.5f, -9.5f), new Vector3(0, -4.6f, 0), 46);
+        Shot(camera, dir, "plume_back", new Vector3(5, -26, -9), new Vector3(0, -6, 0), 40);
+        // Точно с торца: здесь прямоугольник струи мог бы выродиться.
+        Shot(camera, dir, "plume_axis", new Vector3(0, -34, -0.01f), Vector3.zero, 30);
+        // На светлом фоне, как над дневной стороной планеты.
+        camera.backgroundColor = new Color(0.45f, 0.42f, 0.36f);
+        Shot(camera, dir, "plume_day", new Vector3(8, -7, -26), new Vector3(0, -8, 0), 42);
+    }
+
+    // Проба звука двигателя: -executeMethod PartShots.Sound, out/drive_sound.wav. Разгорание, полная тяга, 30 %, выключение.
+    public static void Sound()
+    {
+        float[] loop = DriveSound.Loop();
+        const int rate = DriveSound.Rate;
+        var bytes = new byte[rate * 14 * 2];
+        double at = 0;
+        float level = 0;
+        for (int i = 0; i < bytes.Length / 2; i++)
+        {
+            float t = i / (float)rate, target = t < 0.5f ? 0 : t < 6 ? 1 : t < 11 ? 0.3f : 0;
+            level = Mathf.MoveTowards(level, target, (target > level ? 2.5f : 3.5f) / rate);
+            float s = loop[(int)at % loop.Length] * DriveSound.Volume(level);
+            at += DriveSound.Pitch(level);
+            BitConverter.GetBytes((short)(s * 32000)).CopyTo(bytes, i * 2);
+        }
+        // Стык не больше обычного шага - щелчка нет.
+        float step = 0, peak = 0;
+        for (int i = 1; i < loop.Length; i++)
+        {
+            step = Mathf.Max(step, Mathf.Abs(loop[i] - loop[i - 1]));
+            peak = Mathf.Max(peak, Mathf.Abs(loop[i]));
+        }
+        Debug.Log("[KerbIgni] Звук: пик " + peak + ", стык " + Mathf.Abs(loop[0] - loop[loop.Length - 1]) + ", наибольший шаг " + step);
+        string repo = Environment.GetEnvironmentVariable("KERBIGNI_REPO") ?? Path.GetFullPath(Path.Combine(Application.dataPath, "../../.."));
+        using (var w = new BinaryWriter(File.Create(Path.Combine(repo, "tools/LavaShader/out/drive_sound.wav"))))
+        {
+            w.Write(System.Text.Encoding.ASCII.GetBytes("RIFF")); w.Write(36 + bytes.Length);
+            w.Write(System.Text.Encoding.ASCII.GetBytes("WAVEfmt ")); w.Write(16); w.Write((short)1); w.Write((short)1);
+            w.Write(rate); w.Write(rate * 2); w.Write((short)2); w.Write((short)16);
+            w.Write(System.Text.Encoding.ASCII.GetBytes("data")); w.Write(bytes.Length); w.Write(bytes);
+        }
+    }
+
     private static Light Lamp(string name, Color color, float intensity, Quaternion turn)
     {
         var light = new GameObject(name).AddComponent<Light>();

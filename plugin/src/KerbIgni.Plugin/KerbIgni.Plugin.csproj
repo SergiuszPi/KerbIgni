@@ -14,6 +14,8 @@
   <ItemGroup>
     <Compile Include="..\..\..\tools\LavaShader\Assets\Editor\ShipModel.cs" Link="ShipModel.cs" />
     <Compile Include="..\..\..\tools\LavaShader\Assets\Editor\PartModels.cs" Link="PartModels.cs" />
+    <Compile Include="..\..\..\tools\LavaShader\Assets\Editor\DrivePlume.cs" Link="DrivePlume.cs" />
+    <Compile Include="..\..\..\tools\LavaShader\Assets\Editor\DriveSound.cs" Link="DriveSound.cs" />
   </ItemGroup>
 
   <ItemGroup>
