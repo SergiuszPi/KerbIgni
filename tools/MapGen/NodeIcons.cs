@@ -11,7 +11,10 @@ static class NodeIcons
     public static void Write(string dir, string preview)
     {
         var icons = new (string Name, Shape[] Shapes)[] { ("nodeBlueprints", Blueprints()), ("nodeDrive", Drive()), ("nodeFuel", Fuel()),
-            ("nodeConverter", Converter()) };
+            ("nodeConverter", Converter()),
+            ("nodeAntimatterTheory", AntimatterTheory()), ("nodeFusionTheory", FusionTheory()), ("nodeHelium", Helium()),
+            ("nodeReactor", Reactor()), ("nodeGravityTheory", GravityTheory()), ("nodeGravity", Gravity()),
+            ("nodeAntigravity", Antigravity()) };
         Directory.CreateDirectory(Path.GetFullPath(dir));
         var sheet = new byte[Size * icons.Length * Size * 4];
         for (int n = 0; n < icons.Length; n++)
@@ -37,19 +40,30 @@ static class NodeIcons
 
     static Shape[] Blueprints()
     {
-        var shapes = new List<Shape>();
-        // Сетка чертежа - бледнее корабля.
+        // Корабль развалин сверху (выбран автором 2026-12-23): круглый нос, разлом посередине, три двигателя-клетки сзади.
+        // Был сплошной силуэт ракеты с плавниками, на найденный корабль он не походил.
+        var bow = new List<(double, double)>(Curve((32, 5), (42, 5), (48, 12), (48, 20)));
+        bow.AddRange(new (double, double)[] { (47, 24), (39, 21), (33, 26), (25, 22), (17, 26) });
+        bow.AddRange(Curve((16, 20), (16, 12), (22, 5), (32, 5)));
+        var stern = new List<(double, double)> { (17, 31), (25, 27), (33, 31), (39, 26), (47, 29) };
+        stern.AddRange(Curve((46, 31), (46, 36), (45, 40), (43, 43)));
+        stern.AddRange(Curve((21, 43), (19, 40), (18, 36), (17, 31)));
+
+        Shape bowFill = Fill(bow.ToArray()), sternFill = Fill(stern.ToArray());
+        var shapes = new List<Shape> { Line(2.2, bow.ToArray()), Line(2.2, stern.ToArray()) };
+        // Сетка чертежа - бледнее корабля и только вне корпуса: сквозь контур она забивала разлом.
         foreach (int at in new[] { 22, 42 })
+            foreach (var line in new[] { Line(1, (2, at), (62, at)), Line(1, (at, 2), (at, 62)) })
+                shapes.Add(new Shape((x, y) => line.Inside(x, y) && !bowFill.Inside(x, y) && !sternFill.Inside(x, y), 0.35));
+        shapes.Add(Line(2, (2, 2), (62, 2), (62, 62), (2, 62), (2, 2)));
+        // Двигатель: две расходящиеся назад стойки и три кольца.
+        foreach (int x in new[] { 23, 32, 41 })
         {
-            shapes.Add(new Shape(Line(1, (4, at), (60, at)).Inside, 0.55));
-            shapes.Add(new Shape(Line(1, (at, 4), (at, 60)).Inside, 0.55));
+            shapes.Add(Line(1.4, (x - 2, 43), (x - 4, 59)));
+            shapes.Add(Line(1.4, (x + 2, 43), (x + 4, 59)));
+            foreach (var (y, half) in new[] { (48, 2.5), (53, 3.0), (59, 4.0) })
+                shapes.Add(Line(1.4, (x - half, y), (x + half, y)));
         }
-        shapes.Add(Line(3, (4, 4), (60, 4), (60, 60), (4, 60), (4, 4)));
-        var ship = new List<(double, double)>();
-        ship.AddRange(Curve((32, 10), (40, 18), (40, 30), (40, 40)));
-        ship.AddRange(new (double, double)[] { (48, 52), (36, 48), (28, 48), (16, 52) });
-        ship.AddRange(Curve((24, 40), (24, 30), (24, 18), (32, 10)));
-        shapes.Add(Fill(ship.ToArray()));
         return shapes.ToArray();
     }
 
@@ -70,6 +84,84 @@ static class NodeIcons
     {
         Line(3, Ellipse(32, 14, 24, 7, 0)), Line(3, Ellipse(32, 32, 24, 7, 0)), Line(3, Ellipse(32, 50, 24, 7, 0)),
         Dot(32, 32, 10), Line(3, (32, 2), (32, 62))
+    };
+
+    // Семь значков узлов, которых в игре ещё нет (эскизы приняты автором 2026-12-23): каждый взят из описания своего узла.
+    // Банка из-под огурцов: в ней частица (точка) и античастица (кольцо).
+    static Shape[] AntimatterTheory()
+    {
+        var jar = new List<(double, double)> { (21, 16), (43, 16) };
+        jar.AddRange(Curve((43, 16), (50, 20), (52, 24), (52, 30)));
+        jar.AddRange(Curve((52, 53), (52, 57), (50, 59), (46, 59)));
+        jar.AddRange(Curve((18, 59), (14, 59), (12, 57), (12, 53)));
+        jar.AddRange(Curve((12, 30), (12, 24), (14, 20), (21, 16)));
+        return new[] { Fill((18, 5), (46, 5), (46, 12), (18, 12)), Line(3, jar.ToArray()), Dot(25, 35, 6),
+            Line(3, Ellipse(39, 45, 5, 5, 0)) };
+    }
+
+    static Shape[] FusionTheory() => new[]
+    {
+        Dot(11, 13, 7), Dot(11, 51, 7), Line(3, (18, 18), (27, 25)), Line(3, (18, 46), (27, 39)), Dot(40, 32, 10),
+        Line(3, (40, 16), (40, 8)), Line(3, (40, 48), (40, 56)), Line(3, (54, 32), (61, 32)),
+        Line(3, (50, 22), (56, 16)), Line(3, (50, 42), (56, 48))
+    };
+
+    // Бур над поверхностью Муны.
+    static Shape[] Helium() => new[]
+    {
+        Fill((25, 4), (39, 4), (39, 14), (25, 14)), Fill((23, 17), (41, 17), (32, 42)),
+        Line(3, Curve((4, 56), (22.7, 44), (41.3, 44), (60, 56))), Dot(17, 59, 3), Dot(46, 58, 2.5)
+    };
+
+    // Бочка с маленьким солнцем.
+    static Shape[] Reactor()
+    {
+        var shapes = new List<Shape>
+        {
+            Line(3, (16, 6), (48, 6)), Line(3, (16, 58), (48, 58)),
+            Line(3, Curve((48, 6), (57.3, 23.3), (57.3, 40.7), (48, 58))),
+            Line(3, Curve((16, 6), (6.7, 23.3), (6.7, 40.7), (16, 58))),
+            Line(3, (11, 16), (53, 16)), Line(3, (11, 48), (53, 48)), Dot(32, 32, 7)
+        };
+        for (int i = 0; i < 8; i++)
+        {
+            double a = i * Math.PI / 4, c = Math.Cos(a), s = Math.Sin(a);
+            shapes.Add(Line(2.5, (32 + 9.5 * c, 32 + 9.5 * s), (32 + 11.5 * c, 32 + 11.5 * s)));
+        }
+        return shapes.ToArray();
+    }
+
+    // Кружка без тяжести: наклонилась, и капли улетают.
+    static Shape[] GravityTheory()
+    {
+        double turn = -22 * Math.PI / 180;
+        (double, double) Tilt((double x, double y) p) => (28 + (p.x - 28) * Math.Cos(turn) - (p.y - 36) * Math.Sin(turn),
+            36 + (p.x - 28) * Math.Sin(turn) + (p.y - 36) * Math.Cos(turn));
+        var body = new (double, double)[] { (14, 22), (38, 22), (38, 50), (14, 50) };
+        var handle = Curve((38, 28), (54, 28), (54, 44), (38, 44));
+        return new[] { Fill(body.Select(Tilt).ToArray()), Line(3.5, handle.Select(Tilt).ToArray()),
+            Dot(38, 13, 4.5), Dot(51, 19, 3), Dot(48, 6, 2.5) };
+    }
+
+    // Та же кружка стоит на полу, стрелки показывают, где низ.
+    static Shape[] Gravity()
+    {
+        var shapes = new List<Shape> { Fill((16, 28), (40, 28), (40, 54), (16, 54)),
+            Line(3, Curve((40, 33), (56, 33), (56, 49), (40, 49))), Line(3, (4, 58), (60, 58)) };
+        foreach (int x in new[] { 16, 32, 48 })
+        {
+            shapes.Add(Line(3, (x, 4), (x, 18)));
+            shapes.Add(Line(3, (x - 5, 13), (x, 18), (x + 5, 13)));
+        }
+        return shapes.ToArray();
+    }
+
+    // Шар поднимается над землёй: с виду всё серьёзно, чем кончится, значок не выдаёт.
+    static Shape[] Antigravity() => new[]
+    {
+        Dot(32, 17, 11), Line(3, (4, 58), (60, 58)),
+        Line(3, (20, 52), (20, 34)), Line(3, (15, 39), (20, 34), (25, 39)),
+        Line(3, (44, 52), (44, 34)), Line(3, (39, 39), (44, 34), (49, 39))
     };
 
     static byte[] Render(Shape[] shapes)
