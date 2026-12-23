@@ -203,7 +203,7 @@ public sealed class PartModel
                         Ring(b + 0.05f, 8, r + 0.22f, Mathf.Lerp(-3.3f, y, 0.55f)), Ring(b + 0.05f, 8, r + 0.2f, y + 0.12f), Ring(b + 0.05f, 8, r, y + 0.08f));
                 }
                 Vector3 outward = Ring(a + 0.11f, 8, 1, 0);
-                m.Box(Ceramic, outward * (r + 0.12f) + Vector3.up * (y + 0.02f), outward, new Vector3(0.3f, 0.24f, 0.2f));
+                m.Box(Hull, outward * (r + 0.12f) + Vector3.up * (y + 0.02f), outward, new Vector3(0.3f, 0.24f, 0.2f));
                 m.Box(Lamp, outward * (r + 0.225f) + Vector3.up * (y + 0.05f), outward, new Vector3(0.05f, 0.03f, 0.02f));
             }
         }
@@ -228,7 +228,8 @@ public sealed class PartModel
         for (int k = 0; k < 2; k++)
         {
             Vector3 c = Ring(bay, 8, 1.5f, -1.78f - k * 0.82f);
-            Ball(c, 0.31f, Ceramic);
+            // Серые по слову автора (2026-12-23): белая керамика на солнце пересвечивалась.
+            Ball(c, 0.31f, Hull);
             Loop(c, Vector3.up, 0.315f, 0.028f, Frame);
             Loop(c, Ring(bay + 2, 8, 1, 0), 0.315f, 0.018f, Copper);
             Tube(c + Vector3.up * 0.28f, c + Vector3.up * 0.38f, 0.07f, Hull);
