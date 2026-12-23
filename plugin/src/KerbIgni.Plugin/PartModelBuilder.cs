@@ -61,14 +61,16 @@ namespace KerbIgni
             }
 
             // Столкновения - выпуклый цилиндр по габариту: по самой модели с кольцами физика считала бы долго.
+            // У двигателя книзу шире: кольца 4,6 м при стыке 2,5 м, цилиндр по ним упирался бы в соседей хранилища.
             var collider = Child(holder.transform, "collider").AddComponent<MeshCollider>();
-            collider.sharedMesh = Cylinder(Mathf.Min(bounds.extents.x, kind == "Reactor" ? 1.875f : 1.25f), bounds.min.y, bounds.max.y);
+            float top = Mathf.Min(bounds.extents.x, kind == "Reactor" ? 1.875f : 1.25f);
+            collider.sharedMesh = Cylinder(kind == "Drive" ? PartModel.DriveRingR[2] : top, top, bounds.min.y, bounds.max.y);
             collider.convex = true;
 
             if (kind == "Drive")
             {
                 var thrust = Child(holder.transform, "thrustTransform").transform;
-                thrust.localPosition = new Vector3(0, -2.95f, 0);
+                thrust.localPosition = new Vector3(0, -PartModel.DriveMouth, 0);
                 // Ось z смотрит по струе, вниз.
                 thrust.localRotation = Quaternion.LookRotation(Vector3.down, Vector3.forward);
             }
@@ -102,7 +104,7 @@ namespace KerbIgni
             return _materials = materials;
         }
 
-        private static Mesh Cylinder(float radius, float bottom, float top)
+        private static Mesh Cylinder(float radius, float topRadius, float bottom, float top)
         {
             const int sides = 16;
             var v = new Vector3[sides * 2 + 2];
@@ -113,7 +115,7 @@ namespace KerbIgni
             {
                 float a = i * Mathf.PI * 2 / sides;
                 v[i] = new Vector3(Mathf.Cos(a) * radius, bottom, Mathf.Sin(a) * radius);
-                v[sides + i] = new Vector3(v[i].x, top, v[i].z);
+                v[sides + i] = new Vector3(Mathf.Cos(a) * topRadius, top, Mathf.Sin(a) * topRadius);
                 int n = (i + 1) % sides;
                 int[] faces = { i, sides + i, sides + n, i, sides + n, n, sides * 2, i, n, sides * 2 + 1, sides + n, sides + i };
                 faces.CopyTo(t, i * 12);

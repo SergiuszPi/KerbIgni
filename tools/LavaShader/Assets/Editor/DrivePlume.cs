@@ -9,9 +9,10 @@ using UnityEngine.Rendering;
 /// </summary>
 public sealed class DrivePlume
 {
-    // Срез сопла и кольца - из PartModel.Drive.
-    private const float Mouth = 2.95f, FullLength = 22;
-    private static readonly float[] RingY = { 2.2f, 2.65f, 3.1f }, RingR = { 1.0f, 1.25f, 1.5f };
+    // Размеры двигателя берутся из PartModel. Wide - во сколько раз струя толще и длиннее прежней: 2026-12-23 вырос двигатель,
+    // а ширина луча записана в шейдере числами для старого.
+    private const float Mouth = PartModel.DriveMouth, FullLength = 22, Wide = 1.4f;
+    private static readonly float[] RingY = PartModel.DriveRingY, RingR = PartModel.DriveRingR;
 
     private static Mesh _quad, _field, _rings;
 
@@ -32,7 +33,7 @@ public sealed class DrivePlume
         _force = new Material(field);
         _coil = new Material(field);
         _coil.SetFloat("_Ring", 1);
-        Add("beam", _quad, _beam);
+        Add("beam", _quad, _beam).localScale = Vector3.one * Wide;
         _lines = Add("field", _field, _force);
         Add("rings", _rings, _coil);
         var lamp = new GameObject("light");
@@ -41,7 +42,7 @@ public sealed class DrivePlume
         _light = lamp.AddComponent<Light>();
         _light.type = LightType.Point;
         _light.color = new Color(0.45f, 0.75f, 1f);
-        _light.range = 14;
+        _light.range = 14 * Wide;
         _light.shadows = LightShadows.None;
         Set(0);
     }
@@ -99,7 +100,7 @@ public sealed class DrivePlume
         for (int i = 0; i < 16; i++)
         {
             bool big = i % 2 == 0;
-            float a = i * Mathf.PI / 8, bulge = big ? 1.75f : 0.9f, length = big ? 9 : 5;
+            float a = i * Mathf.PI / 8, bulge = (big ? 1.75f : 0.9f) * Wide, length = (big ? 9 : 5) * Wide;
             var radial = new Vector3(Mathf.Cos(a), Mathf.Sin(a), 0);
             var path = new Vector3[steps + 1];
             for (int k = 0; k <= steps; k++)
@@ -124,7 +125,7 @@ public sealed class DrivePlume
             for (int k = 0; k <= steps; k++)
             {
                 float a = k * 2 * Mathf.PI / steps;
-                path[k] = new Vector3(Mathf.Cos(a), Mathf.Sin(a), 0) * (RingR[ring] + 0.11f) + new Vector3(0, 0, RingY[ring] - Mouth);
+                path[k] = new Vector3(Mathf.Cos(a), Mathf.Sin(a), 0) * (RingR[ring] + PartModel.DriveWinding) + new Vector3(0, 0, RingY[ring] - Mouth);
             }
             tubes.Add(path, 0.045f, -ring);
         }

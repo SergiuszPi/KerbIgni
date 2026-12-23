@@ -84,13 +84,43 @@ public static class PartShots
         // Двигатель крупно, снизу.
         tank.gameObject.SetActive(false);
         converter.gameObject.SetActive(false);
-        Shot(camera, dir, "drive", new Vector3(4.6f, -4.6f, -6.2f), new Vector3(0, -2.5f, 0), 34);
+        Shot(camera, dir, "drive", new Vector3(6.5f, -5.6f, -9.5f), new Vector3(0, -2.7f, 0), 34);
         // Реактор крупно: сбоку чуть сверху и под углом снизу.
         drive.gameObject.SetActive(false);
         reactor.gameObject.SetActive(true);
         reactor.position = Vector3.zero;
         Shot(camera, dir, "reactor", new Vector3(5.5f, 3.5f, -13), Vector3.zero, 34);
         Shot(camera, dir, "reactor_close", new Vector3(1.6f, -2.2f, -8.5f), new Vector3(0, -0.1f, 0), 34);
+    }
+
+    // Двигатель со всех сторон: -executeMethod PartShots.Drive, картинки part_drive*.png. Серый силуэт рядом - габариты
+    // «Носорога» (3,75 x 4 м) для сравнения размеров, не его модель.
+    public static void Drive()
+    {
+        Material[] materials = Setup(out Camera camera, out string dir);
+        PartModel model = PartModel.Drive();
+        var box = new Bounds();
+        int triangles = 0;
+        for (int i = 0; i < PartModel.Materials; i++)
+        {
+            Mesh mesh = model.ToMesh(i);
+            if (mesh == null) continue;
+            box.Encapsulate(mesh.bounds);
+            triangles += mesh.triangles.Length / 3;
+        }
+        Debug.Log("[KerbIgni] Двигатель: габариты " + box.size.ToString("F2") + ", низ " + box.min.y.ToString("F2") + ", треугольников " + triangles);
+        var drive = Add(model, materials, Vector3.zero);
+        Shot(camera, dir, "drive", new Vector3(6.5f, -5.6f, -9.5f), new Vector3(0, -2.7f, 0), 34);
+        Shot(camera, dir, "drive_side", new Vector3(3, -1.6f, -11.5f), new Vector3(0, -2.6f, 0), 30);
+        Shot(camera, dir, "drive_close", new Vector3(1.8f, -1.9f, -5.2f), new Vector3(0, -2.2f, 0), 36);
+        var tank = Add(PartModel.Tank(), materials, new Vector3(0, 0.9f, 0));
+        var plate = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+        plate.transform.position = new Vector3(-5.5f, -0.25f, 0);
+        plate.transform.localScale = new Vector3(3.75f, 0.25f, 3.75f);
+        var bell = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+        bell.transform.position = new Vector3(-5.5f, -2.25f, 0);
+        bell.transform.localScale = new Vector3(2, 1.75f, 2);
+        Shot(camera, dir, "drive_size", new Vector3(-2.5f, -1.5f, -17), new Vector3(-2.5f, -1.8f, 0), 30);
     }
 
     // Бак гелия-3 рядом с хранилищем антиматерии: -executeMethod PartShots.Helium, картинка part_helium.png.
@@ -150,7 +180,7 @@ public static class PartShots
             Add(PartModel.Tank(), materials, at + new Vector3(0, 0.9f, 0));
             Add(PartModel.Drive(), materials, at);
             var plume = new DrivePlume(beam, field);
-            plume.Root.position = at + new Vector3(0, -2.95f, 0);
+            plume.Root.position = at + new Vector3(0, -PartModel.DriveMouth, 0);
             plume.Root.rotation = Quaternion.LookRotation(Vector3.down, Vector3.forward);
             plume.Set(levels[i]);
         }

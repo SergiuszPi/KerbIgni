@@ -101,46 +101,177 @@ public sealed class PartModel
 
     // ---------- двигатель ----------
 
+    // Общие с DrivePlume, KerbIgniPartModel и картинками: струя, точка тяги и свет колец обязаны совпадать с моделью.
+    // Глубина от верхнего стыка, метры.
+    public const float DriveMouth = 4.85f, DriveWinding = 0.15f;
+    public static readonly float[] DriveRingY = { 3.6f, 4.3f, 5.0f }, DriveRingR = { 1.5f, 1.8f, 2.1f };
+
+    // С 2026-12-23 больше «Носорога» (3,75 x 4 м): 4,6 x 5,2 м. Был 3,5 x 3,2 м, и масса 10 т при нём выглядела нелепо.
+    // Стык остался 2,5 м, под хранилище. Обвязка взята с настоящих устройств: теневой щит от гамма-лучей, баллоны жидкого
+    // гелия для сверхпроводящих катушек, клеммные шкафы и криопроводы (ИТЭР), вакуумные насосы (ловушки антипротонов ЦЕРН).
     public static PartModel Drive()
     {
         var m = new PartModel();
         // Три диска крепления, как у кормы.
-        for (int i = 0; i < 3; i++) m.Disc(-i * 0.19f, 1.25f, 0.13f);
-        m.Turn(Frame, 40, 0.55f, -0.1f, 0.55f, -0.6f);
-        m.Turn(Frame, 40, 0.34f, -0.55f, 0.34f, -2.05f);
-        for (int i = 0; i < 7; i++) m.Torus(-0.68f - i * 0.19f, 0.6f, 0.085f, Copper);
-        m.Torus(-0.55f, 0.72f, 0.1f, Frame);
-        m.Torus(-1.98f, 0.72f, 0.1f, Frame);
-        for (int i = 0; i < 8; i++) m.Tube(Ring(i, 8, 0.82f, -0.48f), Ring(i, 8, 0.82f, -2.05f), 0.04f, Hull);
-        // Сопло: раструб с медной кромкой и два пояса, внутри тёмное.
-        m.Turn(Frame, 48, 0.36f, -2.02f, 1.05f, -2.95f, 1.0f, -2.95f, 0.3f, -2.1f, 0.02f, -2.1f);
-        m.Torus(-2.95f, 1.03f, 0.06f, Copper);
-        m.Torus(-2.45f, 0.69f, 0.03f, Hull);
-        m.Torus(-2.7f, 0.87f, 0.03f, Hull);
-        // Три кольца с обмотками, каждое следующее шире, и тяги к ним.
-        float[] y = { -2.2f, -2.65f, -3.1f }, r = { 1.0f, 1.25f, 1.5f };
-        for (int ring = 0; ring < 3; ring++)
+        for (int i = 0; i < 3; i++) m.Disc(-i * 0.17f, 1.25f, 0.12f);
+        // Теневой щит: толстая плита между аннигиляцией и кораблём, на ферме.
+        for (int i = 0; i < 12; i++)
         {
-            m.Torus(y[ring], r[ring], 0.085f, Frame);
-            m.Torus(y[ring], r[ring] + 0.11f, 0.025f, Copper);
-            for (int i = 0; i < 16; i++)
-            {
-                Vector3 radial = Ring(i, 16, 1, 0), tangent = Vector3.Cross(Vector3.up, radial);
-                for (int t = -1; t <= 1; t++)
-                    m.Loop(radial * r[ring] + Vector3.up * y[ring] + tangent * (t * 0.045f), tangent, 0.115f, 0.017f, Copper);
-            }
+            m.Tube(Ring(i, 12, 1.08f, -0.44f), Ring(i + 0.5f, 12, 1.42f, -0.84f), 0.035f, Hull);
+            m.Tube(Ring(i + 1, 12, 1.08f, -0.44f), Ring(i + 0.5f, 12, 1.42f, -0.84f), 0.035f, Frame);
         }
+        m.Turn(Frame, 40, 0.5f, -0.44f, 0.5f, -0.82f);
+        m.Turn(Hull, 64, 0.02f, -0.8f, 1.5f, -0.8f, 1.62f, -0.9f);
+        m.Turn(Ceramic, 64, 1.62f, -0.9f, 1.62f, -1.12f);
+        m.Turn(Hull, 64, 1.62f, -1.12f, 1.5f, -1.22f, 0.02f, -1.22f);
+        m.Torus(-1.01f, 1.63f, 0.035f, Copper);
+
+        // Камера с медной катушкой.
+        m.Turn(Frame, 40, 0.6f, -1.2f, 0.6f, -3.35f);
+        for (int i = 0; i < 8; i++) m.Torus(-1.5f - i * 0.23f, 0.92f, 0.105f, Copper);
+        m.Torus(-1.3f, 1.02f, 0.11f, Frame);
+        m.Torus(-3.3f, 1.02f, 0.13f, Frame);
+        // Коллекторы гелия: подача сверху, возврат снизу.
+        m.Torus(-1.36f, 1.33f, 0.06f, Copper);
+        m.Torus(-3.22f, 1.4f, 0.07f, Hull);
+
+        // Восемь стоек, между ними восемь отсеков с оборудованием через одно.
         for (int i = 0; i < 8; i++)
         {
-            Vector3 from = Ring(i + 0.5f, 8, 0.95f, -0.45f);
+            m.Tube(Ring(i + 0.5f, 8, 1.52f, -1.2f), Ring(i + 0.5f, 8, 1.52f, -3.32f), 0.05f, Hull);
+            m.Tube(Ring(i + 0.5f, 8, 1.52f, -3.22f), Ring(i + 0.5f, 8, 1.0f, -3.3f), 0.04f, Frame);
+            if (i % 2 == 0) m.HeliumBay(i);
+            else m.PowerBay(i);
+        }
+
+        // Магистрали с корабля огибают щит снаружи и входят в верхний коллектор; на колене сильфон.
+        for (int i = 0; i < 4; i++)
+        {
+            float a = i * 2 + 0.72f;
+            m.Pipe(Hull, 0.065f, Ring(a, 8, 1.0f, -0.44f), Ring(a, 8, 1.3f, -0.62f), Ring(a, 8, 1.73f, -0.78f), Ring(a, 8, 1.75f, -1.1f),
+                Ring(a, 8, 1.65f, -1.32f), Ring(a, 8, 1.33f, -1.36f));
+            for (int k = 0; k < 5; k++) m.Loop(Ring(a, 8, 1.75f, -0.88f - k * 0.05f), Vector3.up, 0.065f, 0.024f, Frame);
+            // Рядом пара тонких кабелей, чтобы трасса не была одинокой трубой.
+            for (int k = 0; k < 2; k++)
+            {
+                float b = a + 0.16f + k * 0.07f;
+                m.Pipe(k == 0 ? Copper : Frame, 0.022f, Ring(b, 8, 1.05f, -0.44f), Ring(b, 8, 1.4f, -0.66f), Ring(b, 8, 1.69f, -0.84f),
+                    Ring(b, 8, 1.69f, -1.14f), Ring(b + 0.1f, 8, 1.5f, -1.45f), Ring(b + 0.35f, 8, 1.25f, -1.75f));
+            }
+        }
+
+        // Трубки непонятного назначения: петляют вокруг катушки от коллектора к коллектору.
+        for (int i = 0; i < 22; i++)
+        {
+            float a = i * 8 / 22f + Rough(i) * 0.25f, turn = (Rough(i + 50) - 0.5f) * 1.7f;
+            float r = 1.13f + 0.13f * Rough(i + 100), y0 = -1.95f - 0.35f * Rough(i + 150), y1 = -2.55f - 0.3f * Rough(i + 200);
+            m.Pipe(i % 3 == 0 ? Hull : i % 3 == 1 ? Copper : Frame, 0.018f + 0.02f * Rough(i + 250), Ring(a, 8, 1.3f, -1.36f), Ring(a, 8, r, -1.62f),
+                Ring(a, 8, r, y0), Ring(a + turn, 8, r, y0 - 0.14f), Ring(a + turn, 8, r, y1), Ring(a + turn * 0.4f, 8, r, y1 - 0.14f),
+                Ring(a + turn * 0.4f, 8, 1.38f, -3.2f));
+        }
+
+        // Сопло: раструб с медной кромкой, внутри тёмное, снаружи рубашка охлаждения из трубок.
+        m.Turn(Frame, 64, 0.62f, -3.3f, 1.0f, -3.85f, 1.3f, -4.4f, 1.47f, -DriveMouth, 1.41f, -DriveMouth, 1.24f, -4.4f, 0.94f, -3.87f,
+            0.5f, -3.4f, 0.02f, -3.4f);
+        for (int i = 0; i < 48; i++)
+            m.Pipe(i % 4 == 0 ? Copper : Hull, 0.024f, Ring(i, 48, 0.68f, -3.33f), Ring(i, 48, 1.02f, -3.84f), Ring(i, 48, 1.32f, -4.39f),
+                Ring(i, 48, 1.49f, -DriveMouth + 0.03f));
+        m.Torus(-DriveMouth, 1.45f, 0.075f, Copper);
+        m.Torus(-3.85f, 1.04f, 0.045f, Frame);
+        m.Torus(-4.4f, 1.34f, 0.045f, Frame);
+
+        // Три кольца с обмотками, каждое следующее шире: магнитное сопло.
+        for (int ring = 0; ring < 3; ring++)
+        {
+            float y = -DriveRingY[ring], r = DriveRingR[ring];
+            m.Torus(y, r, 0.12f, Frame);
+            m.Torus(y, r + DriveWinding, 0.032f, Copper);
+            for (int i = 0; i < 20; i++)
+            {
+                Vector3 radial = Ring(i, 20, 1, 0), tangent = Vector3.Cross(Vector3.up, radial);
+                for (int t = -1; t <= 1; t++)
+                    m.Loop(radial * r + Vector3.up * y + tangent * (t * 0.058f), tangent, 0.155f, 0.022f, Copper);
+            }
+            // Криопроводы к кольцу: по изогнутой паре с клеммной коробкой на каждом вводе.
+            for (int i = 0; i < 4; i++)
+            {
+                float a = i * 2 + ring * 0.62f + 0.15f;
+                for (int k = 0; k < 2; k++)
+                {
+                    float b = a + k * 0.13f;
+                    m.Pipe(k == 0 ? Hull : Copper, k == 0 ? 0.04f : 0.026f, Ring(b, 8, 1.4f, -3.22f), Ring(b, 8, 1.62f + ring * 0.05f, -3.3f),
+                        Ring(b + 0.05f, 8, r + 0.22f, Mathf.Lerp(-3.3f, y, 0.55f)), Ring(b + 0.05f, 8, r + 0.2f, y + 0.12f), Ring(b + 0.05f, 8, r, y + 0.08f));
+                }
+                Vector3 outward = Ring(a + 0.11f, 8, 1, 0);
+                m.Box(Ceramic, outward * (r + 0.12f) + Vector3.up * (y + 0.02f), outward, new Vector3(0.3f, 0.24f, 0.2f));
+                m.Box(Lamp, outward * (r + 0.225f) + Vector3.up * (y + 0.05f), outward, new Vector3(0.05f, 0.03f, 0.02f));
+            }
+        }
+        // Тяги держат кольца на стойках, раскосы между кольцами.
+        for (int i = 0; i < 8; i++)
+        {
+            Vector3 from = Ring(i + 0.5f, 8, 1.52f, -3.25f);
             for (int ring = 0; ring < 3; ring++)
             {
-                Vector3 to = Ring(i + 0.5f, 8, r[ring] + 0.05f, y[ring]);
-                m.Tube(from, to, i % 2 == 0 ? 0.045f : 0.025f, i % 2 == 0 ? Hull : Frame);
+                Vector3 to = Ring(i + 0.5f, 8, DriveRingR[ring], -DriveRingY[ring]);
+                m.Tube(from, to, 0.05f, i % 2 == 0 ? Hull : Frame);
+                if (ring > 0) m.Tube(from, Ring(i + 1.5f, 8, DriveRingR[ring], -DriveRingY[ring]), 0.02f, Frame);
                 from = to;
             }
         }
         return m;
+    }
+
+    // Два баллона жидкого гелия друг под другом с обвязкой.
+    private void HeliumBay(int bay)
+    {
+        for (int k = 0; k < 2; k++)
+        {
+            Vector3 c = Ring(bay, 8, 1.5f, -1.78f - k * 0.82f);
+            Ball(c, 0.31f, Ceramic);
+            Loop(c, Vector3.up, 0.315f, 0.028f, Frame);
+            Loop(c, Ring(bay + 2, 8, 1, 0), 0.315f, 0.018f, Copper);
+            Tube(c + Vector3.up * 0.28f, c + Vector3.up * 0.38f, 0.07f, Hull);
+            Tube(c - Vector3.up * 0.28f, c - Vector3.up * 0.38f, 0.07f, Hull);
+            Tube(c, Ring(bay, 8, 1.0f, c.y), 0.05f, Frame);
+        }
+        Pipe(Copper, 0.035f, Ring(bay, 8, 1.33f, -1.36f), Ring(bay, 8, 1.46f, -1.38f), Ring(bay, 8, 1.5f, -1.46f));
+        Tube(Ring(bay, 8, 1.5f, -2.1f), Ring(bay, 8, 1.5f, -2.28f), 0.04f, Hull);
+        Pipe(Hull, 0.04f, Ring(bay, 8, 1.5f, -2.95f), Ring(bay, 8, 1.5f, -3.1f), Ring(bay, 8, 1.42f, -3.22f));
+        // Обводная трубка с вентилем.
+        Pipe(Copper, 0.02f, Ring(bay, 8, 1.5f, -1.44f), Ring(bay + 0.33f, 8, 1.62f, -1.55f), Ring(bay + 0.36f, 8, 1.62f, -2.2f),
+            Ring(bay + 0.33f, 8, 1.62f, -2.85f), Ring(bay, 8, 1.5f, -2.98f));
+        Tube(Ring(bay + 0.36f, 8, 1.62f, -2.12f), Ring(bay + 0.36f, 8, 1.62f, -2.28f), 0.045f, Frame);
+        Loop(Ring(bay + 0.36f, 8, 1.72f, -2.2f), Ring(bay + 0.36f, 8, 1, 0), 0.055f, 0.01f, Copper);
+        Tube(Ring(bay + 0.36f, 8, 1.62f, -2.2f), Ring(bay + 0.36f, 8, 1.72f, -2.2f), 0.012f, Frame);
+    }
+
+    // Клеммный шкаф сверхпроводящих обмоток, под ним пара вакуумных насосов.
+    private void PowerBay(int bay)
+    {
+        Vector3 outward = Ring(bay, 8, 1, 0), side = Vector3.Cross(Vector3.up, outward);
+        Vector3 c = outward * 1.46f + Vector3.up * -1.93f;
+        Box(Hull, c, outward, new Vector3(0.62f, 0.72f, 0.34f));
+        for (int k = 0; k < 5; k++) Box(Frame, c + outward * 0.18f + Vector3.up * (0.05f - k * 0.075f), outward, new Vector3(0.5f, 0.03f, 0.04f));
+        for (int k = -1; k <= 1; k++)
+        {
+            Box(Lamp, c + outward * 0.175f + Vector3.up * 0.25f + side * (k * 0.09f), outward, new Vector3(0.045f, 0.03f, 0.02f));
+            // Изоляторы на крышке и кабели от них вниз, в насосы.
+            Vector3 top = c + side * (k * 0.19f) + Vector3.up * 0.36f;
+            Tube(top, top + Vector3.up * 0.12f, 0.04f, Ceramic);
+            Loop(top + Vector3.up * 0.04f, Vector3.up, 0.045f, 0.014f, Copper);
+            Loop(top + Vector3.up * 0.09f, Vector3.up, 0.045f, 0.014f, Copper);
+            Pipe(Copper, 0.018f, top + Vector3.up * 0.1f, top + Vector3.up * 0.15f - outward * 0.1f, Ring(bay, 8, 1.2f, -1.4f) + side * (k * 0.15f));
+            Vector3 foot = c + side * (k * 0.13f) - Vector3.up * 0.36f + outward * 0.05f;
+            Pipe(k == 0 ? Frame : Copper, 0.022f, foot, foot - Vector3.up * 0.1f + side * (0.06f * k) + outward * 0.04f, foot - Vector3.up * 0.26f + side * (0.05f * k));
+        }
+        for (int k = -1; k <= 1; k += 2)
+        {
+            Vector3 p = outward * 1.46f + side * (k * 0.17f) + Vector3.up * -2.5f;
+            Tube(p, p - Vector3.up * 0.42f, 0.125f, Ceramic);
+            for (int f = 0; f < 5; f++) Loop(p - Vector3.up * (0.05f + f * 0.08f), Vector3.up, 0.13f, 0.014f, Frame);
+            Pipe(Hull, 0.045f, p - Vector3.up * 0.42f, p - Vector3.up * 0.52f, p - Vector3.up * 0.58f - outward * 0.12f, outward * 1.03f + side * (k * 0.12f) + Vector3.up * -3.27f);
+        }
     }
 
     // ---------- бак ----------
@@ -419,6 +550,70 @@ public sealed class PartModel
                 if (i > 0) Face(material, centre, centre + i, centre + i + 1);
             }
         }
+    }
+
+    // Повторяемый разброс 0..1: картинка и игра должны дать одну и ту же обвязку.
+    private static float Rough(int i) => Mathf.Repeat(Mathf.Sin(i * 12.9898f + 4.1f) * 437.585f, 1);
+
+    private void Ball(Vector3 c, float r, int material)
+    {
+        const int around = 24, down = 12;
+        int start = _v.Count;
+        for (int i = 0; i <= down; i++)
+            for (int k = 0; k <= around; k++)
+            {
+                float a = i / (float)down * Mathf.PI, b = k / (float)around * Mathf.PI * 2;
+                var n = new Vector3(Mathf.Sin(a) * Mathf.Cos(b), Mathf.Cos(a), Mathf.Sin(a) * Mathf.Sin(b));
+                Vertex(c + n * r, n, new Vector2(b * r, -a * r));
+            }
+        for (int i = 0; i < down; i++)
+            for (int k = 0; k < around; k++)
+            {
+                int p = start + i * (around + 1) + k, q = p + around + 1;
+                if (i < down - 1) Face(material, p, q, q + 1);
+                if (i > 0) Face(material, p, q + 1, p + 1);
+            }
+    }
+
+    // Гнутая труба через точки (сплайн Катмулла - Рома). Поперечные оси переносятся вдоль пути: на изгибах труба не
+    // перекручивается. Торцов нет, концы должны уходить внутрь других тел.
+    private void Pipe(int material, float r, params Vector3[] points)
+    {
+        const int steps = 5;
+        int sides = r > 0.03f ? 10 : 6, last = (points.Length - 1) * steps;
+        var path = new Vector3[last + 1];
+        for (int i = 0; i <= last; i++)
+        {
+            int s = Mathf.Min(i / steps, points.Length - 2);
+            float t = i / (float)steps - s;
+            Vector3 p1 = points[s], p2 = points[s + 1], p0 = s > 0 ? points[s - 1] : p1 * 2 - p2;
+            Vector3 p3 = s + 2 < points.Length ? points[s + 2] : p2 * 2 - p1;
+            path[i] = 0.5f * (2 * p1 + (p2 - p0) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * (t * t) + (3 * p1 - p0 - 3 * p2 + p3) * (t * t * t));
+        }
+        Vector3 u = Vector3.zero;
+        float length = 0;
+        int start = _v.Count;
+        for (int i = 0; i <= last; i++)
+        {
+            Vector3 along = (path[Mathf.Min(i + 1, last)] - path[Mathf.Max(i - 1, 0)]).normalized;
+            if (i == 0) Frame3(along, out u, out _);
+            else length += (path[i] - path[i - 1]).magnitude;
+            u = (u - along * Vector3.Dot(u, along)).normalized;
+            Vector3 w = Vector3.Cross(along, u);
+            for (int k = 0; k <= sides; k++)
+            {
+                float a = k / (float)sides * Mathf.PI * 2;
+                Vector3 n = u * Mathf.Cos(a) + w * Mathf.Sin(a);
+                Vertex(path[i] + n * r, n, new Vector2(a * r, length));
+            }
+        }
+        for (int i = 0; i < last; i++)
+            for (int k = 0; k < sides; k++)
+            {
+                int p = start + i * (sides + 1) + k, q = p + sides + 1;
+                Face(material, p, q, q + 1);
+                Face(material, p, q + 1, p + 1);
+            }
     }
 
     // size: ширина по касательной, высота, толщина по outward.
