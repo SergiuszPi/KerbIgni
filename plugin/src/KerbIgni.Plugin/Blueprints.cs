@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using HarmonyLib;
+using KSP.Localization;
 using KSP.UI.Screens;
 using RUI.Icons.Simple;
 using UnityEngine;
@@ -26,6 +27,9 @@ namespace KerbIgni
             GravityTheoryId = "kerbIgniGravityTheory", GravityId = "kerbIgniGravity", AntigravityId = "kerbIgniAntigravity",
             ReactorId = "kerbIgniReactor";
 
+        // Стоковый узел «Перспективные исследования»: без него учёные чертежи не понимают (решено автором 2026-12-23).
+        private const string ScienceId = "experimentalScience";
+
         private struct Node
         {
             public string Id, Name, Icon, Parent, Pos;
@@ -34,23 +38,24 @@ namespace KerbIgni
             public int Cost;
         }
 
+        // Высоты подобраны под стоковый узел ScienceId (-952; 963,9): линия от него к «Чертежам» прямая.
         // Значки свои (tools/MapGen/NodeIcons.cs): имя с «/» игра читает как путь к картинке в GameData.
         // Позиции правее самых дальних узлов стокового дерева (у них x = -952). Шаг как у него: 190 между столбцами и 70 между
         // строками (2026-12-23: при 220 и 150-200 ветки расползались по экрану, замечено автором).
         private static readonly Node[] Nodes =
         {
-            new Node { Id = BlueprintsId, Name = "Blueprints", Icon = "KerbIgni/Icons/nodeBlueprints", Parent = null, Pos = "-760,1000,0", Cost = 0 },
-            new Node { Id = TheoryId, Name = "AntimatterTheory", Icon = "KerbIgni/Icons/nodeAntimatterTheory", Parent = BlueprintsId, Pos = "-570,1070,0", Cost = 1000 },
-            new Node { Id = ConverterId, Name = "Plant", Icon = "KerbIgni/Icons/nodeConverter", Parent = TheoryId, Pos = "-380,1140,0", Cost = 750, Theory = TheoryId },
-            new Node { Id = FuelId, Name = "Fuel", Icon = "KerbIgni/Icons/nodeFuel", Parent = TheoryId, Pos = "-380,1070,0", Cost = 500, Theory = TheoryId },
-            new Node { Id = DriveId, Name = "Drive", Icon = "KerbIgni/Icons/nodeDrive", Parent = FuelId, Pos = "-190,1070,0", Cost = 1500, Theory = TheoryId },
-            new Node { Id = FusionTheoryId, Name = "FusionTheory", Icon = "KerbIgni/Icons/nodeFusionTheory", Parent = BlueprintsId, Pos = "-570,1000,0", Cost = 1000 },
-            new Node { Id = HeliumId, Name = "Helium", Icon = "KerbIgni/Icons/nodeHelium", Parent = FusionTheoryId, Pos = "-380,1000,0", Cost = 300, Theory = FusionTheoryId },
-            new Node { Id = ReactorId, Name = "Reactor", Icon = "KerbIgni/Icons/nodeReactor", Parent = HeliumId, Pos = "-190,1000,0", Cost = 2000, Theory = FusionTheoryId },
-            new Node { Id = GravityTheoryId, Name = "GravityTheory", Icon = "KerbIgni/Icons/nodeGravityTheory", Parent = BlueprintsId, Pos = "-570,930,0", Cost = 1000 },
-            new Node { Id = GravityId, Name = "Gravity", Icon = "KerbIgni/Icons/nodeGravity", Parent = GravityTheoryId, Pos = "-380,930,0", Cost = 1000, Theory = GravityTheoryId },
+            new Node { Id = BlueprintsId, Name = "Blueprints", Icon = "KerbIgni/Icons/nodeBlueprints", Parent = ScienceId, Pos = "-760,964,0", Cost = 0 },
+            new Node { Id = TheoryId, Name = "AntimatterTheory", Icon = "KerbIgni/Icons/nodeAntimatterTheory", Parent = BlueprintsId, Pos = "-570,1034,0", Cost = 1000 },
+            new Node { Id = ConverterId, Name = "Plant", Icon = "KerbIgni/Icons/nodeConverter", Parent = TheoryId, Pos = "-380,1104,0", Cost = 750, Theory = TheoryId },
+            new Node { Id = FuelId, Name = "Fuel", Icon = "KerbIgni/Icons/nodeFuel", Parent = TheoryId, Pos = "-380,1034,0", Cost = 500, Theory = TheoryId },
+            new Node { Id = DriveId, Name = "Drive", Icon = "KerbIgni/Icons/nodeDrive", Parent = FuelId, Pos = "-190,1034,0", Cost = 1500, Theory = TheoryId },
+            new Node { Id = FusionTheoryId, Name = "FusionTheory", Icon = "KerbIgni/Icons/nodeFusionTheory", Parent = BlueprintsId, Pos = "-570,964,0", Cost = 1000 },
+            new Node { Id = HeliumId, Name = "Helium", Icon = "KerbIgni/Icons/nodeHelium", Parent = FusionTheoryId, Pos = "-380,964,0", Cost = 300, Theory = FusionTheoryId },
+            new Node { Id = ReactorId, Name = "Reactor", Icon = "KerbIgni/Icons/nodeReactor", Parent = HeliumId, Pos = "-190,964,0", Cost = 2000, Theory = FusionTheoryId },
+            new Node { Id = GravityTheoryId, Name = "GravityTheory", Icon = "KerbIgni/Icons/nodeGravityTheory", Parent = BlueprintsId, Pos = "-570,894,0", Cost = 1000 },
+            new Node { Id = GravityId, Name = "Gravity", Icon = "KerbIgni/Icons/nodeGravity", Parent = GravityTheoryId, Pos = "-380,894,0", Cost = 1000, Theory = GravityTheoryId },
             // Шутка (решено автором 2026-12-22): после изучения только сообщение, узлов за ним нет.
-            new Node { Id = AntigravityId, Name = "Antigravity", Icon = "KerbIgni/Icons/nodeAntigravity", Parent = BlueprintsId, Pos = "-570,860,0", Cost = 1000 },
+            new Node { Id = AntigravityId, Name = "Antigravity", Icon = "KerbIgni/Icons/nodeAntigravity", Parent = BlueprintsId, Pos = "-570,824,0", Cost = 1000 },
         };
 
         private void Awake()
@@ -122,7 +127,8 @@ namespace KerbIgni
                     rd.AddValue("icon", node.Icon);
                     rd.AddValue("pos", node.Pos);
                     rd.AddValue("scale", "0.6");
-                    if (node.Parent != null)
+                    // Чужой мод мог убрать стоковый узел: ссылка в никуда уронила бы дерево.
+                    if (node.Parent != null && (node.Parent != ScienceId || have.Contains(ScienceId)))
                     {
                         ConfigNode parent = rd.AddNode("Parent");
                         parent.AddValue("parentID", node.Parent);
@@ -172,8 +178,14 @@ namespace KerbIgni
             {
                 if (__instance.tech == null) return;
                 Studied(__instance);
-                string theory = TheoryOf(__instance.tech.techID);
-                if (theory == null || IsBranchOpen(theory)) return;
+                string id = __instance.tech.techID;
+                if (id == BlueprintsId)
+                {
+                    // Игра гасит и изученный узел, если не изучен предок, а чертежи уже найдены.
+                    if (IsResearched(id)) __instance.SetButtonState(RDNode.State.RESEARCHED);
+                    return;
+                }
+                if (!IsHidden(id)) return;
                 __instance.SetButtonState(RDNode.State.HIDDEN);
                 // Линии к узлу - свои объекты, вместе со значком они не скрываются.
                 __instance.ShowArrows(false, __instance.controller.gridArea.LineMaterialGray, null);
@@ -207,6 +219,12 @@ namespace KerbIgni
             foreach (Node node in Nodes)
             {
                 if (node.Id != rdNode.tech.techID) continue;
+                if (node.Id == BlueprintsId)
+                {
+                    if (ResearchAndDevelopment.Instance != null && ScienceTitle != null)
+                        rdNode.description = Loc.Blueprints("BlueprintsDesc", "") + "\n\n" + Verdict();
+                    return;
+                }
                 string result = Loc.Blueprints(node.Name + "Result", null);
                 if (result == null || ResearchAndDevelopment.Instance == null || !IsResearched(node.Id)) return;
                 rdNode.description = Loc.Blueprints(node.Name + "Desc", "") + "\n\n" + result;
@@ -223,11 +241,48 @@ namespace KerbIgni
             }
         }
 
-        private static string TheoryOf(string id)
+        // Скрыт узел за неизученной теорией, а пока учёные не понимают чертежи - и сами теории. Изученное не прячется.
+        private static bool IsHidden(string id)
         {
             foreach (Node node in Nodes)
-                if (node.Id == id) return node.Theory;
-            return null;
+            {
+                if (node.Id != id) continue;
+                if (node.Theory != null) return !IsBranchOpen(node.Theory);
+                return node.Parent == BlueprintsId && !Understood && !IsBranchOpen(id);
+            }
+            return false;
+        }
+
+        // Заголовок стокового узла на языке игры или null, если узла в дереве нет. Дерево берётся из базы после патчей
+        // ModuleManager, один раз: оно меняется только перезапуском.
+        private static string _scienceTitle;
+        private static bool _scienceSought;
+
+        private static string ScienceTitle
+        {
+            get
+            {
+                if (_scienceSought) return _scienceTitle;
+                _scienceSought = true;
+                foreach (ConfigNode tree in GameDatabase.Instance.GetConfigNodes("TechTree"))
+                    foreach (ConfigNode n in tree.GetNodes("RDNode"))
+                        if (n.GetValue("id") == ScienceId) _scienceTitle = Localizer.Format(n.GetValue("title"));
+                return _scienceTitle;
+            }
+        }
+
+        private static bool Understood => ScienceTitle == null || IsResearched(ScienceId);
+
+        // Что учёные говорят о чертежах: пока не понимают или уже поняли.
+        private static string Verdict()
+            => Understood
+                ? Loc.Blueprints("BlueprintsUnderstood", "The scientists have worked out which way up the drawings go.")
+                : string.Format(Loc.Blueprints("BlueprintsPuzzle", "These are drawings. {0} is needed."), ScienceTitle);
+
+        private static void Popup(string id, string title, string text)
+        {
+            var centre = new Vector2(0.5f, 0.5f);
+            PopupDialog.SpawnPopupDialog(centre, centre, id, title, text, "OK", false, HighLogic.UISkin);
         }
 
         // Ветка открыта, если изучена теория или любой узел за ней. Второе - для сохранений, где узлы изучены до появления
@@ -256,6 +311,7 @@ namespace KerbIgni
                 if (subject == null || !subject.id.StartsWith(BlueprintsId + "@") || !Unlock()) return;
                 Debug.Log("[KerbIgni] Доклад о чертежах получен, узел " + BlueprintsId + " открыт");
                 BlueprintsFinder.Announce(Loc.Blueprints("Received", "The plans have arrived. The starship nodes are in the Research and Development building."));
+                if (!Understood) Popup(BlueprintsId, Loc.Blueprints("BlueprintsTitle", "Blueprints"), Verdict());
             }
             catch (Exception e)
             {
@@ -269,14 +325,17 @@ namespace KerbIgni
             try
             {
                 if (result.target != RDTech.OperationResult.Successful || result.host == null) return;
+                if (result.host.techID == ScienceId && IsUnlocked())
+                {
+                    Popup(BlueprintsId, Loc.Blueprints("BlueprintsTitle", "Blueprints"), Verdict());
+                    return;
+                }
                 foreach (Node node in Nodes)
                 {
                     if (node.Id != result.host.techID) continue;
                     string text = Loc.Blueprints(node.Name + "Result", null);
                     if (text == null) return;
-                    var centre = new Vector2(0.5f, 0.5f);
-                    PopupDialog.SpawnPopupDialog(centre, centre, node.Id,
-                        Loc.Blueprints(node.Name + "Title", node.Name), text, "OK", false, HighLogic.UISkin);
+                    Popup(node.Id, Loc.Blueprints(node.Name + "Title", node.Name), text);
                     return;
                 }
             }
