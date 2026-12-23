@@ -1,5 +1,6 @@
 using System;
 using System.Globalization;
+using System.Reflection;
 using KSP.UI.Screens;
 using UnityEngine;
 
@@ -9,6 +10,7 @@ namespace KerbIgni
     /// Окно Игни (решено автором 2026-12-23): история, настройки вида планеты по вкладкам, справка и настройки кнопками в
     /// заголовке, как в Kerb Navigator. Раньше каждая панель была своим окном, а включал их Kerb Navigator под отладкой, и
     /// без него игроку панели было не открыть. Открывается кнопкой на панели игры: историю читает игрок.
+    /// Kerb Navigator показывает всё это и у себя, и в его настройках кнопку Игни можно убрать (решено автором 2026-12-23).
     /// Числа деталей и перенос к развалинам остаются за «Включить отладку»: первое меняет баланс, второе раскрывает сюжет.
     /// Один объект на всю игру, щелчки только записывают намерение, состояние меняется в Update: между проходами одного
     /// кадра IMGUI число строк меняться не должно.
@@ -29,7 +31,7 @@ namespace KerbIgni
         // Размер «Закрыть» как на «Поиске кораблей» в Kerb Navigator (просьба автора 2026-12-23).
         private const float CloseHeight = 40, CloseWidth = 110;
         // Содержимое без полей окна и полосы прокрутки.
-        private const float ContentWidth = BaseWidth - 28 - 2;
+        internal const float ContentWidth = BaseWidth - 28 - 2;
 
         private float Width => BaseWidth + _skin.ScrollbarWidth;
 
@@ -38,7 +40,8 @@ namespace KerbIgni
         private ApplicationLauncherButton _button;
         private Rect _window = new Rect(60, 90, BaseWidth, MaxHeight);
         private Vector2 _scroll;
-        private bool _open, _hidden, _loading, _locked, _debug, _help, _settings;
+        private bool _open, _hidden, _loading, _locked, _debug, _help, _settings, _launcher;
+        private float _nextButton;
         private Page _page;
         private Look _look;
         private Action _pending;
@@ -56,7 +59,7 @@ namespace KerbIgni
             DontDestroyOnLoad(gameObject);
             _shield = ClickShield.Create(transform);
             GameEvents.onGUIApplicationLauncherReady.Add(AddButton);
-            GameEvents.onGUIApplicationLauncherDestroyed.Add(RemoveButton);
+            GameEvents.onGUIApplicationLauncherDestroyed.Add(LauncherGone);
             GameEvents.onGameSceneLoadRequested.Add(SceneLeaving);
             GameEvents.onLevelWasLoadedGUIReady.Add(SceneReady);
             GameEvents.onHideUI.Add(HideUi);
@@ -66,7 +69,7 @@ namespace KerbIgni
         private void OnDestroy()
         {
             GameEvents.onGUIApplicationLauncherReady.Remove(AddButton);
-            GameEvents.onGUIApplicationLauncherDestroyed.Remove(RemoveButton);
+            GameEvents.onGUIApplicationLauncherDestroyed.Remove(LauncherGone);
             GameEvents.onGameSceneLoadRequested.Remove(SceneLeaving);
             GameEvents.onLevelWasLoadedGUIReady.Remove(SceneReady);
             GameEvents.onHideUI.Remove(HideUi);
@@ -93,8 +96,9 @@ namespace KerbIgni
 
         private void AddButton()
         {
+            _launcher = true;
             // Без планеты (сломан Kopernicus или конфиг) показывать нечего.
-            if (_button != null || ApplicationLauncher.Instance == null || FindIgni() == null) return;
+            if (_button != null || ApplicationLauncher.Instance == null || FindIgni() == null || NavigatorReplaces()) return;
             const ApplicationLauncher.AppScenes scenes = ApplicationLauncher.AppScenes.SPACECENTER
                 | ApplicationLauncher.AppScenes.FLIGHT | ApplicationLauncher.AppScenes.MAPVIEW
                 | ApplicationLauncher.AppScenes.VAB | ApplicationLauncher.AppScenes.SPH
@@ -103,6 +107,25 @@ namespace KerbIgni
                 null, null, null, null, scenes, GameDatabase.Instance.GetTexture("KerbIgni/Icons/toolbar", false));
             // Окно переживает смену сцены открытым, а кнопка новая: без этого первый щелчок по ней ничего бы не делал.
             if (_open) _button.SetTrue(false);
+        }
+
+        private void LauncherGone()
+        {
+            _launcher = false;
+            RemoveButton();
+        }
+
+        // Настройку в Kerb Navigator меняют на ходу, и кнопка появляется или пропадает сразу, без смены сцены.
+        private void WatchNavigator()
+        {
+            if (!_launcher || Time.unscaledTime < _nextButton) return;
+            _nextButton = Time.unscaledTime + 0.5f;
+            if (_button == null) AddButton();
+            else if (NavigatorReplaces())
+            {
+                _open = false;
+                RemoveButton();
+            }
         }
 
         private void RemoveButton()
@@ -115,10 +138,12 @@ namespace KerbIgni
         private static bool SceneAllowed => HighLogic.LoadedSceneIsFlight || HighLogic.LoadedSceneIsEditor
             || HighLogic.LoadedScene == GameScenes.SPACECENTER || HighLogic.LoadedScene == GameScenes.TRACKSTATION;
 
-        private bool Visible => _open && !_hidden && !_loading && SceneAllowed;
+        private bool Visible => _open && !_hidden && !_loading && !ShipControls.DialogOpen && SceneAllowed;
 
         private void Update()
         {
+            ShipControls.Update();
+            WatchNavigator();
             Action pending = _pending;
             _pending = null;
             if (pending != null)
@@ -294,25 +319,61 @@ namespace KerbIgni
             Section(width, "Route");
             GUILayout.Label(Loc.Story(NavigatorInstalled ? "RouteHave" : "RouteOffer"), _skin.Paragraph, GUILayout.Width(width));
             // Только открывает страницу в браузере: сам мод ничего не скачивает.
-            if (!NavigatorInstalled && GUILayout.Button(Loc.Story("RouteOpen"), GUILayout.ExpandWidth(false)))
-                Application.OpenURL("https://sergiuszpi.github.io/KerbNavigator/");
+            if (!NavigatorInstalled) NavigatorLink();
             Sections(width, "Help", 2, 5);
         }
 
         // Kerb Navigator не обязателен (решено автором 2026-12-23), ссылки на его сборку нет: проверяется только имя.
-        private static bool? _navigator;
+        private static Assembly _navigator;
+        private static bool _navigatorSearched;
 
-        private static bool NavigatorInstalled
+        private static bool NavigatorInstalled => Navigator != null;
+
+        private static Assembly Navigator
         {
             get
             {
-                if (_navigator.HasValue) return _navigator.Value;
-                bool found = false;
+                if (_navigatorSearched) return _navigator;
+                _navigatorSearched = true;
                 foreach (AssemblyLoader.LoadedAssembly loaded in AssemblyLoader.loadedAssemblies)
-                    found |= loaded.assembly.GetName().Name == "KerbNavigator";
-                _navigator = found;
-                return found;
+                    if (loaded.assembly.GetName().Name == "KerbNavigator") _navigator = loaded.assembly;
+                return _navigator;
             }
+        }
+
+        // Просит ли Kerb Navigator убрать кнопку: игрок включил это в его настройках, и всё из окна Игни там есть. Одного
+        // имени сборки мало: старый Kerb Navigator страниц Игни не знает, и игрок остался бы без окна. Свойства нет или
+        // оно упало - кнопка остаётся. По этому методу он узнаёт, что Игни умеет убирать кнопку: не переименовывать.
+        private static bool NavigatorReplaces()
+        {
+            try
+            {
+                if (!_replacesSearched)
+                {
+                    _replacesSearched = true;
+                    MethodInfo get = Navigator?.GetType("KerbNavigator.Ui.IgniLink")?.GetProperty("ReplacesWindow",
+                        BindingFlags.Static | BindingFlags.Public)?.GetGetMethod();
+                    if (get != null) _replaces = (Func<bool>)Delegate.CreateDelegate(typeof(Func<bool>), get);
+                }
+                bool yes = _replaces != null && _replaces();
+                if (yes != _replaced) Debug.Log("[KerbIgni] Kerb Navigator: кнопка Игни " + (yes ? "убрана" : "возвращена"));
+                return _replaced = yes;
+            }
+            catch (Exception e)
+            {
+                _replaces = null;
+                Debug.LogWarning("[KerbIgni] Kerb Navigator не ответил, кнопка своя: " + e);
+                return false;
+            }
+        }
+
+        private static bool _replacesSearched, _replaced;
+        private static Func<bool> _replaces;
+
+        private static void NavigatorLink()
+        {
+            if (GUILayout.Button(Loc.Story("RouteOpen"), GUILayout.ExpandWidth(false)))
+                Application.OpenURL("https://sergiuszpi.github.io/KerbNavigator/");
         }
 
         private void DrawHistory(float width)
@@ -345,6 +406,11 @@ namespace KerbIgni
                 else VolcanoTuner.Instance.DrawFountains();
             }
             else GUILayout.Label(Loc.Story("NoteFlight"), _skin.Paragraph, GUILayout.Width(width));
+
+            if (NavigatorInstalled) return;
+            _skin.Separator();
+            GUILayout.Label(Loc.Story("PlanetOffer"), _skin.Note, GUILayout.Width(width));
+            NavigatorLink();
         }
 
         private void DrawParts(float width)
@@ -358,7 +424,7 @@ namespace KerbIgni
             if (StoryVoice.Instance != null) StoryVoice.Instance.Draw();
             _skin.Separator();
             GUILayout.Label(Loc.Story("SettingsTitle"), _skin.Header, GUILayout.Width(width));
-            if (GUILayout.Toggle(_debug, Loc.Story("Debug"), _skin.Toggle, GUILayout.Width(width)) != _debug)
+            if (IgniSkin.Check(_debug, Loc.Story("Debug"), width) != _debug)
                 _pending = () =>
                 {
                     _debug = !_debug;
@@ -371,13 +437,11 @@ namespace KerbIgni
             if (!_debug) return;
             GUILayout.BeginHorizontal(GUILayout.Width(width));
             GUILayout.Space(NoteIndent);
-            GUI.enabled = RuinsTeleport.Available;
-            if (GUILayout.Button(Loc.Story("Teleport"), GUILayout.ExpandWidth(false))) _pending = RuinsTeleport.Teleport;
-            GUI.enabled = true;
-            GUILayout.EndHorizontal();
-            GUILayout.BeginHorizontal(GUILayout.Width(width));
-            GUILayout.Space(NoteIndent);
+            GUILayout.BeginVertical(GUILayout.Width(width - NoteIndent));
             StoryVoice.DrawTest();
+            GUILayout.Space(6);
+            ShipControls.Draw();
+            GUILayout.EndVertical();
             GUILayout.EndHorizontal();
         }
 

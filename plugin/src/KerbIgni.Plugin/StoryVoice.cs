@@ -147,7 +147,7 @@ namespace KerbIgni
             foreach (VoiceMode mode in (VoiceMode[])Enum.GetValues(typeof(VoiceMode)))
             {
                 bool on = Mode == mode;
-                if (GUILayout.Toggle(on, Names[(int)mode] ?? Text(mode.ToString())) && !on) Mode = mode;
+                if (IgniSkin.Check(on, Names[(int)mode] ?? Text(mode.ToString()), IgniWindow.ContentWidth) && !on) Mode = mode;
             }
             GUILayout.Label(Text("Hint"), GUI.skin.GetStyle(IgniSkin.NoteName));
         }
@@ -158,10 +158,14 @@ namespace KerbIgni
         /// </summary>
         internal static void DrawTest()
         {
+            // Подпись по середине кнопок: у надписи свои отступы, и она стояла выше.
+            GUIStyle button = GUI.skin.button;
+            float height = Mathf.Ceil(button.CalcSize(new GUIContent("1")).y);
+            var caption = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleLeft, margin = button.margin, wordWrap = false };
             GUILayout.BeginHorizontal();
-            GUILayout.Label(Text("Test"), GUILayout.ExpandWidth(false));
+            GUILayout.Label(Text("Test"), caption, GUILayout.ExpandWidth(false), GUILayout.Height(height));
             for (int what = Scan; what <= Done; what++)
-                if (GUILayout.Button(what.ToString(CultureInfo.InvariantCulture), GUILayout.Width(36))) Test(what);
+                if (GUILayout.Button(what.ToString(CultureInfo.InvariantCulture), GUILayout.Width(36), GUILayout.Height(height))) Test(what);
             GUILayout.EndHorizontal();
         }
 

@@ -24,6 +24,11 @@ namespace KerbIgni
         public static bool Chosen;
         public static double Latitude, Longitude;
 
+        /// <summary>Растёт при каждом переносе: по нему модель и метка узнают, что стоят на старом месте.</summary>
+        public static int Version { get; private set; }
+
+        private static int _index = -1;
+
         // Расстояние по поверхности от места развалин до точки, метры (формула гаверсинусов; высота не считается).
         public static double SurfaceDistance(double radius, double lat, double lon)
         {
@@ -47,19 +52,57 @@ namespace KerbIgni
             }
         }
 
+        private static string Data => KSPUtil.ApplicationRootPath + "GameData/KerbIgni/PluginData/";
+
         private static void Choose()
         {
-            string data = KSPUtil.ApplicationRootPath + "GameData/KerbIgni/PluginData/";
-            string[] lines = File.Exists(data + "Igni_ruins.csv") ? File.ReadAllLines(data + "Igni_ruins.csv") : new string[0];
-            // Первая строка - заголовок.
-            int count = Math.Max(0, lines.Length - 1);
-            if (count == 0)
-            {
-                Debug.LogError("[KerbIgni] Нет списка кандидатов для развалин: " + data + "Igni_ruins.csv");
-                return;
-            }
+            string[] lines = Candidates();
+            if (lines == null) return;
+            int seed = ReadSeed(Data + "ruins_seed.txt");
+            Take(lines, Pick(lines, seed), seed);
+        }
 
-            int seed = ReadSeed(data + "ruins_seed.txt");
+        /// <summary>
+        /// Другое случайное место (кнопка под отладкой, просьба автора 2026-12-23). Раньше для этого удаляли ruins_seed.txt и
+        /// перезапускали игру. Ход истории в сохранениях не меняется, место у них по-прежнему общее.
+        /// </summary>
+        public static void Move()
+        {
+            try
+            {
+                string[] lines = Candidates();
+                if (lines == null) return;
+                int seed = 0, index = _index;
+                // Новое зерно может указать на то же место.
+                for (int i = 0; i < 100 && index == _index; i++)
+                {
+                    seed = NewSeed();
+                    index = Pick(lines, seed);
+                }
+                WriteSeed(Data + "ruins_seed.txt", seed);
+                Take(lines, index, seed);
+                Version++;
+            }
+            catch (Exception e)
+            {
+                Debug.LogError("[KerbIgni] Новое место развалин не выбрано: " + e);
+            }
+        }
+
+        // Строки списка вместе с заголовком или null.
+        private static string[] Candidates()
+        {
+            string path = Data + "Igni_ruins.csv";
+            string[] lines = File.Exists(path) ? File.ReadAllLines(path) : new string[0];
+            if (lines.Length > 1) return lines;
+            Debug.LogError("[KerbIgni] Нет списка кандидатов для развалин: " + path);
+            return null;
+        }
+
+        private static int Pick(string[] lines, int seed)
+        {
+            // Первая строка - заголовок.
+            int count = lines.Length - 1;
             int index = new System.Random(seed).Next(count);
             // Выбор сначала из всего списка: у кого место уже было светлым, оно не переезжает.
             if (SunAngle(lines[index + 1]) > MaxSunAngle)
@@ -69,6 +112,12 @@ namespace KerbIgni
                     if (SunAngle(lines[i + 1]) <= MaxSunAngle) light.Add(i);
                 if (light.Count > 0) index = light[new System.Random(seed).Next(light.Count)];
             }
+            return index;
+        }
+
+        private static void Take(string[] lines, int index, int seed)
+        {
+            _index = index;
             string[] fields = lines[index + 1].Split(',');
             double mapLat = double.Parse(fields[0], CultureInfo.InvariantCulture);
             double mapLon = double.Parse(fields[1], CultureInfo.InvariantCulture);
@@ -79,7 +128,7 @@ namespace KerbIgni
             while (Longitude > 180) Longitude -= 360;
             Chosen = true;
 
-            Debug.Log("[KerbIgni] Развалины: кандидат " + (index + 1) + " из " + count + ", зерно " + seed
+            Debug.Log("[KerbIgni] Развалины: кандидат " + (index + 1) + " из " + (lines.Length - 1) + ", зерно " + seed
                 + ", широта " + Latitude.ToString("0.###", CultureInfo.InvariantCulture)
                 + ", долгота " + Longitude.ToString("0.###", CultureInfo.InvariantCulture)
                 + " (карта " + mapLat.ToString("0.###", CultureInfo.InvariantCulture) + ", "
@@ -96,16 +145,23 @@ namespace KerbIgni
             if (File.Exists(path) && int.TryParse(File.ReadAllText(path).Trim(), NumberStyles.Integer,
                 CultureInfo.InvariantCulture, out seed))
                 return seed;
-            seed = Guid.NewGuid().GetHashCode() & 0x7fffffff;
+            seed = NewSeed();
+            WriteSeed(path, seed);
+            return seed;
+        }
+
+        private static int NewSeed() => Guid.NewGuid().GetHashCode() & 0x7fffffff;
+
+        private static void WriteSeed(string path, int seed)
+        {
             try
             {
                 File.WriteAllText(path, seed.ToString(CultureInfo.InvariantCulture) + "\n", new UTF8Encoding(false));
             }
-            catch (IOException e)
+            catch (Exception e) when (e is IOException || e is UnauthorizedAccessException)
             {
                 Debug.LogWarning("[KerbIgni] Зерно развалин не записалось: " + e.Message);
             }
-            return seed;
         }
     }
 }

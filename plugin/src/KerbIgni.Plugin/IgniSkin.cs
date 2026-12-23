@@ -123,6 +123,22 @@ namespace KerbIgni
 
         public float ScrollbarWidth => Mathf.Max(0, Scrollbar.fixedWidth) + Scrollbar.margin.left;
 
+        /// <summary>
+        /// Переключатель, у которого щёлкается и подпись (замечено автором 2026-12-23). У GUILayout.Toggle с текстом место на
+        /// экране выходит уже подписи: она рисуется за ним, а щелчок ловится только внутри. Ширину обычной надписи IMGUI
+        /// считает верно, место берётся по ней. Так же сделано в Kerb Navigator (WindowStyles.Check). Стили из GUI.skin:
+        /// страницу голоса рисует и он.
+        /// </summary>
+        public static bool Check(bool on, string text, float maxWidth)
+        {
+            GUIStyle toggle = GUI.skin.toggle;
+            var content = new GUIContent(text);
+            float width = Mathf.Min(maxWidth,
+                Mathf.Ceil(GUI.skin.label.CalcSize(content).x + toggle.padding.horizontal + toggle.contentOffset.x));
+            Rect rect = GUILayoutUtility.GetRect(width, toggle.CalcHeight(content, width), toggle, GUILayout.ExpandWidth(false));
+            return GUI.Toggle(rect, on, content, toggle);
+        }
+
         public void Separator() => GUILayout.Box(GUIContent.none, Line, GUILayout.ExpandWidth(true), GUILayout.Height(1));
 
         // Без HideAndDontSave текстура уничтожается при смене сцены.

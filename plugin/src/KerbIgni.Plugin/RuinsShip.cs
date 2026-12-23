@@ -28,6 +28,7 @@ namespace KerbIgni
         private Material _material, _glowMaterial;
         private Texture2D _white;
         private float _next;
+        private int _version;
         // Мелочь корабля, ещё не посаженная на настоящую землю, и когда построен корабль.
         private ShipModel _unseated;
         private float _made;
@@ -39,6 +40,7 @@ namespace KerbIgni
         {
             _body = FlightGlobals.Bodies.Find(b => b.bodyName == BodyName);
             if (_body == null) enabled = false;
+            _version = RuinsSite.Version;
         }
 
         private void Update()
@@ -48,6 +50,12 @@ namespace KerbIgni
             try
             {
                 if (!RuinsSite.Chosen) return;
+                // Место сменили кнопкой: старый корабль убрать, новый построится, когда к нему подойдут.
+                if (_version != RuinsSite.Version)
+                {
+                    _version = RuinsSite.Version;
+                    if (_ship != null) Remove();
+                }
                 Vessel vessel = FlightGlobals.ActiveVessel;
                 bool here = vessel != null && vessel.mainBody == _body;
                 double distance = here ? RuinsSite.SurfaceDistance(_body.Radius, vessel.latitude, vessel.longitude) : double.MaxValue;

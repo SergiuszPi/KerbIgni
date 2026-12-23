@@ -16,9 +16,16 @@ namespace KerbIgni
         private float _next;
         private Waypoint _waypoint;
         private bool _done;
+        private int _version;
 
         private void Update()
         {
+            if (_version != RuinsSite.Version)
+            {
+                _version = RuinsSite.Version;
+                Clear();
+                _done = false;
+            }
             if (_done || Time.unscaledTime < _next) return;
             _next = Time.unscaledTime + 1f;
             try
@@ -51,9 +58,12 @@ namespace KerbIgni
             }
         }
 
-        private void OnDestroy()
+        private void OnDestroy() => Clear();
+
+        private void Clear()
         {
             if (_waypoint != null && WaypointManager.Instance() != null) WaypointManager.RemoveWaypoint(_waypoint);
+            _waypoint = null;
         }
     }
 
