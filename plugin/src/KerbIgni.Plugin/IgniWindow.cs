@@ -7,7 +7,8 @@ using UnityEngine;
 namespace KerbIgni
 {
     /// <summary>
-    /// Окно Игни (решено автором 2026-12-23): история, настройки вида планеты по вкладкам, справка кнопкой в заголовке, как
+    /// Окно Игни (решено автором 2026-12-23): история, прогноз, настройки вида планеты по вкладкам, справка кнопкой в
+    /// заголовке, как
     /// в Kerb Navigator. Раньше каждая панель была своим окном, а включал их Kerb Navigator под отладкой, и
     /// без него игроку панели было не открыть. Открывается кнопкой на панели игры: историю читает игрок.
     /// Kerb Navigator показывает всё это и у себя, и в его настройках кнопку Игни можно убрать (решено автором 2026-12-23).
@@ -19,7 +20,7 @@ namespace KerbIgni
     [KSPAddon(KSPAddon.Startup.MainMenu, true)]
     public class IgniWindow : MonoBehaviour
     {
-        private enum Page { History, Planet }
+        private enum Page { History, Forecast, Planet }
         private enum Look { Atmo, Surface, Volcano, Crystal, Fountain }
 
         private const string Lock = "KerbIgniWindow", BodyName = "Igni";
@@ -152,6 +153,7 @@ namespace KerbIgni
                 // Поле под фокусом с закрытой вкладки держало бы клавиатуру.
                 GUIUtility.keyboardControl = 0;
             }
+            if (Visible && !_help && _page == Page.Forecast) Forecast.Refresh();
             if (Visible && !_help && _page == Page.Planet && _look == Look.Surface && SurfaceTuner.Instance != null)
                 SurfaceTuner.Instance.Opened = true;
         }
@@ -235,6 +237,7 @@ namespace KerbIgni
             GUILayout.BeginVertical(GUILayout.Width(width));
             if (_help) DrawHelp(width);
             else if (planet) DrawPlanet(width);
+            else if (_page == Page.Forecast) Forecast.Draw(_skin, width);
             else DrawHistory(width);
             GUILayout.EndVertical();
             GUILayout.EndScrollView();

@@ -8,4 +8,9 @@
     <InvariantGlobalization>true</InvariantGlobalization>
   </PropertyGroup>
 
+  <!-- Расчёт календаря проверяется по исходнику, без сборки плагина и без игры. -->
+  <ItemGroup>
+    <Compile Include="../../plugin/src/KerbIgni.Plugin/Calendar.cs" />
+  </ItemGroup>
+
 </Project>

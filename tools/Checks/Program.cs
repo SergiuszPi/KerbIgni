@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Reflection;
 using System.Text.RegularExpressions;
+using KerbIgni;
 
 // Проверка файлов Игни без игры (2026-12-23): тексты, пути, карты, места, имена, сборка плагина.
 // Запуск из корня: dotnet run --project tools/Checks. Код выхода 1, если есть ошибки.
@@ -277,6 +278,75 @@ Report.Section("Имена не повторяются с KerbRelic", () =>
     foreach (string name in Names(Files(other, "*.cfg").Select(Cfg.Read))) Report.That(!mine.Contains(name), "есть в обоих модах: " + name);
 });
 
+Report.Section("Календарь: сезон и солнце", () =>
+{
+    IgniOrbit o = OrbitFromConfig();
+    double year = o.Period, day = SeasonSpan.Day;
+    Report.That(Math.Abs(year / day - 36.27) < 0.01, $"период {year / day:0.000} суток, по расчёту 36,27");
+    Report.That(o.FirstPeriapsis == 0, "перицентр не в начале игры");
+
+    double Strength(double ut) => SeasonSpan.At(o, ut).Strength(ut);
+    var peaks = new HashSet<double>();
+    for (int n = 0; n < 50; n++)
+    {
+        double p = n * year, top = Strength(p);
+        peaks.Add(top);
+        Report.That(top >= 0.8 && top <= 1, $"год {n}: пик {top:0.000}, нужно от 0,8 до 1");
+        Report.That(Strength(p - day - 1) == 0 && Strength(p - day + 600) > 0, $"год {n}: начало не за сутки до перицентра");
+        Report.That(Strength(p + 2 * day - 600) > 0 && Strength(p + 2 * day + 1) == 0, $"год {n}: конец не через двое суток после перицентра");
+        bool smooth = true;
+        for (double t = -day; t < 2 * day; t += 60)
+        {
+            double step = Strength(p + t + 60) - Strength(p + t);
+            smooth &= (t < 0 ? step >= 0 : step <= 0) && Math.Abs(step) < 0.01;
+        }
+        Report.That(smooth, $"год {n}: сила не растёт до перицентра, не спадает после него или скачет");
+        SeasonSpan next = SeasonSpan.At(o, p + 2 * day + 1);
+        Report.That(next.Year == n + 1 && Math.Abs(next.Start - (p + year - day)) < 1e-3, $"год {n}: следующий сезон не тот");
+    }
+    Report.That(peaks.Count == 50, "пики в разные годы одинаковые");
+
+    double east = 0, north = 0, far = 0;
+    for (int i = 0; i < 3600; i++)
+    {
+        o.SubsolarPoint(year * i / 3600, out double lat, out double lon);
+        east = Math.Max(east, Math.Abs(lon + 90));
+        north = Math.Max(north, Math.Abs(lat));
+        o.Sun(year * i / 3600, 0, -90, out double h, out _);
+        far = Math.Max(far, 90 - h);
+    }
+    Report.That(Math.Abs(east - 10.4) < 0.15, $"покачивание по долготе {east:0.00}, по расчёту 10,4");
+    Report.That(Math.Abs(north - 10) < 0.01, $"покачивание по широте {north:0.00}, по расчёту 10");
+    Report.That(Math.Abs(far - 14.4) < 0.15, $"вместе {far:0.00}, по расчёту 14,4");
+
+    // Половины пояса по долготе (0 и 180) и по широте (полюса): после перицентра Кербол уходит на восток и юг.
+    foreach (var (lat, lon, first) in new[] { (0.0, 0.0, true), (0.0, 180.0, false), (-90.0, 0.0, true), (90.0, 0.0, false) })
+    {
+        for (int i = 1; i < 100; i++)
+        {
+            o.Sun(year * i / 100, lat, lon, out double h, out _);
+            if (i != 50) Report.That(h > 0 == (i < 50 == first), $"точка {lat}, {lon}: в {i} % года Кербол на {h:0.00} градуса");
+        }
+        double apo = o.NextCrossing(0.1 * year, lat, lon, null), peri = o.NextCrossing(0.6 * year, lat, lon, null);
+        Report.That(Math.Abs(apo - year / 2) < 60, $"точка {lat}, {lon}: первая смена через {apo / day:0.00} суток, а не в апоцентре");
+        Report.That(Math.Abs(peri - year) < 60, $"точка {lat}, {lon}: вторая смена через {peri / day:0.00} суток, а не в перицентре");
+    }
+    Report.That(double.IsNaN(o.NextCrossing(0, 0, -90, null)), "над вулканом Кербол заходит");
+    Report.That(double.IsNaN(o.NextCrossing(0, 0, 90, null)), "в середине ночной стороны Кербол восходит");
+
+    // Холм на горизонте в 5 градусов: восход позже, заход раньше.
+    double rise = o.NextCrossing(0.6 * year, 0, 0, null), late = o.NextCrossing(0.6 * year, 0, 0, _ => 5);
+    double set = o.NextCrossing(0.2 * year, 0, 0, null), early = o.NextCrossing(0.2 * year, 0, 0, _ => 5);
+    Report.That(late > rise + day / 2 && early < set - day / 2, "холм на горизонте не сдвигает восход и заход");
+    Report.That(Math.Abs(IgniOrbit.Rise(180000, 0, 10000, 0) + 1.59) < 0.01, "ровное место за 10 км должно быть на 1,6 градуса ниже горизонтали");
+    Report.That(Math.Abs(IgniOrbit.Rise(180000, 0, 5000, 100) - 0.35) < 0.01, "холм в 100 м за 5 км должен быть на 0,35 градуса выше горизонтали");
+
+    // Азимут: из точки к северу от подсолнечной Кербол на юге, из точки к западу - на востоке.
+    o.Sun(0, 60, -90, out _, out double south);
+    o.Sun(0, 0, -150, out _, out double eastward);
+    Report.That(Math.Abs(south - 180) < 1e-6 && Math.Abs(eastward - 90) < 1e-6, $"азимуты {south:0.0} и {eastward:0.0}, нужно 180 и 90");
+});
+
 Report.Section("Собранный плагин", () =>
 {
     string dll = Path.Combine(source, "bin", "Release", "net472", "KerbIgni.dll");
@@ -305,6 +375,37 @@ Report.Section("Собранный плагин", () =>
             Report.That(Math.Abs(Life(sun) - seconds) < 0.5, $"солнце {sun} градусов: срок {Life(sun):0} с, по спецификации {seconds}");
         for (double s = 0; s < 90; s += 0.5)
             Report.That(Life(s + 0.5) <= Life(s) + 1e-9 && Life(s) - Life(s + 0.5) < 10, $"срок скачет или растёт у {s} градусов");
+    }
+
+    // На этот метод опираются столб, толчки и наука сезона.
+    MethodInfo strength = plugin.GetType("KerbIgni.Season", true).GetMethod("Strength", any, new[] { typeof(double) });
+    Report.That(strength?.ReturnType == typeof(double), "нет Season.Strength(double)");
+
+    // Ось и знак покачивания: те же углы через методы самой игры, как в CelestialBody.CBUpdate и GetLatitudeAndLongitude.
+    IgniOrbit o = OrbitFromConfig();
+    Type frame = Assembly.LoadFrom(Path.Combine(managed, "Assembly-CSharp.dll")).GetType("Planetarium+CelestialFrame", true);
+    object Frame(string method, double a, double b, double c)
+    {
+        object[] all = { a, b, c, Activator.CreateInstance(frame) };
+        frame.GetMethod(method, any).Invoke(null, all);
+        return all[3];
+    }
+    object orbital = Frame("OrbitalFrame", o.Node, o.Inclination, o.Argument);
+    double[] Xyz(object v) => new[] { "x", "y", "z" }.Select(n => (double)v.GetType().GetField(n).GetValue(v)).ToArray();
+    double[] ox = Xyz(frame.GetField("X").GetValue(orbital)), oy = Xyz(frame.GetField("Y").GetValue(orbital));
+    MethodInfo toLocal = frame.GetMethods(any).Single(m => m.Name == "WorldToLocal" && m.GetParameters().Length == 1);
+    for (int i = 0; i < 40; i++)
+    {
+        double ut = o.Period * i / 12.7, mean = 2 * Math.PI * ut / o.Period, e = mean;
+        for (int k = 0; k < 50; k++) e = mean + o.Eccentricity * Math.Sin(e);
+        double nu = 2 * Math.Atan(Math.Sqrt((1 + o.Eccentricity) / (1 - o.Eccentricity)) * Math.Tan(e / 2));
+        double[] sun = ox.Zip(oy, (x, y) => -(x * Math.Cos(nu) + y * Math.Sin(nu))).ToArray();
+        object body = Frame("PlanetaryFrame", 0, 90, (o.InitialRotation + 360 * ut / o.Period) % 360);
+        double[] local = Xyz(toLocal.Invoke(body, new[] { Activator.CreateInstance(toLocal.GetParameters()[0].ParameterType, sun[0], sun[1], sun[2]) }));
+        double lat = Math.Asin(local[2]) * 180 / Math.PI, lon = Math.Atan2(local[1], local[0]) * 180 / Math.PI;
+        o.SubsolarPoint(ut, out double myLat, out double myLon);
+        Report.That(Math.Abs(lat - myLat) < 1e-6 && Math.Abs(IgniOrbit.Wrap(lon - myLon)) < 1e-6,
+            $"{ut / 21600:0.0} суток: Кербол над {myLat:0.00}, {myLon:0.00}, а по коду игры над {lat:0.00}, {lon:0.00}");
     }
 
     // Kerb Navigator находит эти имена строками: переименование молча убрало бы вкладку «Игни».
@@ -343,6 +444,22 @@ Console.WriteLine(Report.Errors == 0 ? "\nОшибок нет." : $"\nОшибо
 return Report.Errors == 0 ? 0 : 1;
 
 IEnumerable<string> ScanKinds() => Regex.Matches(code["ScanTarget.cs"], @"\b\w+ = ""(KerbIgni\w+)""").Select(m => m.Groups[1].Value);
+
+// Орбита из Igni.cfg. Период игра считает из полуоси и тяготения Кербола: 1.1723328e18 м3/с2.
+IgniOrbit OrbitFromConfig()
+{
+    Cfg body = configs["mod/KerbIgni/Config/Igni.cfg"].All().First(x => x.Name == "Body");
+    Cfg orbit = body.Nodes.Single(n => n.Name == "Orbit"), properties = body.Nodes.Single(n => n.Name == "Properties");
+    double Number(Cfg node, string key) => double.Parse(node.Get(key), CultureInfo.InvariantCulture);
+    return new IgniOrbit
+    {
+        Period = 2 * Math.PI * Math.Sqrt(Math.Pow(Number(orbit, "semiMajorAxis"), 3) / 1.1723328e18),
+        Eccentricity = Number(orbit, "eccentricity"), Inclination = Number(orbit, "inclination"),
+        Node = Number(orbit, "longitudeOfAscendingNode"), Argument = Number(orbit, "argumentOfPeriapsis"),
+        MeanAnomaly = Number(orbit, "meanAnomalyAtEpoch"), Epoch = Number(orbit, "epoch"),
+        InitialRotation = Number(properties, "initialRotation")
+    };
+}
 
 // Только строки-комментарии: ссылка внутри строки кода остаётся целой.
 static string StripComments(string path) => string.Join("\n", File.ReadLines(path).Where(l => !l.TrimStart().StartsWith("//")));
