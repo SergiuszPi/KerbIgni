@@ -676,6 +676,12 @@ VertexColorMapEmissive и Niako's Kopernicus Utils.
 - **Замок ввода не держит щелчки по деталям** (2026-12-23). `Part.OnMouseDown` и меню детали (`UIPartActionController`)
   проверяют только `EventSystem.IsPointerOverGameObject`, а окна IMGUI для неё нет: щелчок по окну открывал меню детали за ним.
   Под окном лежит невидимая панель интерфейса (`ClickShield`), такая же - в Kerb Navigator.
+- **Писк Джина и Вернера доступен в любой сцене, в том числе в полёте** (разбор `sharedassets0.assets`, `level0` и кода игры, 2026-12-23).
+  Префабы `Instructor_Gene` и `Instructor_Wernher` лежат в `AssetBase`, оттуда же в полёте берут своё `ProtoVessel.Load`,
+  `ExperimentsResultDialog` и `TutorialScenario` (он и создаёт инструктора). Клип: `AssetBase.GetPrefab("Instructor_Gene")`,
+  `GetComponent<KerbalInstructor>()`, поля `anim_*`, у каждого `audioClip`; создавать самого персонажа не нужно. Разных клипов у
+  Джина 9, у Вернера 12. Ещё 9 клипов Джина лежат в `sharedassets5` (сцена космоцентра), на них не рассчитывать. Громкость
+  игра берёт из `GameSettings.VOICE_VOLUME` (`KerbalInstructor.PlayEmote`).
 
 ## 8. Чужие моды с похожей идеей
 
@@ -684,12 +690,6 @@ VertexColorMapEmissive и Niako's Kopernicus Utils.
 | [Vulcan](https://spacedock.info/mod/4354), Surnus | планета между Мохо и Керболом, лава, атмосфера | Kopernicus, Scatterer, ModuleManager, KSPCommunityFixes, VertexColorMapEmissive, KSPTextureLoader; по желанию Parallax Continued | 1.12.5, CC-BY-SA (в репозитории на GitHub указана CC0) |
 | [Pylo - Moho's new home](https://spacedock.info/mod/3685), KerbalHub | планета почти с Кербин на месте орбиты Мохо, горячая атмосфера, океаны расплавленной породы; Мохо ей пара, есть луна | Kopernicus, Niako's Kopernicus Utils, VertexColorMapEmissive | 1.12.5, MIT |
 | [Vulkan](https://spacedock.info/mod/2122/Vulkan), Alaygrounds | планета внутри орбиты Мохо, подробностей на странице нет; помечен устаревшим | на странице не указаны | 1.6.1, своя |
-- **Писк Джина и Вернера доступен в любой сцене, в том числе в полёте** (разбор `sharedassets0.assets`, `level0` и кода игры, 2026-12-23).
-  Префабы `Instructor_Gene` и `Instructor_Wernher` лежат в `AssetBase`, оттуда же в полёте берут своё `ProtoVessel.Load`,
-  `ExperimentsResultDialog` и `TutorialScenario` (он и создаёт инструктора). Клип: `AssetBase.GetPrefab("Instructor_Gene")`,
-  `GetComponent<KerbalInstructor>()`, поля `anim_*`, у каждого `audioClip`; создавать самого персонажа не нужно. Разных клипов у
-  Джина 9, у Вернера 12. Ещё 9 клипов Джина лежат в `sharedassets5` (сцена космоцентра), на них не рассчитывать. Громкость
-  игра берёт из `GameSettings.VOICE_VOLUME` (`KerbalInstructor.PlayEmote`).
 | [Phaeton Lava Moon](https://github.com/KSP-CKAN/NetKAN/pull/11473), Migue | лавовая луна у самого Кербина, всегда одной стороной к нему; океан 4500 K разрушает всё, что его коснулось | Kopernicus | не указана, CC-BY |
 
 - VertexColorMapEmissive используют два мода, чтобы поверхность светилась: кандидат для лавы.
