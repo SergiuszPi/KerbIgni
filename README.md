@@ -42,7 +42,8 @@ Igni is harder to reach than Moho. In the best launch window of the year:
 | Landing and ascent | about 1,600 |
 | Whole trip there and back, with a landing | about 15,300 |
 
-A flyby of Eve saves about 1,200 m/s on the way out. Ore can be mined on Igni, so you can refuel on the spot. The safest
+A flyby of Eve saves about 1,200 m/s on the way out. Igni is rich in ore, 5-20 %, and up to 30 % in the Ore
+Craters and the Great Rift, so you can refuel on the spot. The safest
 place to land is the twilight belt.
 
 **Recommended: [Kerb Navigator](https://github.com/SergiuszPi/KerbNavigator)**, a mod by the same author. It calculates the

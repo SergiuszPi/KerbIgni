@@ -229,6 +229,27 @@ Report.Section("Места для корабля", () =>
     }
 });
 
+Report.Section("Руда", () =>
+{
+    var names = configs["mod/KerbIgni/Config/Igni.cfg"].All().Where(x => x.Name == "Biome").Select(b => b.Get("name")).ToHashSet();
+    var rules = configs.Values.SelectMany(c => c.Nodes).Where(n => n.Name.EndsWith("_RESOURCE")).ToList();
+    var seen = new HashSet<string>();
+    foreach (Cfg r in rules)
+    {
+        string biome = r.Get("BiomeName"), where = biome ?? "вся планета";
+        Report.That(r.Name == (biome == null ? "PLANETARY_RESOURCE" : "BIOME_RESOURCE"), $"руда, {where}: вид узла {r.Name} не подходит");
+        Report.That(r.Get("ResourceName") == "Ore" && r.Get("ResourceType") == "0" && r.Get("PlanetName") == "Igni", $"руда, {where}: ресурс, вид или планета другие");
+        // Имя с опечаткой игра молча пропустит, и в биоме останется правило планеты.
+        Report.That(biome == null || names.Contains(biome), $"руда: биома {biome} в Igni.cfg нет");
+        Report.That(seen.Add(where), $"руда, {where}: правило повторяется");
+        Cfg d = r.Nodes.Single(n => n.Name == "Distribution");
+        double Number(string key) => double.Parse(d.Get(key), CultureInfo.InvariantCulture);
+        Report.That(Number("PresenceChance") == 100, $"руда, {where}: в части сохранений её не будет");
+        Report.That(Number("MinAbundance") >= (biome == null ? 5 : 15) && Number("MinAbundance") < Number("MaxAbundance") && Number("MaxAbundance") <= 100, $"руда, {where}: диапазон не тот, что решён");
+    }
+    foreach (string where in new[] { "вся планета", "OreCraters", "GreatRift" }) Report.That(seen.Contains(where), $"руда: нет правила «{where}»");
+});
+
 Report.Section("Доклады руки", () =>
 {
     var ids = configs["mod/KerbIgni/Config/IgniScan.cfg"].Nodes.Where(n => n.Name == "EXPERIMENT_DEFINITION").Select(n => n.Get("id")).ToList();
