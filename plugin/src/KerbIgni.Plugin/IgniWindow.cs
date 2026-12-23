@@ -368,7 +368,7 @@ namespace KerbIgni
 
         private void DrawHistory(float width)
         {
-            Sections(width, "Planet", 1, 3);
+            Sections(width, "Planet", 1, 4);
         }
 
         private void DrawPlanet(float width)

@@ -24,12 +24,19 @@ Spanish, Italian, Portuguese, Japanese and Chinese.
   with splashes and fire.
 - **Volcanism.** A volcano with a lava lake in its crater, lava fountains, bubbling shores, sulfur vents with steam and
   hissing.
+- **Eruption season.** Once a year, when Igni is closest to Kerbol, the tides squeeze it harder, and for three Kerbin days a
+  plume of gas and ash 40 km high stands over the giant volcano. The ground shakes, red-hot boulders fall from the sky, and
+  fresh ash can be studied only then. The mod's window tells you in advance when it starts.
+- **The black wall.** Sometimes the plume collapses, and a cloud of scorching gas rolls down the slopes. You cannot drive
+  away from it, only take off. Beyond 100 km from the volcano it is safe.
+- **The wandering sun.** The planet rocks, so for half a year Kerbol stands over one half of the twilight belt and for half a
+  year over the other. The window shows when it will rise over your base.
 - **Rocks and crystals.** Boulders, slabs, sulfur crystals and tall spires around your craft. The large ones are solid.
 - **Heat.** A kerbal outside on the day side overheats: about 4 minutes with Kerbol overhead, 15 minutes when it is low.
   A cabin cools them down.
 - **Science.** Reports and samples from 10 biomes. With the Breaking Ground expansion, a rover arm can study six kinds of
   objects, from a boulder to the lava itself.
-- **Its own window.** The planet's history, survival tips and sliders for its look: atmosphere glow, ground color, eruptions,
+- **Its own window.** The planet's history, an eruption forecast, survival tips and sliders for its look: atmosphere glow, ground color, eruptions,
   crystals and fountains.
 
 ## Getting there
@@ -64,7 +71,8 @@ Kerbal Space Program 1.12.5 on Windows. The lava shaders are built for Windows o
 
 ## Installation
 
-There is no release yet: for now the mod has to be built from source (below).
+There is no release yet: for now the mod has to be built from source (below). The plume, the tremors, the red-hot boulders, the
+fresh ash and the black wall are still in the works and will arrive by the first release.
 
 1. **Back up your `saves` folder.** A new planet shifts the internal numbers of planet pack bodies, so accepted contracts for
    those bodies may point to the wrong one. Vessels and the stock bodies are not affected.
