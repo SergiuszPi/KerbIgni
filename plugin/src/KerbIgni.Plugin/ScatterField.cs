@@ -501,7 +501,7 @@ namespace KerbIgni
                 }
                 return true;
             }
-            if (hit.collider.gameObject.name == RuinsShip.ObjectName) return false;
+            if (hit.collider.gameObject.name == RelicSite.ShipName) return false;
             // Свой же камень: предмет ставится на землю по формуле, а не на его верх.
             if (hit.collider.gameObject.name == RockName) return true;
             ground = formula + RayUp - hit.distance;

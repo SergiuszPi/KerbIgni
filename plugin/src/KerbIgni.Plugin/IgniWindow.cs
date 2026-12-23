@@ -7,18 +7,19 @@ using UnityEngine;
 namespace KerbIgni
 {
     /// <summary>
-    /// Окно Игни (решено автором 2026-12-23): история, настройки вида планеты по вкладкам, справка и настройки кнопками в
-    /// заголовке, как в Kerb Navigator. Раньше каждая панель была своим окном, а включал их Kerb Navigator под отладкой, и
+    /// Окно Игни (решено автором 2026-12-23): история, настройки вида планеты по вкладкам, справка кнопкой в заголовке, как
+    /// в Kerb Navigator. Раньше каждая панель была своим окном, а включал их Kerb Navigator под отладкой, и
     /// без него игроку панели было не открыть. Открывается кнопкой на панели игры: историю читает игрок.
     /// Kerb Navigator показывает всё это и у себя, и в его настройках кнопку Игни можно убрать (решено автором 2026-12-23).
-    /// Числа деталей и перенос к развалинам остаются за «Включить отладку»: первое меняет баланс, второе раскрывает сюжет.
+    /// Шестерёнки и страницы настроек нет с 2026-12-23: голос, отладка и вкладка «Детали» ушли со звездолётом в KerbRelic, и
+    /// страница осталась бы пустой.
     /// Один объект на всю игру, щелчки только записывают намерение, состояние меняется в Update: между проходами одного
     /// кадра IMGUI число строк меняться не должно.
     /// </summary>
     [KSPAddon(KSPAddon.Startup.MainMenu, true)]
     public class IgniWindow : MonoBehaviour
     {
-        private enum Page { History, Planet, Parts }
+        private enum Page { History, Planet }
         private enum Look { Atmo, Surface, Volcano, Crystal, Fountain }
 
         private const string Lock = "KerbIgniWindow", BodyName = "Igni";
@@ -26,7 +27,7 @@ namespace KerbIgni
         // Размеры окна Kerb Navigator (просьба автора 2026-12-23): ширина 600 и полоса прокрутки, высота как у его
         // настроек, «Контрактов» и «Атласа». Там высота своя у каждой вкладки, от 596 до 696, а здесь одна.
         private const float BaseWidth = 600, MaxHeight = 636, Margin = 12;
-        private const float TabGap = 4, NoteIndent = 33;
+        private const float TabGap = 4;
         private const int MinTabFont = 11;
         // Размер «Закрыть» как на «Поиске кораблей» в Kerb Navigator (просьба автора 2026-12-23).
         private const float CloseHeight = 40, CloseWidth = 110;
@@ -40,7 +41,7 @@ namespace KerbIgni
         private ApplicationLauncherButton _button;
         private Rect _window = new Rect(60, 90, BaseWidth, MaxHeight);
         private Vector2 _scroll;
-        private bool _open, _hidden, _loading, _locked, _debug, _help, _settings, _launcher;
+        private bool _open, _hidden, _loading, _locked, _help, _launcher;
         private float _nextButton;
         private Page _page;
         private Look _look;
@@ -81,7 +82,7 @@ namespace KerbIgni
         private void SceneLeaving(GameScenes scene)
         {
             _loading = true;
-            if (scene == GameScenes.MAINMENU) _open = _debug = false;
+            if (scene == GameScenes.MAINMENU) _open = false;
         }
 
         private void SceneReady(GameScenes scene)
@@ -138,11 +139,10 @@ namespace KerbIgni
         private static bool SceneAllowed => HighLogic.LoadedSceneIsFlight || HighLogic.LoadedSceneIsEditor
             || HighLogic.LoadedScene == GameScenes.SPACECENTER || HighLogic.LoadedScene == GameScenes.TRACKSTATION;
 
-        private bool Visible => _open && !_hidden && !_loading && !ShipControls.DialogOpen && SceneAllowed;
+        private bool Visible => _open && !_hidden && !_loading && SceneAllowed;
 
         private void Update()
         {
-            ShipControls.Update();
             WatchNavigator();
             Action pending = _pending;
             _pending = null;
@@ -152,7 +152,7 @@ namespace KerbIgni
                 // Поле под фокусом с закрытой вкладки держало бы клавиатуру.
                 GUIUtility.keyboardControl = 0;
             }
-            if (Visible && !_help && !_settings && _page == Page.Planet && _look == Look.Surface && SurfaceTuner.Instance != null)
+            if (Visible && !_help && _page == Page.Planet && _look == Look.Surface && SurfaceTuner.Instance != null)
                 SurfaceTuner.Instance.Opened = true;
         }
 
@@ -193,14 +193,8 @@ namespace KerbIgni
             _window = GUILayout.Window(WindowId, _window, Draw, string.Empty, _skin.Window);
             _shield.Cover(_window);
 
-            // Набор цифр в поле без замка переключает группы действий, а щелчок по окну берёт деталь или здание под ним.
-            bool typing = GUI.GetNameOfFocusedControl().StartsWith(PartTuner.FocusPrefix);
-            if (typing && Event.current.type == EventType.MouseDown && !_window.Contains(mouse))
-            {
-                GUIUtility.keyboardControl = 0;
-                typing = false;
-            }
-            Hold(typing || _window.Contains(mouse));
+            // Без замка щелчок по окну берёт деталь или здание под ним.
+            Hold(_window.Contains(mouse));
         }
 
         private void Hold(bool on)
@@ -215,12 +209,7 @@ namespace KerbIgni
         {
             var rect = new Rect(Width - 36 - 32 * place, 10, 26, 26);
             bool pressed = GUI.Button(rect, GUIContent.none, _skin.TitleButton);
-            if (glyph != null) GUI.Label(rect, glyph, _skin.Glyph);
-            else
-            {
-                Texture2D gear = GameDatabase.Instance.GetTexture("KerbIgni/Icons/gear", false);
-                if (gear != null) GUI.DrawTexture(new Rect(rect.x + 4, rect.y + 4, 18, 18), gear);
-            }
+            GUI.Label(rect, glyph, _skin.Glyph);
             return pressed;
         }
 
@@ -228,16 +217,13 @@ namespace KerbIgni
         {
             GUILayout.Label(Loc.Story("Window"), _skin.Title);
             if (TitleButton(0, "×")) _pending = Close;
-            if (TitleButton(1, _help ? "←" : "?")) Go(() => { _help = !_help; _settings = false; });
-            if (TitleButton(2, _settings ? "←" : null)) Go(() => { _settings = !_settings; _help = false; });
+            if (TitleButton(1, _help ? "←" : "?")) Go(() => _help = !_help);
 
             float full = Width - _skin.Window.padding.horizontal;
-            bool aside = _help || _settings;
-            Page[] pages = _debug ? new[] { Page.History, Page.Planet, Page.Parts } : new[] { Page.History, Page.Planet };
-            // Щелчок по вкладке, и по открытой тоже, закрывает справку и настройки.
-            Strip(pages, _page, full, 30, aside, p => { _page = p; _help = _settings = false; });
+            // Щелчок по вкладке, и по открытой тоже, закрывает справку.
+            Strip((Page[])Enum.GetValues(typeof(Page)), _page, full, 30, _help, p => { _page = p; _help = false; });
             _skin.Separator();
-            bool planet = !aside && _page == Page.Planet;
+            bool planet = !_help && _page == Page.Planet;
             if (planet)
             {
                 Strip((Look[])Enum.GetValues(typeof(Look)), _look, full, 28, false, l => _look = l);
@@ -248,17 +234,15 @@ namespace KerbIgni
             _scroll = GUILayout.BeginScrollView(_scroll, false, false, GUIStyle.none, _skin.Scrollbar, GUILayout.ExpandHeight(true));
             GUILayout.BeginVertical(GUILayout.Width(width));
             if (_help) DrawHelp(width);
-            else if (_settings) DrawSettings(width);
             else if (planet) DrawPlanet(width);
-            else if (_page == Page.Parts) DrawParts(width);
             else DrawHistory(width);
             GUILayout.EndVertical();
             GUILayout.EndScrollView();
-            // Внизу, как в Kerb Navigator: у справки и настроек «Назад», у вкладок «Закрыть», чтобы не вести мышь к крестику.
+            // Внизу, как в Kerb Navigator: у справки «Назад», у вкладок «Закрыть», чтобы не вести мышь к крестику.
             _skin.Separator();
-            if (aside)
+            if (_help)
             {
-                if (GUILayout.Button(Loc.Story("Back"))) Go(() => _help = _settings = false);
+                if (GUILayout.Button(Loc.Story("Back"))) Go(() => _help = false);
             }
             else
             {
@@ -317,12 +301,13 @@ namespace KerbIgni
 
         private void DrawHelp(float width)
         {
+            // Help2 говорила, как найти звездолёт, и ушла с ним в KerbRelic; номера остальных не сдвинуты, чтобы не менять ключи.
             Sections(width, "Help", 1, 1);
             Section(width, "Route");
             GUILayout.Label(Loc.Story(NavigatorInstalled ? "RouteHave" : "RouteOffer"), _skin.Paragraph, GUILayout.Width(width));
             // Только открывает страницу в браузере: сам мод ничего не скачивает.
             if (!NavigatorInstalled) NavigatorLink();
-            Sections(width, "Help", 2, 5);
+            Sections(width, "Help", 3, 5);
         }
 
         // Kerb Navigator не обязателен (решено автором 2026-12-23), ссылки на его сборку нет: проверяется только имя.
@@ -381,16 +366,6 @@ namespace KerbIgni
         private void DrawHistory(float width)
         {
             Sections(width, "Planet", 1, 3);
-            KerbIgniStory story = KerbIgniStory.Instance;
-            // До находки о корабле ни слова, даже что здесь чего-то не хватает.
-            if (story == null || !story.found) return;
-            _skin.Separator();
-            Sections(width, "Ship", 1, 1);
-            if (story.studied) Sections(width, "Ship", 2, 4);
-            else if (story.Studying)
-                GUILayout.Label(Loc.Story("Studying", KSPUtil.PrintDateDelta(story.Remaining, story.Remaining < KSPUtil.dateTimeFormatter.Day, false, true)),
-                    _skin.Note, GUILayout.Width(width));
-            else GUILayout.Label(Loc.Story("GoThere"), _skin.Note, GUILayout.Width(width));
         }
 
         private void DrawPlanet(float width)
@@ -417,12 +392,8 @@ namespace KerbIgni
 
         private void DrawButtons()
         {
-            if (_page == Page.Parts)
-            {
-                if (PartTuner.Instance != null && PartTuner.Instance.Ready) PartTuner.Instance.DrawButtons();
-            }
-            else if (_page != Page.Planet) return;
-            else if (_look == Look.Atmo)
+            if (_page != Page.Planet) return;
+            if (_look == Look.Atmo)
             {
                 if (AtmoTuner.Instance != null && AtmoTuner.Instance.Ready) AtmoTuner.Instance.DrawButtons();
             }
@@ -441,38 +412,6 @@ namespace KerbIgni
         /// <summary>Кнопка нижнего ряда: по высоте как «Закрыть», по ширине как подпись.</summary>
         internal static bool FooterButton(string text)
             => GUILayout.Button(text, GUILayout.Height(CloseHeight), GUILayout.ExpandWidth(false));
-
-        private void DrawParts(float width)
-        {
-            if (PartTuner.Instance != null && PartTuner.Instance.Ready) PartTuner.Instance.Draw();
-            else GUILayout.Label(Loc.Story("NoteParts"), _skin.Paragraph, GUILayout.Width(width));
-        }
-
-        private void DrawSettings(float width)
-        {
-            if (StoryVoice.Instance != null) StoryVoice.Instance.Draw();
-            _skin.Separator();
-            GUILayout.Label(Loc.Story("SettingsTitle"), _skin.Header, GUILayout.Width(width));
-            if (IgniSkin.Check(_debug, Loc.Story("Debug"), width) != _debug)
-                _pending = () =>
-                {
-                    _debug = !_debug;
-                    if (!_debug && _page == Page.Parts) _page = Page.History;
-                };
-            GUILayout.BeginHorizontal(GUILayout.Width(width));
-            GUILayout.Space(NoteIndent);
-            GUILayout.Label(Loc.Story("DebugHint"), _skin.Note, GUILayout.Width(width - NoteIndent));
-            GUILayout.EndHorizontal();
-            if (!_debug) return;
-            GUILayout.BeginHorizontal(GUILayout.Width(width));
-            GUILayout.Space(NoteIndent);
-            GUILayout.BeginVertical(GUILayout.Width(width - NoteIndent));
-            StoryVoice.DrawTest();
-            GUILayout.Space(6);
-            ShipControls.Draw();
-            GUILayout.EndVertical();
-            GUILayout.EndHorizontal();
-        }
 
         /// <summary>
         /// Строка с ползунком, общая для всех вкладок настройки. Исходное значение <paramref name="start"/> всегда в

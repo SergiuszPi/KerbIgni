@@ -216,7 +216,7 @@ namespace KerbIgni
             double fromSub = Vector3d.Angle(dir, ToBody(0, SubLongitude)) * Math.PI / 180 * _body.Radius;
             double angle = fromSub / _body.Radius * 180 / Math.PI;
             if (angle >= DarkAngle) return null;
-            if (!far && RuinsSite.Chosen && RuinsSite.SurfaceDistance(_body.Radius, lat, lon) < ShipClearance) return null;
+            if (!far && RelicSite.Near(_body.Radius, lat, lon, ShipClearance)) return null;
 
             string biome = ScienceUtil.GetExperimentBiome(_body, lat, lon);
             bool volcano = fromSub < 70000;

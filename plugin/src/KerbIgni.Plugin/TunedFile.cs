@@ -55,14 +55,13 @@ namespace KerbIgni
             => float.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out value);
     }
 
-    /// <summary>Один раз за запуск, в главном меню: применяет сохранённые числа вулканов, кристаллов, фонтанов и деталей.</summary>
+    /// <summary>Один раз за запуск, в главном меню: применяет сохранённые числа вулканов, кристаллов и фонтанов.</summary>
     [KSPAddon(KSPAddon.Startup.MainMenu, true)]
     public class TuningLoader : MonoBehaviour
     {
         private void Start()
         {
             VolcanoTuner.LoadSaved();
-            PartTuning.LoadSaved();
             Destroy(gameObject);
         }
     }

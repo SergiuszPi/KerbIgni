@@ -1,5 +1,4 @@
-// Значки окна Игни (2026-12-23): кнопка на панели игры (38 x 38, как у стоковых) и шестерёнка настроек в заголовке.
-// Шестерёнка картинкой, а не буквой: знака «⚙» в шрифте игры может не оказаться, вышел бы пустой квадрат.
+// Значок окна Игни (2026-12-23): кнопка на панели игры, 38 x 38, как у стоковых.
 static class WindowIcons
 {
     const int Sub = 6;
@@ -9,7 +8,6 @@ static class WindowIcons
         Directory.CreateDirectory(Path.GetFullPath(dir));
         var planet = Render(38, Planet);
         Save(dir, "toolbar", 38, planet);
-        Save(dir, "gear", 32, Render(32, Gear));
         if (preview == null) return;
         // Предпросмотр: кнопка в восемь раз крупнее на сером фоне панели игры.
         const int k = 8;
@@ -56,15 +54,6 @@ static class WindowIcons
     {
         double u = (x - cx) * Math.Cos(tilt) + (y - cy) * Math.Sin(tilt), v = -(x - cx) * Math.Sin(tilt) + (y - cy) * Math.Cos(tilt);
         return u * u / (a * a) + v * v / (b * b) < 1;
-    }
-
-    static (double R, double G, double B, double A) Gear(double px, double py)
-    {
-        double x = px - 16, y = py - 16, r = Math.Sqrt(x * x + y * y);
-        double step = Math.PI / 4, axis = Math.Round(Math.Atan2(y, x) / step) * step;
-        double along = x * Math.Cos(axis) + y * Math.Sin(axis), across = -x * Math.Sin(axis) + y * Math.Cos(axis);
-        bool inside = r > 4.3 && (r < 10 || along < 15 && Math.Abs(across) < 2.7);
-        return (0.95, 0.95, 0.95, inside ? 1 : 0);
     }
 
     static byte[] Render(int size, Func<double, double, (double R, double G, double B, double A)> shape)

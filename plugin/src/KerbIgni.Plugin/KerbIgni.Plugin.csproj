@@ -10,15 +10,6 @@
     <AssemblyName>KerbIgni</AssemblyName>
   </PropertyGroup>
 
-  <!-- Модели звездолёта и его деталей общие с картинками из tools/LavaShader (ShipShots, PartShots): одна копия, чтобы не разъезжались. -->
-  <ItemGroup>
-    <Compile Include="..\..\..\tools\LavaShader\Assets\Editor\ShipModel.cs" Link="ShipModel.cs" />
-    <Compile Include="..\..\..\tools\LavaShader\Assets\Editor\PartModels.cs" Link="PartModels.cs" />
-    <Compile Include="..\..\..\tools\LavaShader\Assets\Editor\DrivePlume.cs" Link="DrivePlume.cs" />
-    <Compile Include="..\..\..\tools\LavaShader\Assets\Editor\DriveSound.cs" Link="DriveSound.cs" />
-    <Compile Include="..\..\..\tools\LavaShader\Assets\Editor\ReactorGlow.cs" Link="ReactorGlow.cs" />
-  </ItemGroup>
-
   <ItemGroup>
     <Reference Include="Assembly-CSharp">
       <HintPath>$(KSPManaged)\Assembly-CSharp.dll</HintPath>

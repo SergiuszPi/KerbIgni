@@ -16,6 +16,7 @@ namespace KerbIgni
     /// </summary>
     public partial class ScatterField
     {
+        // Парное с RuinsShip.RockName в KerbRelic: по имени он не ставит мелочь звездолёта на эти камни.
         internal const string RockName = "KerbIgniRock";
         private const float MinSolid = 1.2f, MinCrystal = 1.5f;
         // Сначала ближайшее: кристаллов много, и без этого кербонавт успевал бы войти в куст до его коллайдера.
@@ -91,9 +92,9 @@ namespace KerbIgni
                 foreach (Vessel v in FlightGlobals.VesselsLoaded)
                     if (v != null && v.mainBody == _body && (v.Landed || v.Splashed || v.radarAltitude < radius))
                         _centers.Add(Rotate(inverse, v.CoMD - _body.position));
-                if (_centers.Count > 0 && RuinsSite.Chosen)
-                    _centers.Add(Rotate(inverse, _body.GetWorldSurfacePosition(RuinsSite.Latitude, RuinsSite.Longitude,
-                        _body.TerrainAltitude(RuinsSite.Latitude, RuinsSite.Longitude, true)) - _body.position));
+                if (_centers.Count > 0 && RelicSite.TryGet(out double shipLat, out double shipLon))
+                    _centers.Add(Rotate(inverse, _body.GetWorldSurfacePosition(shipLat, shipLon,
+                        _body.TerrainAltitude(shipLat, shipLon, true)) - _body.position));
             }
 
             _gone.Clear();
