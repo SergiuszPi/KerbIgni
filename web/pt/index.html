@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Igni - um planeta vulcânico para Kerbal Space Program 1.12.5</title>
+<meta name="description" content="Um mod de planeta para KSP 1.12.5: mares de lava, um vulcão gigante, uma temporada de erupções todo ano e um cinturão de crepúsculo onde dá para viver.">
+<meta name="theme-color" content="#000000">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Igni - um planeta vulcânico para Kerbal Space Program 1.12.5">
+<meta property="og:description" content="Um mod de planeta para KSP 1.12.5: mares de lava, um vulcão gigante, uma temporada de erupções todo ano e um cinturão de crepúsculo onde dá para viver.">
+<meta property="og:url" content="https://sergiuszpi.github.io/KerbIgni/pt/">
+<meta property="og:image" content="https://sergiuszpi.github.io/KerbIgni/img/plume.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://sergiuszpi.github.io/KerbIgni/pt/">
+<link rel="alternate" hreflang="en" href="https://sergiuszpi.github.io/KerbIgni/">
+<link rel="alternate" hreflang="ru" href="https://sergiuszpi.github.io/KerbIgni/ru/">
+<link rel="alternate" hreflang="pl" href="https://sergiuszpi.github.io/KerbIgni/pl/">
+<link rel="alternate" hreflang="de" href="https://sergiuszpi.github.io/KerbIgni/de/">
+<link rel="alternate" hreflang="fr" href="https://sergiuszpi.github.io/KerbIgni/fr/">
+<link rel="alternate" hreflang="es" href="https://sergiuszpi.github.io/KerbIgni/es/">
+<link rel="alternate" hreflang="it" href="https://sergiuszpi.github.io/KerbIgni/it/">
+<link rel="alternate" hreflang="pt-BR" href="https://sergiuszpi.github.io/KerbIgni/pt/">
+<link rel="alternate" hreflang="ja" href="https://sergiuszpi.github.io/KerbIgni/ja/">
+<link rel="alternate" hreflang="zh-CN" href="https://sergiuszpi.github.io/KerbIgni/zh/">
+<link rel="alternate" hreflang="x-default" href="https://sergiuszpi.github.io/KerbIgni/">
+<link rel="icon" href="../img/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<a class="skip" href="#planet">Ir para o conteúdo</a>
+<header class="top">
+  <a class="brand" href="../pt/"><img src="../img/icon.svg" width="28" height="28" alt="">Igni</a>
+  <nav>
+    <a href="#planet">Planeta</a>
+    <a href="#season">Erupções</a>
+    <a href="#study">Ciência</a>
+    <a href="#route">Viagem</a>
+    <a href="#install">Instalação</a>
+  </nav>
+  <details class="langs">
+    <summary aria-label="Idioma: Português">Português</summary>
+    <ul>
+      <li><a href="../" lang="en" hreflang="en">English</a></li>
+      <li><a href="../ru/" lang="ru" hreflang="ru">Русский</a></li>
+      <li><a href="../pl/" lang="pl" hreflang="pl">Polski</a></li>
+      <li><a href="../de/" lang="de" hreflang="de">Deutsch</a></li>
+      <li><a href="../fr/" lang="fr" hreflang="fr">Français</a></li>
+      <li><a href="../es/" lang="es" hreflang="es">Español</a></li>
+      <li><a href="../it/" lang="it" hreflang="it">Italiano</a></li>
+      <li><a href="../pt/" lang="pt-BR" hreflang="pt-BR" aria-current="page">Português</a></li>
+      <li><a href="../ja/" lang="ja" hreflang="ja">日本語</a></li>
+      <li><a href="../zh/" lang="zh-CN" hreflang="zh-CN">中文</a></li>
+    </ul>
+  </details>
+</header>
+
+<main>
+  <section class="hero">
+    <div class="sky"><img src="../img/plume.jpg" width="1280" height="720" alt="" fetchpriority="high"></div>
+    <div class="wrap">
+      <h1><span>Igni</span> Um planeta que respira fogo</h1>
+      <p class="lead">Um pequeno mundo escaldante entre Kerbol e Moho para Kerbal Space Program 1.12.5. De um lado, mares de lava; do outro, rocha negra e fria; e entre eles, um cinturão estreito onde dá para viver.</p>
+      <p class="buttons"><a class="btn" href="https://github.com/SergiuszPi/KerbIgni/releases">Baixar o mod</a> <a class="more" href="https://github.com/SergiuszPi/KerbIgni">Código no GitHub</a></p>
+      <p class="note">Render das ferramentas de desenvolvimento do mod, não uma captura do jogo</p>
+    </div>
+  </section>
+
+  <dl class="facts">
+    <div><dt>Ano</dt><dd>36 dias de Kerbin</dd></div>
+    <div><dt>Raio</dt><dd>180 km</dd></div>
+    <div><dt>Gravidade</dt><dd>0,275 g</dd></div>
+    <div><dt>Atmosfera</dt><dd>de enxofre, com 20 km de altura, 0,25 kPa</dd></div>
+    <div><dt>Minério</dt><dd>5-30 %</dd></div>
+  </dl>
+
+  <section class="planet" id="planet">
+    <div class="wrap">
+      <h2>Três mundos em um mapa</h2>
+      <p class="intro">Igni mostra sempre a mesma face a Kerbol. Por isso, de um lado o dia nunca acaba, do outro a noite nunca acaba, e o melhor lugar para uma base é a fronteira.</p>
+    </div>
+    <figure class="map">
+      <img src="../img/map.jpg" width="1600" height="800" alt="Mapa de cores de Igni: no centro, o lado diurno preto e amarelo com mares de lava laranja; em volta, o cinturão de crepúsculo cinza; nas bordas, o lado noturno escuro" loading="lazy">
+      <div class="zones" aria-hidden="true"><i class="night"></i><i class="belt"></i><i class="day"></i><i class="belt"></i><i class="night"></i></div>
+      <figcaption>Mapa de cores do planeta, tirado dos arquivos do mod. O vulcão fica no centro.</figcaption>
+    </figure>
+    <div class="wrap sides">
+      <div class="day"><h3>Lado diurno</h3><p>Mares de lava com uma crosta que flui, planícies de enxofre, fumarolas e fontes em volta de um vulcão gigante. Com Kerbol a pino, um kerbal do lado de fora superaquece em cerca de 4 minutos.</p></div>
+      <div class="belt"><h3>Cinturão de crepúsculo</h3><p>Nem calor nem frio: é o lugar mais seguro para pousar. O planeta balança de leve, então Kerbol fica meio ano sobre uma metade do cinturão e meio ano sobre a outra.</p></div>
+      <div class="night"><h3>Lado noturno</h3><p>Rocha negra e fria, campos de lava solidificada e crateras ricas em minério.</p></div>
+    </div>
+  </section>
+
+  <section class="season" id="season">
+    <div class="wrap">
+      <h2>Uma vez por ano Igni acorda</h2>
+      <p class="intro">Sua órbita é alongada. No ponto mais próximo de Kerbol, as marés comprimem mais o planeta e começa a temporada de erupções. Ela dura três dias de Kerbin.</p>
+    </div>
+    <figure class="year">
+      <p aria-hidden="true"><span>calmaria</span><b>3 dias de erupções</b><span>calmaria</span></p>
+      <svg viewBox="0 0 1200 120" preserveAspectRatio="none" aria-hidden="true"><path d="M0.0 59.2L4.0 61.1L8.0 60.9L12.0 60.4L16.0 61.5L20.0 59.1L24.0 61.5L28.0 61.5L32.0 58.8L36.0 61.6L40.0 61.4L44.0 60.9L48.0 58.9L52.0 60.9L56.0 59.7L60.0 59.3L64.0 61.0L68.0 61.1L72.0 58.6L76.0 58.9L80.0 59.0L84.0 60.4L88.0 61.2L92.0 59.0L96.0 60.9L100.0 59.1L104.0 61.4L108.0 61.4L112.0 59.9L116.0 58.9L120.0 58.8L124.0 60.3L128.0 60.6L132.0 59.7L136.0 60.3L140.0 60.2L144.0 60.3L148.0 58.6L152.0 60.7L156.0 59.4L160.0 60.2L164.0 58.7L168.0 59.8L172.0 58.4L176.0 61.4L180.0 59.8L184.0 58.9L188.0 61.4L192.0 59.1L196.0 61.4L200.0 59.4L204.0 59.8L208.0 59.2L212.0 60.1L216.0 59.1L220.0 61.5L224.0 59.1L228.0 59.6L232.0 59.3L236.0 59.5L240.0 60.8L244.0 61.5L248.0 59.4L252.0 61.1L256.0 58.5L260.0 58.4L264.0 60.5L268.0 58.9L272.0 58.6L276.0 60.2L280.0 59.5L284.0 61.1L288.0 58.5L292.0 61.1L296.0 60.1L300.0 60.6L304.0 61.6L308.0 60.0L312.0 60.5L316.0 61.1L320.0 61.1L324.0 60.5L328.0 59.8L332.0 61.4L336.0 60.2L340.0 58.8L344.0 60.1L348.0 59.7L352.0 59.6L356.0 59.1L360.0 61.1L364.0 60.5L368.0 59.9L372.0 60.5L376.0 58.6L380.0 59.0L384.0 60.6L388.0 60.5L392.0 60.4L396.0 58.7L400.0 60.3L404.0 61.3L408.0 59.6L412.0 58.9L416.0 58.7L420.0 61.6L424.0 60.9L428.0 61.4L432.0 58.4L436.0 58.5L440.0 61.2L444.0 58.7L448.0 58.5L452.0 60.7L456.0 60.3L460.0 59.2L464.0 59.8L468.0 58.8L472.0 60.2L476.0 58.9L480.0 58.5L484.0 60.1L488.0 60.8L492.0 58.3L496.0 60.3L500.0 58.0L504.0 59.0L508.0 61.2L512.0 61.2L516.0 59.7L520.0 62.3L524.0 58.2L528.0 56.7L532.0 56.9L536.0 57.9L537.6 55.7L539.2 64.1L540.8 62.2L542.4 57.4L544.0 60.7L545.6 54.5L547.2 65.1L548.8 56.6L550.4 64.3L552.0 66.1L553.6 84.2L555.2 47.9L556.8 41.7L558.4 38.0L560.0 43.9L561.6 38.4L563.2 32.2L564.8 90.5L566.4 90.7L568.0 15.8L569.6 60.4L571.2 49.7L572.8 35.6L574.4 13.8L576.0 87.5L577.6 79.0L579.2 12.6L580.8 60.6L582.4 50.4L584.0 41.8L585.6 86.9L587.2 51.7L588.8 88.2L590.4 113.3L592.0 95.5L593.6 54.6L595.2 58.8L596.8 73.2L598.4 12.4L600.0 112.5L601.6 9.3L603.2 44.2L604.8 49.9L606.4 9.8L608.0 111.7L609.6 85.9L611.2 111.6L612.8 12.2L614.4 36.9L616.0 45.5L617.6 66.7L619.2 59.0L620.8 104.1L622.4 90.4L624.0 82.0L625.6 37.6L627.2 71.1L628.8 76.6L630.4 94.6L632.0 72.7L633.6 60.0L635.2 43.8L636.8 62.3L638.4 50.3L640.0 66.5L641.6 57.1L643.2 60.9L644.8 35.0L646.4 51.8L648.0 41.2L649.6 67.2L651.2 63.3L652.8 65.7L654.4 58.2L656.0 64.9L657.6 63.8L659.2 55.4L660.8 64.3L662.4 60.4L664.0 56.6L665.6 59.4L669.6 56.4L673.6 60.7L677.6 57.5L681.6 57.3L685.6 59.9L689.6 62.2L693.6 58.2L697.6 59.6L701.6 61.0L705.6 58.3L709.6 60.1L713.6 61.8L717.6 60.9L721.6 58.5L725.6 61.2L729.6 60.7L733.6 61.6L737.6 59.7L741.6 60.9L745.6 60.8L749.6 59.5L753.6 58.8L757.6 58.9L761.6 58.6L765.6 60.2L769.6 60.3L773.6 58.8L777.6 61.2L781.6 61.3L785.6 61.4L789.6 60.0L793.6 58.8L797.6 59.2L801.6 60.8L805.6 59.0L809.6 60.3L813.6 61.6L817.6 59.6L821.6 61.3L825.6 59.6L829.6 59.0L833.6 61.4L837.6 61.1L841.6 60.0L845.6 59.5L849.6 60.4L853.6 58.8L857.6 59.2L861.6 59.9L865.6 59.2L869.6 58.5L873.6 59.2L877.6 59.3L881.6 61.4L885.6 58.5L889.6 60.6L893.6 61.6L897.6 59.1L901.6 61.3L905.6 59.1L909.6 61.6L913.6 59.3L917.6 60.8L921.6 60.7L925.6 60.8L929.6 60.2L933.6 60.4L937.6 59.2L941.6 60.4L945.6 60.9L949.6 61.3L953.6 60.4L957.6 58.8L961.6 58.4L965.6 61.1L969.6 60.3L973.6 59.9L977.6 60.2L981.6 60.7L985.6 58.9L989.6 58.8L993.6 58.7L997.6 61.3L1001.6 60.4L1005.6 61.2L1009.6 60.3L1013.6 61.6L1017.6 60.9L1021.6 61.2L1025.6 60.0L1029.6 61.4L1033.6 59.8L1037.6 60.8L1041.6 60.5L1045.6 59.7L1049.6 59.0L1053.6 60.0L1057.6 60.1L1061.6 60.9L1065.6 59.3L1069.6 60.3L1073.6 60.5L1077.6 60.7L1081.6 60.5L1085.6 60.1L1089.6 60.1L1093.6 61.3L1097.6 58.6L1101.6 61.0L1105.6 59.1L1109.6 61.0L1113.6 61.5L1117.6 59.9L1121.6 61.1L1125.6 60.3L1129.6 59.2L1133.6 61.3L1137.6 59.9L1141.6 58.7L1145.6 61.0L1149.6 61.0L1153.6 60.8L1157.6 59.9L1161.6 59.6L1165.6 59.3L1169.6 59.4L1173.6 60.0L1177.6 58.6L1181.6 58.4L1185.6 60.4L1189.6 59.7L1193.6 60.9L1197.6 58.6"/></svg>
+      <figcaption>Um ano de Igni, como um sismógrafo o veria</figcaption>
+    </figure>
+    <div class="wrap split">
+      <figure>
+        <img src="../img/plume-above.jpg" width="1280" height="720" alt="Igni vista de cima durante uma erupção: um guarda-chuva pálido de gás se abre em volta da cratera em brasa" loading="lazy">
+        <figcaption>Render das ferramentas de desenvolvimento do mod, não uma captura do jogo.</figcaption>
+      </figure>
+      <dl class="points">
+        <dt>Uma coluna de 40 km</dt><dd>Gás e cinzas se erguem sobre o vulcão gigante. Dá para ver a coluna da órbita, no mapa e do chão.</dd>
+        <dt>O chão treme</dt><dd>Tremores passam sob a nave, o lago de lava da cratera sobe e rochas em brasa caem a até 60 km do vulcão.</dd>
+        <dt>Você saberá antes</dt><dd>A janela do mod mostra uma previsão. Se a sua nave estiver pousada em Igni, um aviso chega uma hora antes da erupção e a aceleração do tempo para.</dd>
+        <dt>O perigo pode ser desligado</dt><dd>A aparência e os sons continuam, mas não há danos nem tremores. Uma base onde você não está nunca corre perigo.</dd>
+      </dl>
+    </div>
+  </section>
+
+  <section class="wall" id="wall">
+    <div class="wrap">
+      <h2>Se tudo silenciar, decole</h2>
+      <p class="intro">Em duas de cada três temporadas a coluna desaba e um muro negro desce do vulcão: uma nuvem de gás escaldante com a base em brasa. Não dá para fugir dela sobre rodas.</p>
+      <ol class="alarm">
+        <li><h3>Silêncio</h3><p>As fontes e as fumarolas se calam de repente.</p></li>
+        <li><h3>Dois minutos</h3><p>É o tempo que você tem até a coluna começar a cair.</p></li>
+        <li><h3>O muro</h3><p>Ele se espalha em todas as direções a cerca de 100 m/s.</p></li>
+        <li><h3>Salvação</h3><p>Suba acima de 2 km ou esteja a mais de 100 km do vulcão.</p></li>
+      </ol>
+      <figure class="front">
+        <img src="../img/wall-ground.jpg" width="1280" height="720" alt="Um muro negro de gás com a base em brasa e um raio avança sobre um pequeno módulo de pouso" loading="lazy">
+        <figcaption>Render das ferramentas de desenvolvimento do mod, não uma captura do jogo.</figcaption>
+      </figure>
+      <div class="reach" role="img" aria-label="Esquema: o muro percorre 100 km a partir do vulcão, o cinturão de crepúsculo começa a 240 km">
+        <p class="safe">acima de 2 km é seguro</p>
+        <svg viewBox="0 48 1120 132" aria-hidden="true">
+      <defs><filter id="soft" x="-5%" y="-100%" width="110%" height="300%"><feGaussianBlur stdDeviation="4"/></filter><clipPath id="up"><path d="M0 0H1120V170H0z"/></clipPath></defs>
+      <g clip-path="url(#up)"><circle cx="40.0" cy="78.8" r="13.7" fill="#5a4d43"/><circle cx="53.8" cy="90.1" r="22.6" fill="#5a4d43"/><circle cx="69.0" cy="78.4" r="11.2" fill="#5a4d43"/><circle cx="80.0" cy="85.8" r="17.5" fill="#5a4d43"/><circle cx="90.8" cy="77.2" r="12.8" fill="#5a4d43"/><circle cx="102.9" cy="86.1" r="23.5" fill="#5a4d43"/><circle cx="116.5" cy="78.1" r="14.0" fill="#5a4d43"/><circle cx="132.0" cy="89.0" r="18.3" fill="#5a4d43"/><circle cx="142.0" cy="88.1" r="19.3" fill="#5a4d43"/><circle cx="153.1" cy="83.8" r="13.1" fill="#5a4d43"/><circle cx="162.7" cy="95.6" r="23.8" fill="#5a4d43"/><circle cx="178.5" cy="81.4" r="15.8" fill="#5a4d43"/><circle cx="193.4" cy="80.0" r="12.8" fill="#5a4d43"/><circle cx="205.7" cy="89.4" r="22.5" fill="#5a4d43"/><circle cx="222.4" cy="83.5" r="21.5" fill="#5a4d43"/><circle cx="237.7" cy="85.9" r="14.6" fill="#5a4d43"/><circle cx="250.0" cy="88.8" r="19.3" fill="#5a4d43"/><circle cx="267.4" cy="91.9" r="20.4" fill="#5a4d43"/><circle cx="278.3" cy="75.6" r="12.8" fill="#5a4d43"/><circle cx="293.9" cy="79.6" r="13.7" fill="#5a4d43"/><circle cx="305.1" cy="87.7" r="23.9" fill="#5a4d43"/><circle cx="318.0" cy="86.1" r="16.6" fill="#5a4d43"/><circle cx="334.9" cy="82.5" r="11.0" fill="#5a4d43"/><circle cx="351.7" cy="97.5" r="14.8" fill="#5a4d43"/><circle cx="363.6" cy="99.9" r="12.5" fill="#5a4d43"/><circle cx="380.4" cy="112.1" r="12.0" fill="#5a4d43"/><circle cx="391.1" cy="124.5" r="7.6" fill="#5a4d43"/><circle cx="40.0" cy="103.3" r="12.6" fill="#4a3f37"/><circle cx="51.4" cy="101.9" r="15.3" fill="#4a3f37"/><circle cx="68.2" cy="99.8" r="15.5" fill="#4a3f37"/><circle cx="83.4" cy="107.2" r="14.9" fill="#4a3f37"/><circle cx="100.9" cy="105.3" r="13.6" fill="#4a3f37"/><circle cx="117.0" cy="100.6" r="16.7" fill="#4a3f37"/><circle cx="128.8" cy="111.8" r="20.7" fill="#4a3f37"/><circle cx="138.7" cy="100.4" r="16.1" fill="#4a3f37"/><circle cx="149.8" cy="107.6" r="16.9" fill="#4a3f37"/><circle cx="161.3" cy="107.3" r="18.9" fill="#4a3f37"/><circle cx="170.6" cy="114.7" r="22.6" fill="#4a3f37"/><circle cx="187.3" cy="105.1" r="18.1" fill="#4a3f37"/><circle cx="201.6" cy="102.6" r="17.0" fill="#4a3f37"/><circle cx="215.3" cy="108.3" r="21.0" fill="#4a3f37"/><circle cx="230.5" cy="113.4" r="23.0" fill="#4a3f37"/><circle cx="248.3" cy="112.6" r="23.9" fill="#4a3f37"/><circle cx="265.9" cy="104.3" r="15.4" fill="#4a3f37"/><circle cx="277.1" cy="109.1" r="19.1" fill="#4a3f37"/><circle cx="292.8" cy="102.4" r="15.4" fill="#4a3f37"/><circle cx="307.5" cy="106.2" r="16.3" fill="#4a3f37"/><circle cx="321.1" cy="104.4" r="19.5" fill="#4a3f37"/><circle cx="331.2" cy="109.9" r="18.3" fill="#4a3f37"/><circle cx="346.5" cy="112.8" r="16.7" fill="#4a3f37"/><circle cx="359.2" cy="111.2" r="9.3" fill="#4a3f37"/><circle cx="376.2" cy="121.2" r="11.2" fill="#4a3f37"/><circle cx="40.0" cy="128.9" r="15.2" fill="#3b322b"/><circle cx="53.2" cy="119.7" r="12.7" fill="#3b322b"/><circle cx="70.1" cy="123.8" r="11.4" fill="#3b322b"/><circle cx="80.8" cy="128.6" r="20.2" fill="#3b322b"/><circle cx="97.8" cy="125.2" r="18.4" fill="#3b322b"/><circle cx="108.9" cy="117.5" r="11.3" fill="#3b322b"/><circle cx="125.4" cy="124.3" r="11.1" fill="#3b322b"/><circle cx="139.4" cy="131.0" r="23.7" fill="#3b322b"/><circle cx="150.0" cy="134.9" r="23.4" fill="#3b322b"/><circle cx="163.5" cy="122.5" r="14.6" fill="#3b322b"/><circle cx="174.9" cy="124.7" r="17.1" fill="#3b322b"/><circle cx="189.5" cy="126.4" r="15.9" fill="#3b322b"/><circle cx="205.6" cy="121.0" r="15.6" fill="#3b322b"/><circle cx="219.2" cy="125.0" r="19.8" fill="#3b322b"/><circle cx="233.2" cy="126.9" r="20.0" fill="#3b322b"/><circle cx="250.5" cy="123.9" r="14.2" fill="#3b322b"/><circle cx="263.6" cy="127.1" r="12.0" fill="#3b322b"/><circle cx="277.3" cy="128.7" r="20.9" fill="#3b322b"/><circle cx="294.8" cy="130.1" r="16.0" fill="#3b322b"/><circle cx="306.7" cy="118.7" r="11.0" fill="#3b322b"/><circle cx="316.9" cy="123.5" r="16.0" fill="#3b322b"/><circle cx="326.1" cy="123.3" r="13.7" fill="#3b322b"/><circle cx="339.5" cy="137.2" r="22.4" fill="#3b322b"/><circle cx="349.0" cy="131.9" r="14.2" fill="#3b322b"/><circle cx="362.1" cy="135.7" r="14.3" fill="#3b322b"/><circle cx="373.7" cy="141.7" r="15.0" fill="#3b322b"/><circle cx="388.5" cy="151.2" r="10.1" fill="#3b322b"/><circle cx="40.0" cy="151.4" r="20.6" fill="#2c2520"/><circle cx="49.2" cy="151.9" r="16.1" fill="#2c2520"/><circle cx="61.4" cy="152.5" r="16.1" fill="#2c2520"/><circle cx="71.8" cy="152.5" r="15.8" fill="#2c2520"/><circle cx="81.9" cy="155.7" r="22.5" fill="#2c2520"/><circle cx="95.7" cy="141.2" r="12.3" fill="#2c2520"/><circle cx="105.3" cy="154.6" r="20.6" fill="#2c2520"/><circle cx="114.5" cy="150.8" r="21.5" fill="#2c2520"/><circle cx="125.6" cy="147.6" r="11.9" fill="#2c2520"/><circle cx="140.7" cy="151.6" r="18.4" fill="#2c2520"/><circle cx="154.2" cy="151.4" r="23.2" fill="#2c2520"/><circle cx="165.1" cy="149.6" r="16.8" fill="#2c2520"/><circle cx="182.2" cy="153.6" r="21.2" fill="#2c2520"/><circle cx="193.2" cy="153.5" r="17.0" fill="#2c2520"/><circle cx="202.5" cy="146.8" r="18.9" fill="#2c2520"/><circle cx="212.4" cy="140.0" r="11.6" fill="#2c2520"/><circle cx="229.5" cy="141.8" r="14.3" fill="#2c2520"/><circle cx="243.5" cy="149.4" r="19.3" fill="#2c2520"/><circle cx="252.9" cy="145.3" r="13.0" fill="#2c2520"/><circle cx="266.7" cy="156.7" r="20.9" fill="#2c2520"/><circle cx="280.2" cy="151.3" r="17.0" fill="#2c2520"/><circle cx="290.7" cy="153.8" r="23.3" fill="#2c2520"/><circle cx="300.0" cy="144.8" r="12.1" fill="#2c2520"/><circle cx="313.9" cy="152.5" r="21.8" fill="#2c2520"/><circle cx="329.0" cy="154.0" r="19.0" fill="#2c2520"/><circle cx="342.6" cy="152.5" r="17.9" fill="#2c2520"/><circle cx="357.4" cy="150.7" r="11.7" fill="#2c2520"/><circle cx="371.4" cy="158.1" r="16.0" fill="#2c2520"/><circle cx="384.4" cy="156.0" r="8.7" fill="#2c2520"/><circle cx="40.0" cy="164.0" r="13.6" fill="#201a16"/><circle cx="57.4" cy="173.3" r="23.1" fill="#201a16"/><circle cx="70.6" cy="175.3" r="17.7" fill="#201a16"/><circle cx="80.2" cy="166.6" r="13.6" fill="#201a16"/><circle cx="98.1" cy="175.3" r="20.4" fill="#201a16"/><circle cx="108.0" cy="162.7" r="14.1" fill="#201a16"/><circle cx="120.9" cy="175.8" r="22.8" fill="#201a16"/><circle cx="135.4" cy="170.9" r="19.1" fill="#201a16"/><circle cx="152.7" cy="170.6" r="17.9" fill="#201a16"/><circle cx="164.8" cy="173.0" r="23.1" fill="#201a16"/><circle cx="180.2" cy="168.3" r="19.8" fill="#201a16"/><circle cx="190.8" cy="168.1" r="11.8" fill="#201a16"/><circle cx="208.3" cy="164.7" r="15.6" fill="#201a16"/><circle cx="222.9" cy="178.2" r="22.6" fill="#201a16"/><circle cx="232.0" cy="166.9" r="17.7" fill="#201a16"/><circle cx="242.5" cy="170.2" r="12.8" fill="#201a16"/><circle cx="256.7" cy="173.8" r="21.9" fill="#201a16"/><circle cx="270.7" cy="169.7" r="13.1" fill="#201a16"/><circle cx="287.1" cy="176.2" r="19.4" fill="#201a16"/><circle cx="302.4" cy="176.1" r="19.3" fill="#201a16"/><circle cx="312.3" cy="168.0" r="14.7" fill="#201a16"/><circle cx="325.4" cy="173.6" r="22.0" fill="#201a16"/><circle cx="338.5" cy="162.6" r="12.6" fill="#201a16"/><circle cx="355.2" cy="172.0" r="10.5" fill="#201a16"/><circle cx="369.5" cy="172.0" r="15.5" fill="#201a16"/><circle cx="384.3" cy="179.2" r="12.8" fill="#201a16"/><g fill="#ff5a1f" filter="url(#soft)"><ellipse cx="70.0" cy="170" rx="21.8" ry="7.8"/><ellipse cx="97.9" cy="170" rx="13.4" ry="13.1"/><ellipse cx="116.6" cy="170" rx="18.6" ry="14.1"/><ellipse cx="141.2" cy="170" rx="16.6" ry="13.8"/><ellipse cx="175.3" cy="170" rx="17.4" ry="15.7"/><ellipse cx="202.7" cy="170" rx="11.0" ry="9.6"/><ellipse cx="229.9" cy="170" rx="22.9" ry="5.9"/><ellipse cx="255.1" cy="170" rx="19.0" ry="8.8"/><ellipse cx="288.7" cy="170" rx="18.3" ry="7.0"/><ellipse cx="323.2" cy="170" rx="15.4" ry="11.9"/><ellipse cx="339.1" cy="170" rx="17.1" ry="14.8"/><ellipse cx="370.6" cy="170" rx="16.0" ry="8.0"/></g></g>
+      <path d="M0 62L16 66 40 104 78 138 140 170H0z" fill="#7d6c58"/><path d="M0 64L15 68 26 88 34 92 44 112" fill="none" stroke="#ff5a1f" stroke-width="4" stroke-linejoin="round"/>
+      <path d="M0 170H400v10H0z" fill="#ff5a1f"/><path d="M400 170H960v10H400z" fill="#6d5b1b"/><path d="M960 170h160v10H960z" fill="#9c9488"/>
+    </svg>
+        <p class="to">o muro percorre 100 km</p><p class="home">cinturão de crepúsculo a partir de 240 km</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="study" id="study">
+    <div class="wrap">
+      <h2>O que estudar</h2>
+      <p class="intro">Relatórios e amostras de dez biomas, da cratera do vulcão à lava solidificada do lado noturno.</p>
+      <div class="lists">
+        <div>
+          <h3>Dez biomas</h3>
+          <ul class="biomes">
+            <li class="day">Cratera do vulcão</li>
+            <li class="day">Encostas do vulcão</li>
+            <li class="day">Mares de lava</li>
+            <li class="day">Planície escaldante</li>
+            <li class="belt">Grande fenda</li>
+            <li class="belt">Cinturão montanhoso</li>
+            <li class="belt">Vales do crepúsculo</li>
+            <li class="night">Planície noturna</li>
+            <li class="night">Lava solidificada</li>
+            <li class="night">Crateras de minério</li>
+          </ul>
+        </div>
+        <div>
+          <h3>Oito objetos para o braço do rover</h3>
+          <ul class="objects">
+            <li>Bloco de basalto</li>
+            <li>Laje estratificada</li>
+            <li>Cristais de enxofre</li>
+            <li>Pináculo de enxofre</li>
+            <li>Fumarola</li>
+            <li>Lava</li>
+            <li>Bomba vulcânica recente <em>só na temporada de erupções</em></li>
+            <li>Cinza recente <em>só na temporada de erupções</em></li>
+          </ul>
+          <p>Eles exigem a expansão Breaking Ground.</p>
+        </div>
+      </div>
+      <p class="aside">Mesmo sem a expansão, durante a temporada um kerbal pode colher uma amostra de uma bomba vulcânica em brasa, e a tripulação pode relatar a erupção do chão e da órbita baixa.</p>
+      <div class="pair">
+        <figure><img src="../img/lava.jpg" width="1280" height="720" alt="Mar de lava: crosta preta cortada por rachaduras de um laranja vivo" loading="lazy"><figcaption>Mar de lava visto de 1 km de altura. Render das ferramentas de desenvolvimento do mod, não uma captura do jogo.</figcaption></figure>
+        <figure><img src="../img/rocks.jpg" width="1280" height="720" alt="Rochas, lajes estratificadas e cristais de enxofre amarelos sobre um solo escuro" loading="lazy"><figcaption>Rochas, lajes e cristais de enxofre. Render das ferramentas de desenvolvimento do mod, não uma captura do jogo.</figcaption></figure>
+      </div>
+    </div>
+  </section>
+
+  <section class="route" id="route">
+    <div class="wrap">
+      <h2>Mais difícil de alcançar que Moho</h2>
+      <p class="intro">Este é o custo da viagem na melhor janela de lançamento do ano, a partir da órbita baixa de Kerbin e de volta.</p>
+      <ul class="legs">
+        <li class="there" style="--dv:8500"><b>8.500 <small>m/s</small></b> <span>Até a órbita baixa de Igni</span></li>
+        <li class="land" style="--dv:1600"><b>1.600 <small>m/s</small></b> <span>Pouso e decolagem</span></li>
+        <li class="back" style="--dv:5200"><b>5.200 <small>m/s</small></b> <span>Volta a Kerbin</span></li>
+      </ul>
+      <p class="total">Viagem completa: <b>cerca de 15.300 m/s</b></p>
+      <div class="tips">
+        <div><h3>Passe por Eve</h3><p>Um sobrevoo economiza cerca de 1.200 m/s na ida.</p></div>
+        <div><h3>Reabasteça no local</h3><p>Há 5-20 % de minério em quase todo lugar, e até 30 % nas Crateras de minério e na Grande fenda.</p></div>
+        <div><h3>Pouse com motores</h3><p>A atmosfera é tênue demais para helicópteros e não tem oxigênio.</p></div>
+      </div>
+      <p class="kn"><span>O Kerb Navigator, um mod do mesmo autor, calcula a rota e a janela de lançamento. Igni também funciona sem ele.</span> <a class="btn" href="https://sergiuszpi.github.io/KerbNavigator/pt/">Abrir o Kerb Navigator</a></p>
+    </div>
+  </section>
+
+  <section class="install" id="install">
+    <div class="wrap two">
+      <div>
+        <h2>O que é preciso</h2>
+        <p>Kerbal Space Program 1.12.5 no Windows. Os shaders de lava são compilados apenas para Windows.</p>
+        <h3>Obrigatório</h3>
+        <ul class="mods">
+          <li><a href="https://github.com/Kopernicus/Kopernicus">Kopernicus</a> <span>adiciona o planeta ao jogo; instale junto com tudo o que ele próprio exige</span></li>
+          <li><a href="https://github.com/sarbian/ModuleManager">ModuleManager</a> <span>aplica as configurações do planeta</span></li>
+          <li><a href="https://github.com/KSPModdingLibs/HarmonyKSP">HarmonyKSP</a> <span>respingos de lava no lugar de água</span></li>
+        </ul>
+        <h3>Opcional</h3>
+        <ul class="mods">
+          <li><a href="https://github.com/LGhassen/Scatterer">Scatterer</a> <span>névoa amarela e brilho da atmosfera</span></li>
+          <li><a href="https://github.com/LGhassen/Deferred">Deferred</a> <span>cores nítidas do solo de perto</span></li>
+          <li><b>Breaking Ground</b> <span>expansão oficial: estudo de objetos com o braço do rover</span></li>
+        </ul>
+      </div>
+      <div>
+        <h2>Instalação</h2>
+        <ol class="steps">
+          <li>Faça uma cópia da pasta <code>saves</code>. Um planeta novo desloca os números internos dos corpos de pacotes de planetas, então contratos aceitos neles podem apontar para o lugar errado. Naves e corpos do jogo base não são afetados.</li>
+          <li>Instale os mods obrigatórios.</li>
+          <li>Baixe o arquivo na <a href="https://github.com/SergiuszPi/KerbIgni/releases">página de versões</a>.</li>
+          <li>Copie a pasta <code>GameData/KerbIgni</code> do arquivo para a pasta <code>GameData</code> do jogo.</li>
+        </ol>
+        <p class="remove">Antes de remover o mod, traga suas naves de volta de Igni: sem o planeta, o jogo não tem onde colocá-las.</p>
+        <p class="buttons"><a class="btn" href="https://github.com/SergiuszPi/KerbIgni/releases">Baixar o mod</a></p>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <ul class="links">
+      <li><a href="https://github.com/SergiuszPi/KerbIgni">Código no GitHub</a></li>
+      <li><a href="https://github.com/SergiuszPi/KerbIgni/issues">Relatar um erro</a></li>
+      <li><a href="https://github.com/SergiuszPi/KerbIgni/blob/main/LICENSE">Licença: GNU GPL v3.0</a></li>
+      <li><a href="https://sergiuszpi.github.io/KerbNavigator/pt/">Kerb Navigator</a></li>
+    </ul>
+    <ul class="links tongues">
+      <li><a href="../" lang="en" hreflang="en">English</a></li>
+      <li><a href="../ru/" lang="ru" hreflang="ru">Русский</a></li>
+      <li><a href="../pl/" lang="pl" hreflang="pl">Polski</a></li>
+      <li><a href="../de/" lang="de" hreflang="de">Deutsch</a></li>
+      <li><a href="../fr/" lang="fr" hreflang="fr">Français</a></li>
+      <li><a href="../es/" lang="es" hreflang="es">Español</a></li>
+      <li><a href="../it/" lang="it" hreflang="it">Italiano</a></li>
+      <li><a href="../pt/" lang="pt-BR" hreflang="pt-BR" aria-current="page">Português</a></li>
+      <li><a href="../ja/" lang="ja" hreflang="ja">日本語</a></li>
+      <li><a href="../zh/" lang="zh-CN" hreflang="zh-CN">中文</a></li>
+    </ul>
+    <p>Igni é um mod de fã não oficial, sem ligação com a Squad, a Intercept Games ou a Take-Two. Kerbal Space Program é uma marca de seu proprietário.</p>
+    <p>Esta página não usa cookies nem contadores e não carrega nada de outros sites.</p>
+  </div>
+</footer>
+</body>
+</html>

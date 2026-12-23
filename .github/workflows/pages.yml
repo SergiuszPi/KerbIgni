@@ -1,0 +1,42 @@
+# Выкладывает страницу мода (папка web/) на GitHub Pages при каждом пуше в main, если менялась страница или то, из чего она
+# собрана. Включается один раз: Settings, Pages, Source - GitHub Actions. Пока репозиторий закрыт, страницы на бесплатном
+# тарифе не работают, и этот запуск будет падать; репозиторий открывает автор.
+name: Pages
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'web/**'
+      - 'tools/build-web.mjs'
+      - 'tools/web-strings.mjs'
+      - 'mod/KerbIgni/Localization/Igni.cfg'
+      - 'mod/KerbIgni/Localization/IgniScan.cfg'
+      - '.github/workflows/pages.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      # Страницы собираются заново: так новый снимок в web/img/shots виден сразу. Заодно сборка проверяет строки и ссылки.
+      - run: node tools/build-web.mjs
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: web
+      - id: deployment
+        uses: actions/deploy-pages@v4

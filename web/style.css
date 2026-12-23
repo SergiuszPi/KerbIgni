@@ -1,0 +1,203 @@
+/* Облик страницы Игни: чёрный камень, сера, лава. Шрифты только системные, картинки и стили - только свои.
+   Bahnschrift есть в Windows, где и играют; на других системах - ближайший узкий шрифт. */
+:root {
+  --void: #000;
+  --rock: #15110d;
+  --basalt: #231d18;
+  --ash: #d6cfbf;
+  --sulfur: #e6c52e;
+  --lava: #ff5a1f;
+  --ink: #17120d;
+  --display: Bahnschrift, "DIN Condensed", "Roboto Condensed", "Arial Narrow", sans-serif;
+  --text: "Segoe UI", system-ui, -apple-system, Roboto, "Helvetica Neue", Arial, sans-serif;
+  --gap: clamp(1.25rem, 4vw, 3rem);
+}
+:lang(ja) { --display: "Yu Gothic UI", "Hiragino Sans", "Noto Sans JP", sans-serif; --text: "Yu Gothic UI", "Hiragino Sans", "Noto Sans JP", sans-serif; }
+:lang(zh) { --display: "Microsoft YaHei", "PingFang SC", "Noto Sans SC", sans-serif; --text: "Microsoft YaHei", "PingFang SC", "Noto Sans SC", sans-serif; }
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--void); color: var(--ash); font: 1.0625rem/1.6 var(--text); overflow-wrap: break-word; }
+img, svg { display: block; max-width: 100%; height: auto; }
+figure, dl, dd, ul, ol { margin: 0; padding: 0; }
+ul, ol { list-style: none; }
+a { color: inherit; text-underline-offset: .2em; text-decoration-thickness: 1px; }
+a:hover { text-decoration-thickness: 2px; }
+:focus-visible { outline: 3px solid var(--lava); outline-offset: 3px; }
+code { font-family: Consolas, Menlo, monospace; font-size: .92em; overflow-wrap: anywhere; }
+
+h1, h2, h3, .points dt, .brand { font-family: var(--display); font-stretch: 78%; font-weight: 700; line-height: 1.08; text-wrap: balance; }
+h2 { margin: 0 0 1rem; font-size: clamp(2.1rem, 5.2vw, 3.9rem); }
+h3, .points dt { margin: 0 0 .35rem; font-size: 1.45rem; }
+p { margin: 0 0 1rem; }
+/* иначе название рвётся посередине слова: «イグ / ニ» */
+:lang(ja) :is(h1, h2, h3) { word-break: auto-phrase; }
+.wrap { max-width: 76rem; margin: 0 auto; padding: 0 var(--gap); }
+.intro { max-width: 40rem; font-size: 1.2rem; }
+main > section { padding: clamp(3.5rem, 9vw, 7rem) 0; scroll-margin-top: 0; }
+figcaption, .note { font-size: .875rem; line-height: 1.45; opacity: .82; }
+
+.skip { position: absolute; left: -99rem; z-index: 9; padding: .6rem 1rem; background: var(--sulfur); color: var(--ink); }
+.skip:focus { left: 1rem; top: 1rem; }
+
+.btn { display: inline-block; padding: .7rem 1.4rem; background: var(--lava); color: var(--ink); font-weight: 700; text-decoration: none; }
+.btn:hover { background: var(--sulfur); }
+.buttons { display: flex; flex-wrap: wrap; align-items: center; gap: .9rem 1.6rem; margin: 1.8rem 0; }
+
+/* шапка */
+.top { position: absolute; inset: 0 0 auto; z-index: 5; display: flex; align-items: center; gap: 1.6rem; max-width: 76rem; margin: 0 auto; padding: 1.1rem var(--gap); }
+.brand { display: flex; align-items: center; gap: .6rem; font-size: 1.5rem; text-decoration: none; }
+.top nav { display: flex; flex-wrap: wrap; gap: .3rem 1.4rem; margin-left: auto; }
+.top nav a { text-decoration: none; }
+.top nav a:hover { text-decoration: underline; }
+.langs { position: relative; }
+.langs summary { padding: .3rem .8rem; border: 1px solid currentColor; cursor: pointer; list-style: none; white-space: nowrap; }
+.langs summary::-webkit-details-marker { display: none; }
+.langs summary::after { content: ""; display: inline-block; margin-left: .55rem; border: .28rem solid transparent; border-top-color: currentColor; transform: translateY(.15rem); }
+.langs ul { position: absolute; right: 0; top: calc(100% + .4rem); min-width: 100%; background: var(--sulfur); color: var(--ink); }
+.langs li a { display: block; padding: .42rem 1rem; text-decoration: none; }
+.langs li a:hover { background: var(--ink); color: var(--sulfur); }
+.langs [aria-current] { font-weight: 700; }
+
+/* первый экран: у рендера чёрное небо, поэтому он без шва лежит на чёрной странице */
+.hero { position: relative; display: flex; align-items: center; min-height: min(46rem, 92vh); overflow: hidden; }
+main > .hero { padding: 6.5rem 0 4rem; }
+.sky { position: absolute; right: -24%; bottom: 0; width: min(96%, 100rem); }
+.sky img { width: 100%; }
+.hero .wrap { position: relative; width: 100%; }
+.hero h1 { max-width: 11em; margin: 0 0 1.2rem; font-size: clamp(2.1rem, 4.6vw, 3.6rem); }
+.hero h1 span { display: block; margin-bottom: .06em; color: var(--sulfur); font-size: 2.9em; line-height: 1; }
+.lead { max-width: 27rem; font-size: 1.15rem; text-shadow: 0 0 .6rem #000, 0 0 .2rem #000; }
+.hero .note { max-width: 20rem; margin: 0; text-shadow: 0 0 .4rem #000, 0 0 .2rem #000; }
+
+/* числа планеты */
+.facts { display: grid; grid-template-columns: repeat(5, auto); justify-content: space-between; gap: 1rem 2rem; padding: 1.3rem max(var(--gap), calc((100% - 76rem) / 2 + var(--gap))); background: var(--sulfur); color: var(--ink); }
+.facts dt { font-size: .9rem; }
+.facts dd { font-size: 1.1rem; font-weight: 700; line-height: 1.3; }
+
+/* карта */
+.planet { background: var(--void); }
+.map { margin: 2.2rem 0 2.6rem; }
+.map img { width: 100%; }
+.map figcaption { max-width: 76rem; margin: .8rem auto 0; padding: 0 var(--gap); }
+/* границы сторон на карте: до 20 % и после 80 % ширины - ночь, 20-31 % и 69-80 % - пояс */
+.zones { display: grid; grid-template-columns: 20fr 11fr 38fr 11fr 20fr; gap: 3px; margin-top: 3px; }
+.zones i { height: .6rem; }
+i.day { background: var(--lava); } i.belt { background: #9c9488; } i.night { background: #454c60; }
+.sides { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2.5rem; }
+.sides h3::before, .biomes li::before { content: ""; display: inline-block; width: .7em; height: .7em; margin-right: .55em; background: #454c60; }
+.sides .day h3::before, .biomes .day::before { background: var(--lava); }
+.sides .belt h3::before, .biomes .belt::before { background: #9c9488; }
+.sides p { margin: 0; }
+
+/* сезон: лист серы */
+.season { background: var(--sulfur); color: var(--ink); }
+.year { margin: 1.5rem 0 3.5rem; }
+.year p { display: grid; grid-template-columns: 1fr auto 1fr; gap: 1rem; margin: 0 var(--gap) .2rem; text-align: center; }
+.year svg { width: 100%; height: clamp(6rem, 13vw, 11rem); }
+.year path { fill: none; stroke: var(--ink); stroke-width: 1.6; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
+.year figcaption { padding: 0 var(--gap); text-align: center; }
+.split { display: grid; grid-template-columns: 1.15fr 1fr; gap: clamp(2rem, 5vw, 4.5rem); align-items: center; }
+.split img { width: 100%; }
+.split figcaption { margin-top: .7rem; }
+.points dd { margin-bottom: 1.5rem; }
+.points dd:last-child { margin-bottom: 0; }
+
+/* чёрная стена */
+.wall { background: linear-gradient(#000, var(--rock) 60%); }
+main > .wall { padding-bottom: 2.5rem; }
+.alarm { display: grid; grid-template-columns: repeat(4, 1fr); gap: 2rem; margin: 2.5rem 0 3rem; counter-reset: s; }
+.alarm li { counter-increment: s; padding-top: .9rem; border-top: 4px solid #4b4038; }
+.alarm li:nth-child(2) { border-color: #8a3a1a; }
+.alarm li:nth-child(3) { border-color: var(--lava); }
+.alarm li:nth-child(4) { border-color: var(--sulfur); }
+.alarm h3::before { content: counter(s) ". "; }
+.alarm p { margin: 0; }
+.front { max-width: 60rem; margin: 0 auto 3rem; }
+.front img { display: block; width: 100%; height: auto; }
+.front figcaption { margin-top: .6rem; }
+.reach { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem 1rem; }
+.reach p { margin: 0; font-size: .95rem; line-height: 1.35; }
+.reach .safe, .reach svg { grid-column: 1 / -1; width: 100%; }
+.reach .safe { color: var(--sulfur); }
+.reach .home { text-align: right; }
+
+/* наука */
+.study { background: var(--basalt); }
+.lists { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(2rem, 6vw, 5rem); margin: 2.2rem 0; }
+.lists ul { margin: .8rem 0 1rem; }
+.lists li { padding: .5rem 0; border-bottom: 1px solid #4b4038; }
+.biomes li::before { background: #5b6480; }
+.objects em { float: right; padding-left: 1rem; color: var(--sulfur); font-style: normal; }
+.aside { max-width: 46rem; }
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; margin-top: 2.5rem; }
+.pair img { width: 100%; }
+.pair figcaption { margin-top: .6rem; }
+
+/* снимки из игры, когда они есть */
+.gallery { background: var(--void); }
+.shots { display: grid; grid-template-columns: 1fr 1fr; gap: 1.8rem 1.5rem; margin-top: 2rem; }
+.shots figure:first-child:nth-last-child(odd) { grid-column: 1 / -1; }
+.shots img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; }
+.shots figcaption { margin-top: .5rem; }
+
+/* дорога: ширина отрезка - доля от всей дельта-v */
+.route { background: var(--ash); color: var(--ink); }
+.legs { display: flex; gap: 4px; margin: 2.2rem 0 1rem; }
+.legs li { flex: var(--dv) 1 0; min-width: 0; padding: .9rem .8rem 1.1rem; background: var(--ink); color: var(--ash); line-height: 1.3; }
+.legs .there { background: var(--lava); color: var(--ink); }
+.legs .land { background: var(--sulfur); color: var(--ink); }
+.legs b { display: block; font: 700 clamp(1.5rem, 2.8vw, 2.3rem)/1.1 var(--display); font-stretch: 78%; white-space: nowrap; }
+.legs small { display: block; font: 1rem/1.3 var(--text); }
+.total { font-size: 1.3rem; }
+.tips { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2.5rem; margin: 2.8rem 0; }
+.tips p { margin: 0; }
+.kn { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem 2rem; margin: 0; padding-top: 1.6rem; border-top: 2px solid var(--ink); }
+.kn span { flex: 1 1 22rem; }
+.route .btn { background: var(--ink); color: var(--ash); }
+.route .btn:hover { background: #4b4038; }
+
+/* установка */
+.install { background: var(--rock); }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(2.5rem, 6vw, 5rem); }
+.two > div { min-width: 0; }
+.install h2 { font-size: clamp(1.9rem, 3.6vw, 2.8rem); }
+.mods { margin-bottom: 1.6rem; }
+.mods li { padding: .45rem 0; border-bottom: 1px solid #3a312a; }
+.mods a, .mods b { font-weight: 700; color: var(--sulfur); }
+.mods span { display: block; }
+.steps { counter-reset: n; }
+.steps li { position: relative; margin-bottom: 1.1rem; padding-left: 2.6rem; counter-increment: n; }
+.steps li::before { content: counter(n); position: absolute; left: 0; top: -.1rem; color: var(--lava); font: 700 1.8rem/1.2 var(--display); }
+.steps a { color: var(--sulfur); }
+.remove { padding: 1rem 1.2rem; background: #2b211a; }
+
+footer { padding: 2.5rem 0 3rem; font-size: .92rem; }
+footer p { max-width: 50rem; margin: 0 0 .5rem; }
+.links { display: flex; flex-wrap: wrap; gap: .5rem 1.6rem; margin-bottom: 1.2rem; }
+.tongues [aria-current] { color: var(--sulfur); }
+
+@media (max-width: 64rem) {
+  .alarm { grid-template-columns: 1fr 1fr; }
+  .facts { grid-template-columns: repeat(3, auto); }
+  .legs { flex-direction: column; }
+  .legs li { flex: none; width: calc(40% + 60% * var(--dv) / 8500); padding: .7rem .9rem; }
+  .legs small { display: inline; }
+}
+@media (max-width: 48rem) {
+  .top nav { display: none; }
+  .langs { margin-left: auto; }
+  .hero { min-height: 0; }
+  main > .hero { display: block; padding: 5rem 0 69vw; }
+  .sky { right: -30%; width: 160%; }
+  .hero .note { position: absolute; left: var(--gap); right: var(--gap); top: calc(100% + 1rem); }
+  .facts { grid-template-columns: 1fr 1fr; }
+  .sides, .split, .lists, .pair, .shots, .tips, .two { grid-template-columns: 1fr; }
+  .sides, .tips { gap: 1.8rem; }
+  .map { overflow: hidden; }
+}
+@media (max-width: 30rem) {
+  .alarm { grid-template-columns: 1fr; gap: 1.4rem; }
+  .objects em { float: none; display: block; padding: 0; }
+}
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
