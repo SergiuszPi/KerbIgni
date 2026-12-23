@@ -66,8 +66,8 @@ Kerbal Space Program 1.12.5 on Windows. The lava shaders are built for Windows o
 | [Kopernicus](https://github.com/Kopernicus/Kopernicus) | required | adds the planet to the game; install it with everything it requires itself |
 | [ModuleManager](https://github.com/sarbian/ModuleManager) | required | applies the planet's configs |
 | [HarmonyKSP](https://github.com/KSPModdingLibs/HarmonyKSP) | required | lava splashes instead of water |
-| [Scatterer](https://github.com/LGhassen/Scatterer) | optional | yellow haze and atmosphere glow |
-| [Deferred](https://github.com/LGhassen/Deferred) | optional | sharp ground color up close |
+| [Deferred](https://github.com/LGhassen/Deferred) | required | sharp ground color up close and the ash after the black wall; install it with Shabby, which it requires |
+| [Scatterer](https://github.com/LGhassen/Scatterer) | optional | yellow haze and atmosphere glow; it also needs planet configs: StockScattererConfigs or a visual pack that has them |
 | Breaking Ground (official expansion) | optional | studying objects with a rover arm |
 
 ## Installation

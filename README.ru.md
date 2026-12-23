@@ -65,8 +65,8 @@ Kerbal Space Program 1.12.5 на Windows. Шейдеры лавы собраны
 | [Kopernicus](https://github.com/Kopernicus/Kopernicus) | обязательно | добавляет планету в игру; ставьте вместе со всем, что требует он сам |
 | [ModuleManager](https://github.com/sarbian/ModuleManager) | обязательно | применяет конфиги планеты |
 | [HarmonyKSP](https://github.com/KSPModdingLibs/HarmonyKSP) | обязательно | всплески лавы вместо воды |
-| [Scatterer](https://github.com/LGhassen/Scatterer) | по желанию | жёлтая дымка и свечение атмосферы |
-| [Deferred](https://github.com/LGhassen/Deferred) | по желанию | чёткий цвет земли вблизи |
+| [Deferred](https://github.com/LGhassen/Deferred) | обязательно | чёткий цвет земли вблизи и пепел после чёрной стены; ставьте вместе с Shabby, который ему нужен |
+| [Scatterer](https://github.com/LGhassen/Scatterer) | по желанию | жёлтая дымка и свечение атмосферы; ему нужны ещё конфиги планет: StockScattererConfigs или визуальный пак, где они есть |
 | Breaking Ground (официальное дополнение) | по желанию | изучение объектов рукой ровера |
 
 ## Установка

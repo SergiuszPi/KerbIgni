@@ -24,8 +24,8 @@ const MODS = [
   ['Kopernicus', 'https://github.com/Kopernicus/Kopernicus', 'nKop', true],
   ['ModuleManager', 'https://github.com/sarbian/ModuleManager', 'nMM', true],
   ['HarmonyKSP', 'https://github.com/KSPModdingLibs/HarmonyKSP', 'nHar', true],
+  ['Deferred', 'https://github.com/LGhassen/Deferred', 'nDef', true],
   ['Scatterer', 'https://github.com/LGhassen/Scatterer', 'nSca', false],
-  ['Deferred', 'https://github.com/LGhassen/Deferred', 'nDef', false],
   ['Breaking Ground', null, 'nBG', false],
 ];
 
