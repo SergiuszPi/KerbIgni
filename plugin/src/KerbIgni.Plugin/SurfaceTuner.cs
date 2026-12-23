@@ -7,9 +7,10 @@ using UnityEngine;
 namespace KerbIgni
 {
     /// <summary>
-    /// Панель отладки (2026-12-16): цвет земли Игни ползунками прямо в полёте - каждая проба через карты и конфиг
-    /// стоила бы перезапуска. «Сохранить» пишет числа в файл; записанные числа действуют и при закрытой панели (2026-12-17). Пока файла нет и панель выключена в
-    /// настройках, планета выглядит как без неё. Подписи не переведены: панель только для отладки.
+    /// Вкладка «Земля» окна Игни: цвет земли ползунками прямо в полёте, каждая проба через карты и конфиг стоила бы
+    /// перезапуска. «Записать» пишет числа в файл, и они действуют без окна (2026-12-17). Пока файла нет и вкладку не
+    /// открывали, планета выглядит как без неё. Незаписанные числа живут до смены сцены: закрытие окна или другая вкладка
+    /// их не сбрасывает, иначе рельеф строился бы заново при каждом переходе между вкладками (2026-12-23).
     /// </summary>
     [KSPAddon(KSPAddon.Startup.Flight, false)]
     public class SurfaceTuner : MonoBehaviour
@@ -30,7 +31,12 @@ namespace KerbIgni
         private readonly Slider _albedo = S("albedo", "Материал: яркость (сразу)", 0.2f, 2.5f);
         private Slider[] All => new[] { _basalt, _sulfur, _saturation, _blend, _noise, _albedo };
 
-        private Rect _window = new Rect(520, 100, 320, 0);
+        internal static SurfaceTuner Instance { get; private set; }
+
+        /// <summary>Вкладку открывали в этой сцене.</summary>
+        internal bool Opened;
+        internal bool Ready => _on;
+
         private bool _on;
         private PQS _surface;
         private PQSMod_VertexSimplexNoiseColor _noiseMod;
@@ -55,11 +61,13 @@ namespace KerbIgni
             return new Slider { Key = key, Label = Loc.T(key, label), Min = min, Max = max, Value = 1, Start = 1 };
         }
 
+        private void Awake() => Instance = this;
+
         private void Update()
         {
             CelestialBody body = FlightGlobals.currentMainBody;
-            // Записанные числа действуют и при закрытой панели (2026-12-17): панели остаются в релизе.
-            bool wanted = body != null && body.bodyName == BodyName && (IgniSettings.SurfacePanel || HasSaved);
+            // Записанные числа действуют и при закрытом окне (2026-12-17).
+            bool wanted = body != null && body.bodyName == BodyName && (Opened || HasSaved);
             if (wanted && !_on) TurnOn(body.pqsController);
             else if (!wanted && _on) TurnOff(true);
         }
@@ -68,6 +76,7 @@ namespace KerbIgni
         {
             // При смене сцены сферу не перестраивать: игра разбирает её сама.
             if (_on) TurnOff(false);
+            if (Instance == this) Instance = null;
         }
 
         private void TurnOn(PQS surface)
@@ -170,31 +179,19 @@ namespace KerbIgni
 
         private static Color Scale(Color c, float k) => new Color(c.r * k, c.g * k, c.b * k, c.a);
 
-        private void OnGUI()
-        {
-            if (!_on || !IgniSettings.SurfacePanel) return;
-            _window = GUILayout.Window(12180717, _window, Draw, Loc.T("title_surface", "Игни: цвет земли"), HighLogic.Skin.window);
-        }
-
-        private void Draw(int id)
+        internal void Draw()
         {
             foreach (Slider s in All)
-            {
-                GUILayout.Label(s.Label + ": " + s.Value.ToString("F2", CultureInfo.InvariantCulture), HighLogic.Skin.label);
-                s.Value = GUILayout.HorizontalSlider(s.Value, s.Min, s.Max, HighLogic.Skin.horizontalSlider,
-                    HighLogic.Skin.horizontalSliderThumb);
-            }
+                s.Value = IgniWindow.Slider(s.Label, s.Value, s.Min, s.Max, "F2");
             ApplyLive();
-            if (GUILayout.Button(Loc.T("btn_apply", "Применить"), HighLogic.Skin.button)) Apply();
-            if (GUILayout.Button(Loc.T("btn_clear", "Сбросить"), HighLogic.Skin.button))
+            if (GUILayout.Button(Loc.T("btn_apply", "Применить"))) Apply();
+            if (GUILayout.Button(Loc.T("btn_reset", "Вернуть исходное")))
             {
                 foreach (Slider s in All) s.Value = s.Start;
                 Apply();
             }
-            if (GUILayout.Button(Loc.T("btn_save", "Записать"), HighLogic.Skin.button)) Save();
-            if (_status.Length > 0) GUILayout.Label(_status, HighLogic.Skin.label);
-            if (GUILayout.Button(Loc.T("btn_close", "Закрыть"), HighLogic.Skin.button)) IgniSettings.SurfacePanel = false;
-            GUI.DragWindow();
+            if (GUILayout.Button(Loc.T("btn_save", "Записать"))) Save();
+            if (_status.Length > 0) GUILayout.Label(_status);
         }
 
         private void Save()

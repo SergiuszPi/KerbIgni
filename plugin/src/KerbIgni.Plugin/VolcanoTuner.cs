@@ -45,16 +45,16 @@ namespace KerbIgni
     }
 
     /// <summary>
-    /// ВРЕМЕННАЯ панель (2026-12-16): ползунки кипения и серных выбросов в полёте у Игни, по образцу AtmoTuner.
-    /// Плотность и громкость без игры не увидеть, а каждая проба через код стоила бы перезапуска. Когда цифры
-    /// подобраны и перенесены в Volcanism и VolcanoTuning, панель удалить. Подписи не переведены: игрок её не увидит.
-    /// Видна, когда в отладке Kerb Navigator включена эта панель (IgniSettings); Alt+U прячет на время.
+    /// Вкладки «Эффекты», «Кристаллы» и «Фонтаны» окна Игни: ползунки действуют в полёте у Игни. Плотность и громкость
+    /// без игры не увидеть, а каждая проба через код стоила бы перезапуска. До 2026-12-23 это были три своих окна, которые
+    /// включал Kerb Navigator.
     /// </summary>
     [KSPAddon(KSPAddon.Startup.Flight, false)]
     public class VolcanoTuner : MonoBehaviour
     {
         private const string BodyName = "Igni";
-        private const string Lock = "KerbIgniVolcanoTuner";
+
+        internal static VolcanoTuner Instance { get; private set; }
 
         private sealed class Slider
         {
@@ -67,14 +67,9 @@ namespace KerbIgni
 
         private static Slider[] _sliders;
 
-        private bool _shown = true;
-        private bool _locked;
         // Когда пересобрать струи: не на каждом шаге ползунка, а после паузы.
         private float _rebuildAt = -1;
-        private Rect _window = new Rect(500, 100, 430, 0);
-        private Rect _crystalWindow = new Rect(950, 100, 430, 0);
         private static Slider[] _crystalSliders, _fountainSliders;
-        private Rect _fountainWindow = new Rect(1400, 100, 430, 0);
 
         private static Slider S(string key, string label, float min, float max, Func<float> get, Action<float> set,
             bool vents = false)
@@ -154,7 +149,7 @@ namespace KerbIgni
             Debug.Log("[KerbIgni] Сохранённые числа " + file + ": применено " + applied + " из " + list.Length);
         }
 
-        // Лавовые фонтаны (2026-12-17): свой переключатель в Kerb Navigator (FountainPanel) и своя запись.
+        // Лавовые фонтаны (2026-12-17): своя вкладка и своя запись.
         private static Slider[] FountainSliders => _fountainSliders ?? (_fountainSliders = new[]
         {
             S("MinHeight", "Высота: от, м", 5, 150, () => FountainTuning.MinHeight, v => FountainTuning.MinHeight = v),
@@ -169,9 +164,10 @@ namespace KerbIgni
             S("Volume", "Звук: громкость", 0, 2, () => FountainTuning.Volume, v => FountainTuning.Volume = v),
         });
 
+        private void Awake() => Instance = this;
+
         private void Update()
         {
-            if (Input.GetKey(KeyCode.LeftAlt) && Input.GetKeyDown(KeyCode.U)) _shown = !_shown;
             if (_rebuildAt >= 0 && Time.unscaledTime >= _rebuildAt)
             {
                 _rebuildAt = -1;
@@ -179,41 +175,16 @@ namespace KerbIgni
             }
         }
 
-        private bool OnIgni
+        internal bool Ready
         {
             get
             {
                 CelestialBody body = FlightGlobals.currentMainBody;
-                return _shown && body != null && body.bodyName == BodyName;
+                return body != null && body.bodyName == BodyName;
             }
         }
 
-        // Окно кристаллов включается своим переключателем в Kerb Navigator (CrystalPanel), независимо от панели вулканов.
-        private void OnGUI()
-        {
-            bool volcano = OnIgni && IgniSettings.VolcanoPanel;
-            bool crystal = OnIgni && IgniSettings.CrystalPanel;
-            bool fountain = OnIgni && IgniSettings.FountainPanel;
-            if (volcano || crystal || fountain) GUI.skin = HighLogic.Skin;
-            if (fountain)
-                _fountainWindow = GUILayout.Window(GetInstanceID() + 2, _fountainWindow, DrawFountains,
-                    Loc.T("title_fountain", "Игни: лавовые фонтаны") + " (Alt+U)", GUILayout.Width(430));
-            if (volcano)
-                _window = GUILayout.Window(GetInstanceID(), _window, Draw, Loc.T("title_volcano", "Игни: эффекты и камни") + " (Alt+U)", GUILayout.Width(430));
-            if (crystal)
-                _crystalWindow = GUILayout.Window(GetInstanceID() + 1, _crystalWindow, DrawCrystals, Loc.T("title_crystal", "Игни: серные кристаллы") + " (Alt+U)",
-                    GUILayout.Width(430));
-            // Без замка колесо мыши над окном заодно крутит камеру.
-            bool over = (volcano && _window.Contains(Event.current.mousePosition))
-                || (crystal && _crystalWindow.Contains(Event.current.mousePosition))
-                || (fountain && _fountainWindow.Contains(Event.current.mousePosition));
-            if (over == _locked) return;
-            _locked = over;
-            if (over) InputLockManager.SetControlLock(ControlTypes.CAMERACONTROLS | ControlTypes.MAP_UI, Lock);
-            else InputLockManager.RemoveControlLock(Lock);
-        }
-
-        private void DrawFountains(int id)
+        internal void DrawFountains()
         {
             DrawSliders(FountainSliders);
             GUILayout.BeginHorizontal();
@@ -221,8 +192,6 @@ namespace KerbIgni
             if (GUILayout.Button(Loc.T("btn_reset", "Вернуть исходное")))
                 foreach (Slider s in FountainSliders) Change(s, s.Start);
             GUILayout.EndHorizontal();
-            if (GUILayout.Button(Loc.T("btn_close", "Закрыть"))) IgniSettings.FountainPanel = false;
-            GUI.DragWindow();
         }
 
         private static void SaveFountains()
@@ -242,7 +211,7 @@ namespace KerbIgni
             Debug.Log("[KerbIgni] Подобранные фонтаны:\n" + text);
         }
 
-        private void DrawCrystals(int id)
+        internal void DrawCrystals()
         {
             DrawSliders(CrystalSliders);
             GUILayout.BeginHorizontal();
@@ -250,11 +219,9 @@ namespace KerbIgni
             if (GUILayout.Button(Loc.T("btn_reset", "Вернуть исходное")))
                 foreach (Slider s in CrystalSliders) Change(s, s.Start);
             GUILayout.EndHorizontal();
-            if (GUILayout.Button(Loc.T("btn_close", "Закрыть"))) IgniSettings.CrystalPanel = false;
-            GUI.DragWindow();
         }
 
-        private void Draw(int id)
+        internal void Draw()
         {
             DrawSliders(Sliders);
 
@@ -263,8 +230,6 @@ namespace KerbIgni
             if (GUILayout.Button(Loc.T("btn_reset", "Вернуть исходное")))
                 foreach (Slider s in Sliders) Change(s, s.Start);
             GUILayout.EndHorizontal();
-            if (GUILayout.Button(Loc.T("btn_close", "Закрыть"))) IgniSettings.VolcanoPanel = false;
-            GUI.DragWindow();
         }
 
         private void DrawSliders(Slider[] list)
@@ -272,11 +237,7 @@ namespace KerbIgni
             foreach (Slider s in list)
             {
                 float old = s.Get();
-                GUILayout.BeginHorizontal();
-                GUILayout.Label(s.Label, GUILayout.Width(220));
-                float value = GUILayout.HorizontalSlider(old, s.Min, s.Max, GUILayout.Width(130));
-                GUILayout.Label(value.ToString("0.##", CultureInfo.InvariantCulture), GUILayout.Width(60));
-                GUILayout.EndHorizontal();
+                float value = IgniWindow.Slider(s.Label, old, s.Min, s.Max, "0.##");
                 if (value != old) Change(s, value);
             }
         }
@@ -309,7 +270,7 @@ namespace KerbIgni
 
         private void OnDestroy()
         {
-            InputLockManager.RemoveControlLock(Lock);
+            if (Instance == this) Instance = null;
         }
     }
 }

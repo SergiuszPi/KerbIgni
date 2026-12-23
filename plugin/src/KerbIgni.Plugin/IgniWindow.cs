@@ -1,0 +1,344 @@
+using System;
+using System.Globalization;
+using KSP.UI.Screens;
+using UnityEngine;
+
+namespace KerbIgni
+{
+    /// <summary>
+    /// Окно Игни (решено автором 2026-12-23): история, настройки вида планеты по вкладкам, справка и настройки кнопками в
+    /// заголовке, как в Kerb Navigator. Раньше каждая панель была своим окном, а включал их Kerb Navigator под отладкой, и
+    /// без него игроку панели было не открыть. Открывается кнопкой на панели игры: историю читает игрок.
+    /// Числа деталей и перенос к развалинам остаются за «Включить отладку»: первое меняет баланс, второе раскрывает сюжет.
+    /// Один объект на всю игру, щелчки только записывают намерение, состояние меняется в Update: между проходами одного
+    /// кадра IMGUI число строк меняться не должно.
+    /// </summary>
+    [KSPAddon(KSPAddon.Startup.MainMenu, true)]
+    public class IgniWindow : MonoBehaviour
+    {
+        private enum Page { History, Planet, Parts }
+        private enum Look { Atmo, Surface, Volcano, Crystal, Fountain }
+
+        private const string Lock = "KerbIgniWindow", BodyName = "Igni";
+        private const int WindowId = 12230717;
+        private const float Width = 660, MaxHeight = 720, Margin = 40;
+
+        private IgniSkin _skin;
+        private ApplicationLauncherButton _button;
+        private Rect _window = new Rect(60, 90, Width, MaxHeight);
+        private Vector2 _scroll;
+        private bool _open, _hidden, _loading, _locked, _debug, _help, _settings;
+        private Page _page;
+        private Look _look;
+        private Action _pending;
+
+        /// <summary>Планета Игни или null. В цехе FlightGlobals может не быть, PSystemManager живёт во всех сценах.</summary>
+        internal static CelestialBody FindIgni()
+        {
+            var bodies = FlightGlobals.fetch != null ? FlightGlobals.Bodies
+                : PSystemManager.Instance != null ? PSystemManager.Instance.localBodies : null;
+            return bodies == null ? null : bodies.Find(b => b != null && b.bodyName == BodyName);
+        }
+
+        private void Awake()
+        {
+            DontDestroyOnLoad(gameObject);
+            GameEvents.onGUIApplicationLauncherReady.Add(AddButton);
+            GameEvents.onGUIApplicationLauncherDestroyed.Add(RemoveButton);
+            GameEvents.onGameSceneLoadRequested.Add(SceneLeaving);
+            GameEvents.onLevelWasLoadedGUIReady.Add(SceneReady);
+            GameEvents.onHideUI.Add(HideUi);
+            GameEvents.onShowUI.Add(ShowUi);
+        }
+
+        private void OnDestroy()
+        {
+            GameEvents.onGUIApplicationLauncherReady.Remove(AddButton);
+            GameEvents.onGUIApplicationLauncherDestroyed.Remove(RemoveButton);
+            GameEvents.onGameSceneLoadRequested.Remove(SceneLeaving);
+            GameEvents.onLevelWasLoadedGUIReady.Remove(SceneReady);
+            GameEvents.onHideUI.Remove(HideUi);
+            GameEvents.onShowUI.Remove(ShowUi);
+            RemoveButton();
+            Hold(false);
+        }
+
+        private void SceneLeaving(GameScenes scene)
+        {
+            _loading = true;
+            if (scene == GameScenes.MAINMENU) _open = _debug = false;
+        }
+
+        private void SceneReady(GameScenes scene)
+        {
+            _loading = false;
+            // Скрытый по F2 интерфейс новая сцена показывает снова.
+            _hidden = false;
+        }
+
+        private void HideUi() => _hidden = true;
+        private void ShowUi() => _hidden = false;
+
+        private void AddButton()
+        {
+            // Без планеты (сломан Kopernicus или конфиг) показывать нечего.
+            if (_button != null || ApplicationLauncher.Instance == null || FindIgni() == null) return;
+            const ApplicationLauncher.AppScenes scenes = ApplicationLauncher.AppScenes.SPACECENTER
+                | ApplicationLauncher.AppScenes.FLIGHT | ApplicationLauncher.AppScenes.MAPVIEW
+                | ApplicationLauncher.AppScenes.VAB | ApplicationLauncher.AppScenes.SPH
+                | ApplicationLauncher.AppScenes.TRACKSTATION;
+            _button = ApplicationLauncher.Instance.AddModApplication(() => _open = true, () => _open = false,
+                null, null, null, null, scenes, GameDatabase.Instance.GetTexture("KerbIgni/Icons/toolbar", false));
+            // Окно переживает смену сцены открытым, а кнопка новая: без этого первый щелчок по ней ничего бы не делал.
+            if (_open) _button.SetTrue(false);
+        }
+
+        private void RemoveButton()
+        {
+            if (_button != null && ApplicationLauncher.Instance != null)
+                ApplicationLauncher.Instance.RemoveModApplication(_button);
+            _button = null;
+        }
+
+        private static bool SceneAllowed => HighLogic.LoadedSceneIsFlight || HighLogic.LoadedSceneIsEditor
+            || HighLogic.LoadedScene == GameScenes.SPACECENTER || HighLogic.LoadedScene == GameScenes.TRACKSTATION;
+
+        private bool Visible => _open && !_hidden && !_loading && SceneAllowed;
+
+        private void Update()
+        {
+            Action pending = _pending;
+            _pending = null;
+            if (pending != null)
+            {
+                pending();
+                // Поле под фокусом с закрытой вкладки держало бы клавиатуру.
+                GUIUtility.keyboardControl = 0;
+            }
+            if (Visible && !_help && !_settings && _page == Page.Planet && _look == Look.Surface && SurfaceTuner.Instance != null)
+                SurfaceTuner.Instance.Opened = true;
+        }
+
+        private void Close()
+        {
+            _open = false;
+            if (_button != null) _button.SetFalse(false);
+        }
+
+        private void Go(Action change)
+        {
+            _pending = () =>
+            {
+                change();
+                _scroll = Vector2.zero;
+            };
+        }
+
+        private void OnGUI()
+        {
+            if (!Visible)
+            {
+                Hold(false);
+                return;
+            }
+            if (_skin == null || _skin.Stale) _skin = new IgniSkin();
+            GUI.skin = _skin.Skin;
+
+            _window.width = Width;
+            _window.height = Mathf.Min(MaxHeight, Screen.height - 2 * Margin);
+            // Заголовок всегда остаётся на экране, иначе утащенное окно не вернуть.
+            _window.x = Mathf.Clamp(_window.x, 100 - Width, Screen.width - 100);
+            _window.y = Mathf.Clamp(_window.y, 0, Screen.height - 50);
+
+            var mouse = new Vector2(Input.mousePosition.x, Screen.height - Input.mousePosition.y);
+            // Глубина решает, чьё окно получит щелчок, когда окна разных модов перекрываются.
+            GUI.depth = _window.Contains(mouse) ? -100 : 0;
+            _window = GUILayout.Window(WindowId, _window, Draw, string.Empty, _skin.Window);
+
+            // Набор цифр в поле без замка переключает группы действий, а щелчок по окну берёт деталь или здание под ним.
+            bool typing = GUI.GetNameOfFocusedControl().StartsWith(PartTuner.FocusPrefix);
+            if (typing && Event.current.type == EventType.MouseDown && !_window.Contains(mouse))
+            {
+                GUIUtility.keyboardControl = 0;
+                typing = false;
+            }
+            Hold(typing || _window.Contains(mouse));
+        }
+
+        private void Hold(bool on)
+        {
+            if (on == _locked) return;
+            _locked = on;
+            if (on) InputLockManager.SetControlLock(ControlTypes.All, Lock);
+            else InputLockManager.RemoveControlLock(Lock);
+        }
+
+        private bool TitleButton(int place, string glyph)
+        {
+            var rect = new Rect(Width - 36 - 32 * place, 10, 26, 26);
+            bool pressed = GUI.Button(rect, GUIContent.none, _skin.TitleButton);
+            if (glyph != null) GUI.Label(rect, glyph, _skin.Glyph);
+            else
+            {
+                Texture2D gear = GameDatabase.Instance.GetTexture("KerbIgni/Icons/gear", false);
+                if (gear != null) GUI.DrawTexture(new Rect(rect.x + 4, rect.y + 4, 18, 18), gear);
+            }
+            return pressed;
+        }
+
+        private void Draw(int id)
+        {
+            GUILayout.Label(Loc.Story("Window"), _skin.Title);
+            if (TitleButton(0, "×")) _pending = Close;
+            if (TitleButton(1, _help ? "←" : "?")) Go(() => { _help = !_help; _settings = false; });
+            if (TitleButton(2, _settings ? "←" : null)) Go(() => { _settings = !_settings; _help = false; });
+
+            float full = Width - _skin.Window.padding.horizontal;
+            Page[] pages = _debug ? new[] { Page.History, Page.Planet, Page.Parts } : new[] { Page.History, Page.Planet };
+            // Щелчок по вкладке закрывает справку и настройки: иначе вкладка меняется, а на экране ничего.
+            Strip(pages, _help || _settings ? (Page?)null : _page, full, p => { _page = p; _help = _settings = false; });
+            bool planet = !_help && !_settings && _page == Page.Planet;
+            if (planet) Strip((Look[])Enum.GetValues(typeof(Look)), _look, full, l => _look = l);
+            _skin.Separator();
+
+            float width = full - _skin.ScrollbarWidth - 2;
+            _scroll = GUILayout.BeginScrollView(_scroll, false, false, GUIStyle.none, _skin.Scrollbar, GUILayout.ExpandHeight(true));
+            GUILayout.BeginVertical(GUILayout.Width(width));
+            if (_help) DrawHelp(width);
+            else if (_settings) DrawSettings(width);
+            else if (planet) DrawPlanet(width);
+            else if (_page == Page.Parts) DrawParts(width);
+            else DrawHistory(width);
+            GUILayout.EndVertical();
+            GUILayout.EndScrollView();
+            GUI.DragWindow(new Rect(0, 0, Width, 42));
+        }
+
+        private void Strip<T>(T[] list, T? current, float width, Action<T> choose) where T : struct
+        {
+            float each = width / list.Length;
+            GUILayout.BeginHorizontal();
+            foreach (T item in list)
+            {
+                bool on = current.HasValue && item.Equals(current.Value);
+                var text = new GUIContent(Loc.Story("Tab" + item));
+                GUIStyle style = Fit(on ? _skin.TabActive : _skin.Tab, text, each);
+                T picked = item;
+                if (GUILayout.Button(text, style, GUILayout.Width(each), GUILayout.Height(28)) && !on) Go(() => choose(picked));
+            }
+            GUILayout.EndHorizontal();
+        }
+
+        // Немецкие и французские подписи длиннее русских: шрифт уменьшается, пока подпись не поместится.
+        private static GUIStyle Fit(GUIStyle style, GUIContent text, float width)
+        {
+            if (style.CalcSize(text).x <= width) return style;
+            var small = new GUIStyle(style);
+            while (small.fontSize > 11 && small.CalcSize(text).x > width) small.fontSize--;
+            return small;
+        }
+
+        private void Section(float width, string key)
+        {
+            GUILayout.Label(Loc.Story(key + "Title"), _skin.Header, GUILayout.Width(width));
+            GUILayout.Label(Loc.Story(key + "Text"), _skin.Paragraph, GUILayout.Width(width));
+        }
+
+        private void Sections(float width, string prefix, int from, int to)
+        {
+            for (int i = from; i <= to; i++) Section(width, prefix + i.ToString(CultureInfo.InvariantCulture));
+        }
+
+        private void DrawHelp(float width)
+        {
+            Sections(width, "Help", 1, 1);
+            Section(width, "Route");
+            GUILayout.Label(Loc.Story(NavigatorInstalled ? "RouteHave" : "RouteOffer"), _skin.Paragraph, GUILayout.Width(width));
+            // Только открывает страницу в браузере: сам мод ничего не скачивает.
+            if (!NavigatorInstalled && GUILayout.Button(Loc.Story("RouteOpen"), GUILayout.ExpandWidth(false)))
+                Application.OpenURL("https://sergiuszpi.github.io/KerbNavigator/");
+            Sections(width, "Help", 2, 5);
+        }
+
+        // Kerb Navigator не обязателен (решено автором 2026-12-23), ссылки на его сборку нет: проверяется только имя.
+        private static bool? _navigator;
+
+        private static bool NavigatorInstalled
+        {
+            get
+            {
+                if (_navigator.HasValue) return _navigator.Value;
+                bool found = false;
+                foreach (AssemblyLoader.LoadedAssembly loaded in AssemblyLoader.loadedAssemblies)
+                    found |= loaded.assembly.GetName().Name == "KerbNavigator";
+                _navigator = found;
+                return found;
+            }
+        }
+
+        private void DrawHistory(float width)
+        {
+            Sections(width, "Planet", 1, 3);
+            KerbIgniStory story = KerbIgniStory.Instance;
+            // До находки о корабле ни слова, даже что здесь чего-то не хватает.
+            if (story == null || !story.found) return;
+            _skin.Separator();
+            Sections(width, "Ship", 1, 1);
+            if (story.studied) Sections(width, "Ship", 2, 4);
+            else if (story.Studying)
+                GUILayout.Label(Loc.Story("Studying", KSPUtil.PrintDateDelta(story.Remaining, story.Remaining < KSPUtil.dateTimeFormatter.Day, false, true)),
+                    _skin.Note, GUILayout.Width(width));
+            else GUILayout.Label(Loc.Story("GoThere"), _skin.Note, GUILayout.Width(width));
+        }
+
+        private void DrawPlanet(float width)
+        {
+            if (_look == Look.Atmo)
+            {
+                if (AtmoTuner.Instance != null && AtmoTuner.Instance.Ready) AtmoTuner.Instance.Draw();
+                else GUILayout.Label(Loc.Story("NoteAtmo"), _skin.Paragraph, GUILayout.Width(width));
+            }
+            else if (_look == Look.Surface && SurfaceTuner.Instance != null && SurfaceTuner.Instance.Ready) SurfaceTuner.Instance.Draw();
+            else if (_look != Look.Surface && VolcanoTuner.Instance != null && VolcanoTuner.Instance.Ready)
+            {
+                if (_look == Look.Volcano) VolcanoTuner.Instance.Draw();
+                else if (_look == Look.Crystal) VolcanoTuner.Instance.DrawCrystals();
+                else VolcanoTuner.Instance.DrawFountains();
+            }
+            else GUILayout.Label(Loc.Story("NoteFlight"), _skin.Paragraph, GUILayout.Width(width));
+        }
+
+        private void DrawParts(float width)
+        {
+            if (PartTuner.Instance != null && PartTuner.Instance.Ready) PartTuner.Instance.Draw();
+            else GUILayout.Label(Loc.Story("NoteParts"), _skin.Paragraph, GUILayout.Width(width));
+        }
+
+        private void DrawSettings(float width)
+        {
+            GUILayout.Label(Loc.Story("SettingsTitle"), _skin.Header, GUILayout.Width(width));
+            if (GUILayout.Toggle(_debug, Loc.Story("Debug"), _skin.Toggle, GUILayout.Width(width)) != _debug)
+                _pending = () =>
+                {
+                    _debug = !_debug;
+                    if (!_debug && _page == Page.Parts) _page = Page.History;
+                };
+            GUILayout.Label(Loc.Story("DebugHint"), _skin.Note, GUILayout.Width(width));
+            if (!_debug) return;
+            GUI.enabled = RuinsTeleport.Available;
+            if (GUILayout.Button(Loc.Story("Teleport"), GUILayout.ExpandWidth(false))) _pending = RuinsTeleport.Teleport;
+            GUI.enabled = true;
+        }
+
+        /// <summary>Строка с ползунком, общая для всех вкладок настройки.</summary>
+        internal static float Slider(string label, float value, float min, float max, string format)
+        {
+            GUILayout.BeginHorizontal();
+            GUILayout.Label(label, GUILayout.Width(330));
+            float result = GUILayout.HorizontalSlider(value, min, max, GUILayout.Width(180));
+            GUILayout.Label(result.ToString(format, CultureInfo.InvariantCulture), GUILayout.Width(70));
+            GUILayout.EndHorizontal();
+            return result;
+        }
+    }
+}

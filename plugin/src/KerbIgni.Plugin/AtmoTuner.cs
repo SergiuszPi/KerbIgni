@@ -9,17 +9,18 @@ using UnityEngine;
 namespace KerbIgni
 {
     /// <summary>
-    /// ВРЕМЕННАЯ панель (2026-12-16): ползунки свечения атмосферы Игни в записи Scatterer. Каждая проба значений
-    /// через конфиг стоила бы перезапуска игры. Когда цифры подобраны и перенесены в Scatterer/Igni_atmo.cfg,
-    /// файл удалить. Подписи не переведены: игрок эту панель не увидит.
-    /// Scatterer берётся рефлексией: без него мод должен работать. Видна в полёте и на станции слежения, когда в
-    /// отладке Kerb Navigator включена эта панель (IgniSettings); Alt+Y прячет на время.
+    /// Вкладка «Свечение» окна Игни: ползунки свечения атмосферы в записи Scatterer. Каждая проба значений через конфиг
+    /// стоила бы перезапуска игры. Scatterer берётся рефлексией: без него мод должен работать. Доступна в полёте и на
+    /// станции слежения. До 2026-12-23 была своим окном, которое включал Kerb Navigator.
     /// </summary>
     [KSPAddon(KSPAddon.Startup.EveryScene, false)]
     public class AtmoTuner : MonoBehaviour
     {
         private const string BodyName = "Igni";
-        private const string Lock = "KerbIgniAtmoTuner";
+
+        internal static AtmoTuner Instance { get; private set; }
+
+        internal bool Ready => _node != null;
 
         private sealed class Slider
         {
@@ -57,16 +58,14 @@ namespace KerbIgni
 
         private Component _node;
         private float _nextSearch;
-        private bool _shown = true;
-        private bool _locked;
-        private Rect _window = new Rect(60, 100, 430, 0);
 
         private static Slider S(string field, string label, int axis, float max)
             => new Slider { Field = field, Label = Loc.T(axis < 0 ? field : field + axis, label), Axis = axis, Max = max };
 
+        private void Awake() => Instance = this;
+
         private void Update()
         {
-            if (Input.GetKey(KeyCode.LeftAlt) && Input.GetKeyDown(KeyCode.Y)) _shown = !_shown;
             if (HighLogic.LoadedScene != GameScenes.FLIGHT && HighLogic.LoadedScene != GameScenes.TRACKSTATION) return;
             if (_node != null || Time.unscaledTime < _nextSearch) return;
             _nextSearch = Time.unscaledTime + 1;
@@ -207,24 +206,7 @@ namespace KerbIgni
             ScreenMessages.PostScreenMessage(Loc.T("msg_saved", "Записано в PluginData/{0}", "atmo_tuned.txt"), 4f);
         }
 
-        private void OnGUI()
-        {
-            bool visible = _shown && _node != null && IgniSettings.AtmoPanel;
-            if (visible)
-            {
-                GUI.skin = HighLogic.Skin;
-                _window = GUILayout.Window(GetInstanceID(), _window, Draw, Loc.T("title_atmo", "Игни: свечение") + " (Alt+Y)",
-                    GUILayout.Width(430));
-            }
-            // Без замка колесо мыши над окном заодно крутит камеру.
-            bool over = visible && _window.Contains(Event.current.mousePosition);
-            if (over == _locked) return;
-            _locked = over;
-            if (over) InputLockManager.SetControlLock(ControlTypes.CAMERACONTROLS | ControlTypes.MAP_UI, Lock);
-            else InputLockManager.RemoveControlLock(Lock);
-        }
-
-        private void Draw(int id)
+        internal void Draw()
         {
             GUILayout.Label(Loc.T("lbl_now", "Сразу:"));
             bool changed = false;
@@ -245,17 +227,11 @@ namespace KerbIgni
                 Recompute();
             }
             GUILayout.EndHorizontal();
-            if (GUILayout.Button(Loc.T("btn_close", "Закрыть"))) IgniSettings.AtmoPanel = false;
-            GUI.DragWindow();
         }
 
         private static bool Row(Slider s)
         {
-            GUILayout.BeginHorizontal();
-            GUILayout.Label(s.Label, GUILayout.Width(220));
-            float value = GUILayout.HorizontalSlider(s.Value, 0, s.Max, GUILayout.Width(130));
-            GUILayout.Label(value.ToString("0.####", CultureInfo.InvariantCulture), GUILayout.Width(60));
-            GUILayout.EndHorizontal();
+            float value = IgniWindow.Slider(s.Label, s.Value, 0, s.Max, "0.####");
             if (value == s.Value) return false;
             s.Value = value;
             return true;
@@ -263,7 +239,7 @@ namespace KerbIgni
 
         private void OnDestroy()
         {
-            InputLockManager.RemoveControlLock(Lock);
+            if (Instance == this) Instance = null;
         }
     }
 }

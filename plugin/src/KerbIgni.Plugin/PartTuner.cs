@@ -6,43 +6,23 @@ namespace KerbIgni
 {
     /// <summary>
     /// Панель чисел двигателя, хранилища и конвертера (2026-12-22): поля ввода, а не ползунки (по слову автора).
-    /// Видна в цехе и в полёте, когда в отладке Kerb Navigator включена эта панель (IgniSettings), как остальные панели
-    /// (по слову автора 2026-12-22; сначала открывалась кнопкой в меню детали).
+    /// Вкладка «Детали» окна Игни, в цехе и в полёте, только при включённой отладке: числа меняют баланс. До 2026-12-23
+    /// была своим окном, которое включал Kerb Navigator.
     /// </summary>
     [KSPAddon(KSPAddon.Startup.EveryScene, false)]
     public class PartTuner : MonoBehaviour
     {
-        private const string Lock = "KerbIgniPartTuner";
-        private const string FocusPrefix = "kerbIgniPart.";
+        internal const string FocusPrefix = "kerbIgniPart.";
 
         private readonly Dictionary<PartTuning.Field, string> _texts = new Dictionary<PartTuning.Field, string>();
-        private Rect _window = new Rect(300, 80, 400, 0);
-        private bool _locked;
 
-        private static bool Scene => HighLogic.LoadedSceneIsEditor || HighLogic.LoadedSceneIsFlight;
+        internal static PartTuner Instance { get; private set; }
 
-        private void OnGUI()
-        {
-            bool visible = IgniSettings.PartsPanel && Scene && PartTuning.Fields != null;
-            bool typing = false;
-            if (visible)
-            {
-                GUI.skin = HighLogic.Skin;
-                _window = GUILayout.Window(GetInstanceID(), _window, Draw, Loc.T("title_parts", "Игни: детали звездолёта"),
-                    GUILayout.Width(400));
-                typing = GUI.GetNameOfFocusedControl().StartsWith(FocusPrefix);
-            }
-            // Без замка набор цифр в поле переключает группы действий и камеру, а щелчок по окну берёт деталь под ним.
-            bool over = visible && (typing || _window.Contains(Event.current.mousePosition));
-            if (over == _locked) return;
-            _locked = over;
-            if (over)
-                InputLockManager.SetControlLock(ControlTypes.CAMERACONTROLS | ControlTypes.MAP_UI | ControlTypes.KEYBOARDINPUT
-                    | ControlTypes.EDITOR_LOCK, Lock);
-            else InputLockManager.RemoveControlLock(Lock);
-        }
+        internal bool Ready => (HighLogic.LoadedSceneIsEditor || HighLogic.LoadedSceneIsFlight) && PartTuning.Fields != null;
 
-        private void Draw(int id)
+        private void Awake() => Instance = this;
+
+        internal void Draw()
         {
             string part = null;
             foreach (PartTuning.Field f in PartTuning.Fields)
@@ -54,7 +34,7 @@ namespace KerbIgni
                 }
                 if (!_texts.TryGetValue(f, out string text)) _texts[f] = text = Format(f.Value);
                 GUILayout.BeginHorizontal();
-                GUILayout.Label(f.Label, GUILayout.Width(250));
+                GUILayout.Label(f.Label, GUILayout.Width(330));
                 GUI.SetNextControlName(FocusPrefix + f.Part + f.Key);
                 _texts[f] = GUILayout.TextField(text, 12, GUILayout.Width(110));
                 GUILayout.EndHorizontal();
@@ -67,8 +47,6 @@ namespace KerbIgni
             if (HighLogic.LoadedSceneIsFlight && FlightGlobals.ActiveVessel != null
                 && GUILayout.Button(Loc.T("btn_heat", "Хранилище: нагреть до следующего порога")))
                 KerbIgniContainmentSystem.Advance(FlightGlobals.ActiveVessel);
-            if (GUILayout.Button(Loc.T("btn_close", "Закрыть"))) Close();
-            GUI.DragWindow();
         }
 
         private static string Format(float value) => value.ToString("0.###", CultureInfo.InvariantCulture);
@@ -111,15 +89,9 @@ namespace KerbIgni
             _texts.Clear();
         }
 
-        private void Close()
-        {
-            IgniSettings.PartsPanel = false;
-            Refresh();
-        }
-
         private void OnDestroy()
         {
-            InputLockManager.RemoveControlLock(Lock);
+            if (Instance == this) Instance = null;
         }
     }
 }

@@ -77,11 +77,11 @@ namespace KerbIgni
         }
 
         /// <summary>Надпись на экране и то же сообщение в почте игры.</summary>
-        public static void Announce(string text)
+        public static void Announce(string text, string title = null)
         {
             ScreenMessages.PostScreenMessage(text, 15f, ScreenMessageStyle.UPPER_CENTER);
             if (MessageSystem.Instance != null)
-                MessageSystem.Instance.AddMessage(new MessageSystem.Message(Loc.Blueprints("BlueprintsTitle", "Blueprints"),
+                MessageSystem.Instance.AddMessage(new MessageSystem.Message(title ?? Loc.Blueprints("BlueprintsTitle", "Blueprints"),
                     text, MessageSystemButton.MessageButtonColor.GREEN, MessageSystemButton.ButtonIcons.ACHIEVE), true);
         }
 
