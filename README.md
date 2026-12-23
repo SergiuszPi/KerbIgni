@@ -34,8 +34,9 @@ Spanish, Italian, Portuguese, Japanese and Chinese.
 - **Rocks and crystals.** Boulders, slabs, sulfur crystals and tall spires around your craft. The large ones are solid.
 - **Heat.** A kerbal outside on the day side overheats: about 4 minutes with Kerbol overhead, 15 minutes when it is low.
   A cabin cools them down.
-- **Science.** Reports and samples from 10 biomes. With the Breaking Ground expansion, a rover arm can study six kinds of
-  objects, from a boulder to the lava itself.
+- **Science.** Reports and samples from 10 biomes. With the Breaking Ground expansion, a rover arm can study eight kinds of
+  objects, from a boulder to the lava itself. Fresh lava bombs, fresh ash and a crew report on the eruption are available
+  only during the eruption season.
 - **Its own window.** The planet's history, an eruption forecast, survival tips and sliders for its look: atmosphere glow, ground color, eruptions,
   crystals and fountains.
 
@@ -71,8 +72,8 @@ Kerbal Space Program 1.12.5 on Windows. The lava shaders are built for Windows o
 
 ## Installation
 
-There is no release yet: for now the mod has to be built from source (below). The plume, the tremors, the red-hot boulders, the
-fresh ash and the black wall are still in the works and will arrive by the first release.
+There is no release yet: for now the mod has to be built from source (below). The black wall
+is still in the works and will arrive by the first release.
 
 1. **Back up your `saves` folder.** A new planet shifts the internal numbers of planet pack bodies, so accepted contracts for
    those bodies may point to the wrong one. Vessels and the stock bodies are not affected.

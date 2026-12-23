@@ -13,7 +13,9 @@ namespace KerbIgni
     internal static class ScanTarget
     {
         public const string Boulder = "KerbIgniBoulder", Slab = "KerbIgniSlab", Crystals = "KerbIgniCrystals",
-            Spire = "KerbIgniSpire", Fumarole = "KerbIgniFumarole", Lava = "KerbIgniLava";
+            Spire = "KerbIgniSpire", Fumarole = "KerbIgniFumarole", Lava = "KerbIgniLava",
+            // Только в сезон (SeasonScan).
+            FreshBoulder = "KerbIgniFreshBoulder", Ash = "KerbIgniAsh";
 
         /// <summary>
         /// model - имя дочернего объекта: по нему игра считает точки прибора, points - точки внутри формы, в его осях.

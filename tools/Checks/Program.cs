@@ -259,6 +259,69 @@ Report.Section("Доклады руки", () =>
     foreach (string id in ids) Report.That(kinds.Contains(id), "опыт без объекта в ScanTarget.cs: " + id);
 });
 
+Report.Section("Наука сезона: очки, тексты, условия", () =>
+{
+    // Очки: база на множитель положения из Igni.cfg. Решено: доклад не дороже постоянных объектов руки, весь сезон до 1000.
+    Cfg values = configs["mod/KerbIgni/Config/Igni.cfg"].All().Single(n => n.Name == "ScienceValues");
+    double Value(string key) => double.Parse(values.Get(key), CultureInfo.InvariantCulture);
+    var places = new[] { (1, "landedDataValue"), (2, "splashedDataValue"), (4, "flyingLowDataValue"), (8, "flyingHighDataValue"), (16, "inSpaceLowDataValue"), (32, "inSpaceHighDataValue") };
+    var all = configs.Values.SelectMany(c => c.Nodes).Where(n => n.Name == "EXPERIMENT_DEFINITION").ToList();
+    var season = new[] { "ROCScience_KerbIgniFreshBoulder", "ROCScience_KerbIgniAsh", ScienceRules.Sample, ScienceRules.Report };
+    double Points(Cfg e, int mask) => places.Where(p => (mask & p.Item1) != 0).Sum(p => double.Parse(e.Get("scienceCap"), CultureInfo.InvariantCulture) * Value(p.Item2));
+    foreach (string id in all.GroupBy(e => e.Get("id")).Where(g => g.Count() > 1).Select(g => g.Key)) Report.That(false, "опыт повторяется: " + id);
+    // Новый опыт в файле сезона, о котором эта проверка не знает, выпал бы из суммы.
+    foreach (Cfg e in configs["mod/KerbIgni/Config/IgniSeason.cfg"].Nodes) Report.That(season.Contains(e.Get("id")), "опыт вне счёта сезона: " + e.Get("id"));
+    double dearest = all.Where(e => e.Get("id").StartsWith("ROCScience_") && !season.Contains(e.Get("id"))).Min(e => Points(e, 1)), sum = 0;
+    foreach (string id in season)
+    {
+        Cfg e = all.SingleOrDefault(x => x.Get("id") == id);
+        Report.That(e != null, "нет опыта " + id);
+        if (e == null) continue;
+        int mask = int.Parse(e.Get("situationMask"));
+        Report.That(mask == (id == ScienceRules.Report ? 17 : 1), $"{id}: положения {mask}, а плагин ждёт другие");
+        // Биом в маске умножил бы очки на число биомов, а потолок выше базы дал бы очки и во второй сезон.
+        Report.That(e.Get("biomeMask") == "0", $"{id}: опыт делится по биомам");
+        Report.That(e.Get("baseValue") == e.Get("scienceCap") && e.Get("dataScale") == "1", $"{id}: потолок не равен базе, повторный сезон дал бы очки");
+        foreach (var p in places.Where(p => (mask & p.Item1) != 0))
+            Report.That(Points(e, p.Item1) <= dearest, $"{id}: {Points(e, p.Item1):0} очков, дороже объекта руки ({dearest:0})");
+        sum += Points(e, mask);
+    }
+    Report.That(sum <= 1000, $"наука сезона {sum:0} очков, решено не больше 1000");
+    Console.WriteLine($"    весь сезон {sum:0} очков, объект руки {dearest:0}");
+    Report.That(code["SeasonScan.cs"].Contains("ScanTarget.FreshBoulder") && code["SeasonScan.cs"].Contains("ScanTarget.Ash"), "SeasonScan не ставит цели сезона");
+    Report.That(!code.Where(c => c.Key is not ("SeasonScan.cs" or "ScanTarget.cs")).Any(c => c.Value.Contains("ScanTarget.FreshBoulder") || c.Value.Contains("ScanTarget.Ash")), "цели сезона ставит кто-то кроме SeasonScan");
+
+    // Условия: вне сезона ничего, остывшая глыба и вулкан за горизонтом не годятся.
+    Report.That(!ScienceRules.Fresh(0, 1) && !ScienceRules.Fresh(1, 0) && ScienceRules.Fresh(0.01, 0.01), "условие свежей глыбы");
+    Report.That(!ScienceRules.Eruption(0, true, 0) && !ScienceRules.Eruption(0, false, 0), "доклад об извержении вне сезона");
+    Report.That(ScienceRules.Eruption(0.01, true, 100000) && !ScienceRules.Eruption(1, true, 120000) && ScienceRules.Eruption(1, false, 500000), "доклад: с земли до 110 км, с орбиты отовсюду");
+
+    // Пепел: только в сезон, копится до пика, лежит на месте, редеет к 60 км, в другой год на других местах.
+    IgniOrbit o = OrbitFromConfig();
+    SeasonSpan now = SeasonSpan.At(o, o.Period), next = SeasonSpan.At(o, 2 * o.Period);
+    int Count(SeasonSpan s, double ut, int from) => Enumerable.Range(from, 60).Sum(i => Enumerable.Range(-30, 60).Count(j => ScienceRules.Ash(s, ut, i, j, out _)));
+    int early = Count(now, now.Start + 600, 0), half = Count(now, (now.Start + now.Peak) / 2, 0), full = Count(now, now.Peak, 0), late = Count(now, now.End - 60, 0);
+    int edge = Count(now, now.Peak, ScienceRules.AshCellOf(50000)), beyond = Count(now, now.Peak, ScienceRules.AshCellOf(60000) + 1);
+    Report.That(early < half && half < full && full == late, $"пепел: в начале {early}, на полпути {half}, на пике {full}, в конце {late}");
+    Report.That(full > 1500 && full < 2100, $"пепел у вулкана в {full} клетках из 3600, ждали около половины");
+    Report.That(edge > 0 && edge < full * 0.6 && beyond == 0, $"пепел в 50 км {edge}, дальше 60 км {beyond}");
+    Report.That(Count(now, now.Start - 1, 0) == 0 && Count(now, now.End + 1, 0) == 0, "пепел вне сезона");
+    SeasonSpan rest = SeasonSpan.At(o, now.End + SeasonSpan.Day);
+    Report.That(Count(rest, now.End + SeasonSpan.Day, 0) == 0, "пепел между сезонами");
+    int moved = 0, wrong = 0;
+    for (int i = 0; i < 60; i++)
+        for (int j = -30; j < 30; j++)
+        {
+            if (!ScienceRules.Ash(now, now.Peak, i, j, out AshDrift a)) continue;
+            double cell = ScienceRules.AshCell;
+            if (a.X - a.Radius < i * cell || a.X + a.Radius > (i + 1) * cell || a.Y - a.Radius < j * cell || a.Y + a.Radius > (j + 1) * cell || a.Seed < 0 || a.Seed >= 1) wrong++;
+            if (!ScienceRules.Ash(now, now.End - 60, i, j, out AshDrift b) || b.X != a.X || b.Y != a.Y) wrong++;
+            if (ScienceRules.Ash(next, next.Peak, i, j, out AshDrift c) && Math.Abs(c.X - a.X) < 1e-6) moved++;
+        }
+    Report.That(wrong == 0, $"нанос вышел из клетки или переехал за сезон: {wrong}");
+    Report.That(moved == 0, "пепел через год на тех же местах");
+});
+
 Report.Section("Имена не повторяются с KerbRelic", () =>
 {
     string other = Path.Combine(relic, "mod", "KerbRelic");

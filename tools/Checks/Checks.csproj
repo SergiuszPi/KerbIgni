@@ -12,6 +12,7 @@
   <ItemGroup>
     <Compile Include="../../plugin/src/KerbIgni.Plugin/Calendar.cs" />
     <Compile Include="../../plugin/src/KerbIgni.Plugin/SeasonGround.cs" />
+    <Compile Include="../../plugin/src/KerbIgni.Plugin/SeasonScienceRules.cs" />
   </ItemGroup>
 
 </Project>
