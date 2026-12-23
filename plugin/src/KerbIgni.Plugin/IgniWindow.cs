@@ -32,6 +32,7 @@ namespace KerbIgni
         private float Width => BaseWidth + _skin.ScrollbarWidth;
 
         private IgniSkin _skin;
+        private ClickShield _shield;
         private ApplicationLauncherButton _button;
         private Rect _window = new Rect(60, 90, BaseWidth, MaxHeight);
         private Vector2 _scroll;
@@ -51,6 +52,7 @@ namespace KerbIgni
         private void Awake()
         {
             DontDestroyOnLoad(gameObject);
+            _shield = ClickShield.Create(transform);
             GameEvents.onGUIApplicationLauncherReady.Add(AddButton);
             GameEvents.onGUIApplicationLauncherDestroyed.Add(RemoveButton);
             GameEvents.onGameSceneLoadRequested.Add(SceneLeaving);
@@ -162,6 +164,7 @@ namespace KerbIgni
             // Глубина решает, чьё окно получит щелчок, когда окна разных модов перекрываются.
             GUI.depth = _window.Contains(mouse) ? -100 : 0;
             _window = GUILayout.Window(WindowId, _window, Draw, string.Empty, _skin.Window);
+            _shield.Cover(_window);
 
             // Набор цифр в поле без замка переключает группы действий, а щелчок по окну берёт деталь или здание под ним.
             bool typing = GUI.GetNameOfFocusedControl().StartsWith(PartTuner.FocusPrefix);
@@ -224,10 +227,18 @@ namespace KerbIgni
             else DrawHistory(width);
             GUILayout.EndVertical();
             GUILayout.EndScrollView();
+            // Внизу, как в Kerb Navigator: у справки и настроек «Назад», у вкладок «Закрыть», чтобы не вести мышь к крестику.
+            _skin.Separator();
             if (aside)
             {
-                _skin.Separator();
                 if (GUILayout.Button(Loc.Story("Back"))) Go(() => _help = _settings = false);
+            }
+            else
+            {
+                GUILayout.BeginHorizontal();
+                GUILayout.FlexibleSpace();
+                if (GUILayout.Button(Loc.Story("Close"), GUILayout.MinWidth(110))) _pending = Close;
+                GUILayout.EndHorizontal();
             }
             GUI.DragWindow(new Rect(0, 0, Width, 44));
         }
