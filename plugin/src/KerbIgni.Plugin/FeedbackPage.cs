@@ -40,7 +40,7 @@ namespace KerbIgni
         private const string ReviewScoreEntry = "entry.150820856", ReviewTextEntry = "entry.1858498501",
             ReviewVersionEntry = "entry.1023389709", ReviewLanguageEntry = "entry.141994005";
 
-        private const string ModName = "Igni";
+        private const string ModName = "Kerb Igni";
         private const string TextName = "igniFeedbackText";
         private const int TextLimit = 4000;
         private const int TimeoutSeconds = 30;

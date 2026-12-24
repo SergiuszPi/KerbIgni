@@ -4,7 +4,7 @@
 // берутся адрес формы и номера полей. Повторный запуск новую форму не создаёт, а печатает ссылки прежней.
 
 function createReportForm() {
-  createForm_('reportForm', 'Igni: problem reports', 'reportTable', 'Igni: сообщения об ошибках', [
+  createForm_('reportForm', 'Kerb Igni: problem reports', 'reportTable', 'Kerb Igni: сообщения об ошибках', [
     ['Mod', 'text'], ['Version', 'text'], ['KSP', 'text'], ['Language', 'text'],
     ['Text', 'paragraph'], ['Log', 'paragraph']
   ]);

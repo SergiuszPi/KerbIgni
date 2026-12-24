@@ -3,7 +3,7 @@
 // игры приходит своим полем.
 
 function createReviewForm() {
-  createForm_('reviewForm', 'Igni: reviews', 'reviewTable', 'Igni: отзывы', [
+  createForm_('reviewForm', 'Kerb Igni: reviews', 'reviewTable', 'Kerb Igni: отзывы', [
     ['Score', 'score'], ['Review', 'paragraph'], ['Version', 'text'], ['Language', 'text']
   ]);
 }
