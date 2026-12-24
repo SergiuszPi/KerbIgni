@@ -119,6 +119,9 @@ namespace KerbIgni
             Close();
             _report = string.Empty;
             _review = string.Empty;
+            // 2026-12-25: стирались только тексты, и при следующем открытии звёзды стояли прежние.
+            _score = 0;
+            _pendingScore = null;
             if (_request == null) _status = Status.None;
         }
 
@@ -207,6 +210,7 @@ namespace KerbIgni
             else
             {
                 _review = string.Empty;
+                _score = 0;
                 // Оценившим игрок считается только здесь, после ответа формы (решение автора 2026-12-24).
                 RatingPrompt.Rated();
             }
