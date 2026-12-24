@@ -1,0 +1,116 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.Text;
+using UnityEngine;
+
+namespace KerbIgni
+{
+    /// <summary>
+    /// Окно «Оцените мод» (2026-12-24, образец - Kerb Navigator): пять звёзд, «Не сейчас» и «Больше не спрашивать».
+    /// Звезда только открывает страницу отзыва в окне Игни (<see cref="FeedbackPage"/>): оценившим игрок считается после
+    /// отправки, и передумавшего спросят ещё раз. Когда спрашивать, решает <see cref="RatingPolicy"/>. Пока форма отзывов
+    /// не задана, окна нет.
+    /// </summary>
+    internal static class RatingPrompt
+    {
+        // Не *_tuned.txt: те игрок удаляет, чтобы вернуть вид планеты, и вместе с ним вернулся бы вопрос.
+        private const string StateFile = "feedback.txt";
+        private const string LaunchesKey = "Launches", StateKey = "State", AsksKey = "Asks", LastAskKey = "LastAsk";
+        private const float StarSize = 44f;
+
+        private static readonly Dictionary<string, int> State = new Dictionary<string, int>();
+        private static bool _loaded;
+        private static Sprite _star;
+
+        public static bool Pending => FeedbackPage.ReviewConfigured
+            && RatingPolicy.ShouldAsk(Get(LaunchesKey), Get(StateKey), Get(AsksKey), Get(LastAskKey));
+
+        /// <summary>Один раз за запуск игры.</summary>
+        public static void CountLaunch() => Set(LaunchesKey, Get(LaunchesKey) + 1);
+
+        public static void Rated() => Set(StateKey, RatingPolicy.Rated);
+
+        /// <summary>Показать окно и вызвать <paramref name="done"/> после любой его кнопки; 0 - звезду не выбрали.</summary>
+        public static void Run(Action<int> done)
+        {
+            // Отмечается при показе, а не при нажатии: «Не сейчас» считается и тогда, когда игру закрыли, не дойдя до кнопок.
+            Set(AsksKey, Get(AsksKey) + 1);
+            Set(LastAskKey, Get(LaunchesKey));
+
+            var stars = new List<DialogGUIBase>();
+            for (int i = 1; i <= 5; i++)
+            {
+                int score = i;
+                stars.Add(new DialogGUIButton(Star(), i.ToString(CultureInfo.InvariantCulture), delegate { done(score); },
+                    StarSize, StarSize, true));
+            }
+
+            var dialog = new MultiOptionDialog(
+                "KerbIgniRating",
+                Loc.Story("RatingText"),
+                Loc.Story("RatingTitle"),
+                UISkinManager.defaultSkin,
+                new DialogGUIHorizontalLayout(TextAnchor.MiddleCenter, stars.ToArray()),
+                new DialogGUIButton(Loc.Story("RatingLater"), delegate { done(0); }),
+                new DialogGUIButton(Loc.Story("RatingNever"), delegate
+                {
+                    Set(StateKey, RatingPolicy.Declined);
+                    done(0);
+                }));
+
+            PopupDialog.SpawnPopupDialog(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), dialog, false,
+                UISkinManager.defaultSkin, true, string.Empty);
+        }
+
+        private static int Get(string key)
+        {
+            Load();
+            return State.TryGetValue(key, out int value) ? value : 0;
+        }
+
+        private static void Load()
+        {
+            if (_loaded) return;
+            _loaded = true;
+            try
+            {
+                foreach (KeyValuePair<string, string> pair in TunedFile.Read(StateFile))
+                    if (int.TryParse(pair.Value, NumberStyles.Integer, CultureInfo.InvariantCulture, out int value))
+                        State[pair.Key] = value;
+            }
+            catch (Exception e) when (e is IOException || e is UnauthorizedAccessException)
+            {
+                Debug.LogWarning("[KerbIgni] " + StateFile + " не прочитан: " + e.Message);
+            }
+        }
+
+        private static void Set(string key, int value)
+        {
+            Load();
+            State[key] = value;
+            var text = new StringBuilder();
+            foreach (KeyValuePair<string, int> pair in State)
+                text.Append(pair.Key).Append(" = ").Append(pair.Value.ToString(CultureInfo.InvariantCulture)).Append('\n');
+            try
+            {
+                File.WriteAllText(TunedFile.Path(StateFile), text.ToString(), new UTF8Encoding(false));
+            }
+            catch (Exception e) when (e is IOException || e is UnauthorizedAccessException)
+            {
+                Debug.LogWarning("[KerbIgni] " + StateFile + " не записан: " + e.Message);
+            }
+        }
+
+        private static Sprite Star()
+        {
+            if (_star == null)
+            {
+                Texture2D texture = StarIcon.Make(88);
+                _star = Sprite.Create(texture, new Rect(0f, 0f, texture.width, texture.height), new Vector2(0.5f, 0.5f));
+            }
+            return _star;
+        }
+    }
+}

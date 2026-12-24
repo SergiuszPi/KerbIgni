@@ -50,7 +50,7 @@ cp "$build/src/LICENSE" "$build/src/README.md" "$build/src/README.ru.md" "$mod/"
 # Проверяется сам архив, а не то, из чего он собран.
 /c/Windows/System32/tar.exe -x -f "$zip" -C "release/build/check"
 diff -r "$build/stage" "$build/check"
-extra=$(cd "$build/check" && find . \( -name '*_tuned.txt' -o -name '*.old' -o -name '*.pdb' -o -name 'Cache' -o -name 'идеи.txt' \
+extra=$(cd "$build/check" && find . \( -name '*_tuned.txt' -o -name '*.old' -o -name '*.pdb' -o -name 'Cache' -o -name 'идеи.txt' -o -name 'feedback.txt' \
     -o -name '*.dll' ! -name 'KerbIgni.dll' \) -print)
 if [ -n "$extra" ]; then
     echo "В архиве лишнее:" >&2
@@ -68,3 +68,5 @@ files=$(find "$build/check" -type f | wc -l)
 rm -rf "$root/release/build"
 echo
 echo "Готово: $zip, версия $version, коммит $hash, файлов $files, $(du -h "$zip" | cut -f1)."
+# Для описания релиза: по нему игрок сверит скачанное (SECURITY-CHECKS.md, п. 3).
+echo "SHA-256: $(sha256sum "$zip" | cut -d' ' -f1)"

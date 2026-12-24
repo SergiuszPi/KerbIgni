@@ -60,6 +60,11 @@
       <HintPath>$(KSPManaged)\UnityEngine.AnimationModule.dll</HintPath>
       <Private>false</Private>
     </Reference>
+    <!-- Отправка отчёта и отзыва: FeedbackPage. -->
+    <Reference Include="UnityEngine.UnityWebRequestModule">
+      <HintPath>$(KSPManaged)\UnityEngine.UnityWebRequestModule.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
     <!-- Невидимая панель под окном: ClickShield. -->
     <Reference Include="UnityEngine.UI">
       <HintPath>$(KSPManaged)\UnityEngine.UI.dll</HintPath>

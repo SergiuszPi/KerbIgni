@@ -643,6 +643,77 @@ Report.Section("Чёрная стена: время, край, накрытие"
     Report.That(jump < 0.2, $"тишина или столб скачут на {jump:0.00} за секунду");
 });
 
+Report.Section("Отправка отчётов и отзывов", () =>
+{
+    const string form = "https://docs.google.com/forms/d/e/ABC/viewform", post = "https://docs.google.com/forms/d/e/ABC/formResponse";
+    Report.That(FeedbackPost.Endpoint(form) == post, "адрес приёма из адреса формы");
+    Report.That(FeedbackPost.Endpoint(form + "?usp=pp_url&hl=ru") == post, "параметры адреса не отброшены");
+    Report.That(FeedbackPost.Endpoint("") == "" && FeedbackPost.Endpoint("https://example.com/viewform") == "", "без формы или на чужой сайт адреса быть не должно");
+
+    KeyValuePair<string, string> Field(string key, string value) => new(key, value);
+    Report.That(FeedbackPost.Body(new[] { Field("entry.1", "a b&c=d+"), Field("entry.2", ""), Field("", "x"), Field("entry.3", "да\n") })
+        == "entry.1=a%20b%26c%3Dd%2B&entry.3=%D0%B4%D0%B0%0A", "тело запроса: кодирование или пустые поля");
+    // «я» кодируется шестью знаками; 40 000 букв длиннее предела EscapeDataString.
+    Report.That(FeedbackPost.Body(new[] { Field("e", new string('я', 40000)) }).Length == 2 + 6 * 40000, "длинный текст кодируется не целиком");
+    Report.That(FeedbackPost.Body(new[] { Field("e", new string('a', 15999) + "\U0001F680") }).EndsWith("%F0%9F%9A%80"), "эмодзи на границе куска разрезан");
+
+    string[] log =
+    {
+        "[LOG 10:00:00.000] чужая строка",
+        "[LOG 10:00:01.000] [KerbIgni] загружен",
+        "[EXC 10:00:02.000] NullReferenceException: boom",
+        "\tKerbIgni.Foo.Bar ()",
+        "[LOG 10:00:03.000] снова чужая",
+        "  чужое продолжение",
+        "[ERR 10:00:04.000] [KerbIgni] сбой",
+        "[ERR 10:00:05.000] [KerbIgni] сбой",
+        "[ERR 10:00:06.000] [KerbIgni] сбой",
+        @"[LOG 10:00:07.000] [KerbIgni] записано в C:\Users\Ivan Petrov\Desktop\a.txt",
+    };
+    string got = LogExcerpt.Build(log, "Ivan Petrov");
+    Report.That(got == "[LOG 10:00:01.000] [KerbIgni] загружен\n[EXC 10:00:02.000] NullReferenceException: boom\n\tKerbIgni.Foo.Bar ()\n"
+        + "[ERR 10:00:04.000] [KerbIgni] сбой\n(повторов: 2)\n" + @"[LOG 10:00:07.000] [KerbIgni] записано в C:\Users\<user>\Desktop\a.txt",
+        "выжимка лога: свои строки и исключения, повторы, имя - получено «" + got + "»");
+    Report.That(LogExcerpt.Build(new[] { "[KerbIgni] первая", "[KerbIgni] вторая" }, null, 22) == "[KerbIgni] вторая", "длиннее предела: не конец целыми строками");
+    Report.That(LogExcerpt.Anonymize("/home/sergey/ksp; user=Sergey", "Sergey") == "/home/<user>/ksp; user=<user>", "путь Linux и имя вне пути");
+    Report.That(LogExcerpt.Anonymize("open pc", "pc") == "open pc", "короткое имя вырезает куски слов");
+
+    const int open = RatingPolicy.Open;
+    Report.That(!RatingPolicy.ShouldAsk(4, open, 0, 0) && RatingPolicy.ShouldAsk(5, open, 0, 0), "первый раз оценку просят с 5-го запуска");
+    Report.That(!RatingPolicy.ShouldAsk(14, open, 1, 5) && RatingPolicy.ShouldAsk(15, open, 1, 5), "после «Не сейчас» снова через 10 запусков");
+    Report.That(!RatingPolicy.ShouldAsk(500, open, 3, 50), "спрашивают больше трёх раз");
+    Report.That(!RatingPolicy.ShouldAsk(100, RatingPolicy.Rated, 1, 10) && !RatingPolicy.ShouldAsk(100, RatingPolicy.Declined, 1, 10), "спрашивают оценившего или отказавшегося");
+
+    // Форма задана целиком или не задана вовсе: с адресом без номеров полей отчёт ушёл бы пустым и считался бы отправленным.
+    string page = code["FeedbackPage.cs"];
+    var constants = Regex.Matches(page, @"\b(Re(?:port|view)(?:Form|\w*Entry)) =\s*""([^""]*)""").ToDictionary(m => m.Groups[1].Value, m => m.Groups[2].Value);
+    foreach (var (kind, fields) in new[] { ("Report", 6), ("Review", 4) })
+    {
+        var entries = constants.Where(c => c.Key.StartsWith(kind) && c.Key.EndsWith("Entry")).ToList();
+        Report.That(entries.Count == fields, $"{kind}: номеров полей {entries.Count}, а должно быть {fields}");
+        string url = constants.GetValueOrDefault(kind + "Form");
+        if (url == "") Report.That(entries.All(e => e.Value == ""), $"{kind}: номера полей есть, а адреса формы нет");
+        else
+        {
+            Report.That(url != null && FeedbackPost.Endpoint(url) != "", $"{kind}: адрес должен быть вида https://docs.google.com/forms/.../viewform");
+            foreach (var e in entries) Report.That(Regex.IsMatch(e.Value, @"^entry\.\d+$"), $"{e.Key}: не номер поля вида entry.123");
+            Report.That(entries.Select(e => e.Value).Distinct().Count() == entries.Count, $"{kind}: номера полей повторяются");
+        }
+    }
+
+    // SECURITY-CHECKS.md: в сеть мод выходит только со страницы отправки, а в браузер открывает только зашитый https.
+    // Ссылки тянутся из сырого текста: в очищенном от комментариев «//» внутри строки обрывает её.
+    foreach (string file in Files(source, "*.cs"))
+    {
+        string name = Path.GetFileName(file), raw = File.ReadAllText(file);
+        if (name != "FeedbackPage.cs")
+            Report.That(!Regex.IsMatch(raw, @"\bUnityWebRequest\b|\bWebClient\b|\bHttpClient\b|\bSystem\.Net\b|\bWWWForm\b|new WWW\b"), name + ": обращение к сети вне FeedbackPage (AGENTS.md, «Отправка данных через интернет»)");
+        foreach (Match m in Regex.Matches(raw, @"Application\.OpenURL\(([^)]*)\)"))
+            Report.That(m.Groups[1].Value.StartsWith("\"https://"), name + ": в OpenURL только зашитый https");
+        Report.That(!Regex.IsMatch(raw, @"\bBinaryFormatter\b|\bProcess\.Start\b|\bAssembly\.Load(From|File)?\("), name + ": запуск программ и загрузка сборок в моде запрещены");
+    }
+});
+
 Report.Section("Собранный плагин", () =>
 {
     string dll = Path.Combine(source, "bin", "Release", "net472", "KerbIgni.dll");

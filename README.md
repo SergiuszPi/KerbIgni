@@ -72,7 +72,8 @@ Kerbal Space Program 1.12.5 on Windows. The lava shaders are built for Windows o
 
 ## Installation
 
-There is no release yet: for now the mod has to be built from source (below).
+There is no release yet: for now the mod has to be built from source (below). Once there is one, get it only from this
+repository's Releases or from CKAN: a copy from anywhere else may contain code the author never saw.
 
 1. **Back up your `saves` folder.** A new planet shifts the internal numbers of planet pack bodies, so accepted contracts for
    those bodies may point to the wrong one. Vessels and the stock bodies are not affected.
@@ -82,8 +83,24 @@ There is no release yet: for now the mod has to be built from source (below).
 Before removing the mod, bring your vessels home from Igni: without the planet the game has nowhere to put them.
 
 Planet settings you save with the sliders are stored in `GameData/KerbIgni/PluginData`, in files ending with `_tuned.txt`.
-Delete them to return to the original look. The mod does not use the network: the Kerb Navigator button only opens a page in
-your browser.
+Delete them to return to the original look. `feedback.txt` there only remembers how many times the game was started and
+what you answered to the rating question.
+
+## Feedback
+
+"Report a problem" and "Rate the mod" open a page inside the mod window. **The mod goes online only when you press "Send"
+there**, over HTTPS, to the author's Google Form:
+
+- a problem report: your description, the mod and game versions, the game language and, if the box is ticked, the lines of
+  this mod and the exceptions (those of other mods too) from the end of `KSP.log`, with the Windows user name removed from
+  paths. The author also gets it by e-mail;
+- a review: your star rating and text, the mod version and the game language.
+
+As with any website, Google sees your IP address; the form does not show it to the author. The mod collects no statistics.
+The Kerb Navigator button only opens a page in your browser.
+
+Problem reports are kept for a year at most, then deleted, e-mail copies included. To have yours deleted earlier, open an
+issue on GitHub with the date and time you sent it; do not repeat the text there.
 
 ## Building from source
 
@@ -102,8 +119,9 @@ project rules are in `AGENTS.md` (both in Russian).
 
 ## Support
 
-Report bugs and ideas in [Issues](https://github.com/SergiuszPi/KerbIgni/issues). Please attach the `[KerbIgni]` lines from
-`KSP.log` in the game folder and a list of your mods.
+Report bugs with "Report a problem" in the mod window, or report bugs and ideas in
+[Issues](https://github.com/SergiuszPi/KerbIgni/issues): attach the `[KerbIgni]` lines from `KSP.log` in the game folder and a
+list of your mods. Security holes: see [SECURITY.md](SECURITY.md).
 
 ## License
 

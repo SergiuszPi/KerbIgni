@@ -12,8 +12,8 @@ namespace KerbIgni
     /// в Kerb Navigator. Раньше каждая панель была своим окном, а включал их Kerb Navigator под отладкой, и
     /// без него игроку панели было не открыть. Открывается кнопкой на панели игры: историю читает игрок.
     /// Kerb Navigator показывает всё это и у себя, и в его настройках кнопку Игни можно убрать (решено автором 2026-12-23).
-    /// Шестерёнки и страницы настроек нет с 2026-12-23: голос, отладка и вкладка «Детали» ушли со звездолётом в KerbRelic, и
-    /// страница осталась бы пустой.
+    /// Шестерёнка со страницей настроек убрана 2026-12-23, когда голос, отладка и «Детали» ушли со звездолётом в KerbRelic,
+    /// и вернулась 2026-12-24 с кнопками отчёта и отзыва (выбор автора). Пока ни одна форма не настроена, её нет.
     /// Один объект на всю игру, щелчки только записывают намерение, состояние меняется в Update: между проходами одного
     /// кадра IMGUI число строк меняться не должно.
     /// </summary>
@@ -42,11 +42,12 @@ namespace KerbIgni
         private ApplicationLauncherButton _button;
         private Rect _window = new Rect(60, 90, BaseWidth, MaxHeight);
         private Vector2 _scroll;
-        private bool _open, _hidden, _loading, _locked, _help, _launcher;
+        private bool _open, _hidden, _loading, _locked, _help, _settings, _launcher;
         private float _nextButton;
         private Page _page;
         private Look _look;
         private Action _pending;
+        private readonly FeedbackPage _feedback = new FeedbackPage();
 
         /// <summary>Планета Игни или null. В цехе FlightGlobals может не быть, PSystemManager живёт во всех сценах.</summary>
         internal static CelestialBody FindIgni()
@@ -59,6 +60,7 @@ namespace KerbIgni
         private void Awake()
         {
             DontDestroyOnLoad(gameObject);
+            RatingPrompt.CountLaunch();
             _shield = ClickShield.Create(transform);
             GameEvents.onGUIApplicationLauncherReady.Add(AddButton);
             GameEvents.onGUIApplicationLauncherDestroyed.Add(LauncherGone);
@@ -105,10 +107,27 @@ namespace KerbIgni
                 | ApplicationLauncher.AppScenes.FLIGHT | ApplicationLauncher.AppScenes.MAPVIEW
                 | ApplicationLauncher.AppScenes.VAB | ApplicationLauncher.AppScenes.SPH
                 | ApplicationLauncher.AppScenes.TRACKSTATION;
-            _button = ApplicationLauncher.Instance.AddModApplication(() => _open = true, () => _open = false,
+            _button = ApplicationLauncher.Instance.AddModApplication(OpenWindow, () => _open = false,
                 null, null, null, null, scenes, GameDatabase.Instance.GetTexture("KerbIgni/Icons/toolbar", false));
             // Окно переживает смену сцены открытым, а кнопка новая: без этого первый щелчок по ней ничего бы не делал.
             if (_open) _button.SetTrue(false);
+        }
+
+        // Окно оценки приходит первым, окно Игни - после любой его кнопки: замок ввода и панель под окном закрыли бы
+        // кнопки вопроса.
+        private void OpenWindow()
+        {
+            if (!RatingPrompt.Pending)
+            {
+                _open = true;
+                return;
+            }
+            RatingPrompt.Run(score =>
+            {
+                if (_button != null) _button.SetTrue(false);
+                _open = true;
+                if (score > 0) _feedback.ShowReview(score);
+            });
         }
 
         private void LauncherGone()
@@ -153,10 +172,16 @@ namespace KerbIgni
                 // Поле под фокусом с закрытой вкладки держало бы клавиатуру.
                 GUIUtility.keyboardControl = 0;
             }
-            if (Visible && !_help && _page == Page.Forecast) Forecast.Refresh();
-            if (Visible && !_help && _page == Page.Planet && _look == Look.Surface && SurfaceTuner.Instance != null)
+            _feedback.Update();
+            // Окно закрывают крестиком, кнопкой, значком на панели и Kerb Navigator: здесь все пути сходятся.
+            if (!_open) _feedback.Clear();
+            if (Visible && !Aside && _page == Page.Forecast) Forecast.Refresh();
+            if (Visible && !Aside && _page == Page.Planet && _look == Look.Surface && SurfaceTuner.Instance != null)
                 SurfaceTuner.Instance.Opened = true;
         }
+
+        // Справка и настройки показываются вместо вкладок.
+        private bool Aside => _help || _settings;
 
         private void Close()
         {
@@ -177,6 +202,7 @@ namespace KerbIgni
         {
             if (!Visible)
             {
+                _feedback.Unfocus();
                 Hold(false);
                 return;
             }
@@ -195,8 +221,13 @@ namespace KerbIgni
             _window = GUILayout.Window(WindowId, _window, Draw, string.Empty, _skin.Window);
             _shield.Cover(_window);
 
+            // Пока курсор в поле отзыва, клавиши принадлежат ему, где бы ни была мышь: иначе пробел ушёл бы в ступень.
+            // Щелчок мимо окна снимает фокус.
+            if (_feedback.Typing && Event.current.type == EventType.MouseDown && !_window.Contains(Event.current.mousePosition))
+                _feedback.Unfocus();
+
             // Без замка щелчок по окну берёт деталь или здание под ним.
-            Hold(_window.Contains(mouse));
+            Hold(_window.Contains(mouse) || _feedback.Typing);
         }
 
         private void Hold(bool on)
@@ -219,13 +250,21 @@ namespace KerbIgni
         {
             GUILayout.Label(Loc.Story("Window"), _skin.Title);
             if (TitleButton(0, "×")) _pending = Close;
-            if (TitleButton(1, _help ? "←" : "?")) Go(() => _help = !_help);
+            // Страница отчёта и отзыва занимает окно целиком: вкладки увели бы с неё, а вернуться было бы нечем.
+            if (_feedback.Open)
+            {
+                _feedback.Draw(_skin, ContentWidth);
+                GUI.DragWindow(new Rect(0, 0, Width, 44));
+                return;
+            }
+            if (TitleButton(1, _help ? "←" : "?")) Go(() => { _help = !_help; _settings = false; });
+            if (FeedbackPage.ReportConfigured || FeedbackPage.ReviewConfigured) SettingsButton();
 
             float full = Width - _skin.Window.padding.horizontal;
-            // Щелчок по вкладке, и по открытой тоже, закрывает справку.
-            Strip((Page[])Enum.GetValues(typeof(Page)), _page, full, 30, _help, p => { _page = p; _help = false; });
+            // Щелчок по вкладке, и по открытой тоже, закрывает справку и настройки.
+            Strip((Page[])Enum.GetValues(typeof(Page)), _page, full, 30, Aside, p => { _page = p; _help = _settings = false; });
             _skin.Separator();
-            bool planet = !_help && _page == Page.Planet;
+            bool planet = !Aside && _page == Page.Planet;
             if (planet)
             {
                 Strip((Look[])Enum.GetValues(typeof(Look)), _look, full, 28, false, l => _look = l);
@@ -236,6 +275,7 @@ namespace KerbIgni
             _scroll = GUILayout.BeginScrollView(_scroll, false, false, GUIStyle.none, _skin.Scrollbar, GUILayout.ExpandHeight(true));
             GUILayout.BeginVertical(GUILayout.Width(width));
             if (_help) DrawHelp(width);
+            else if (_settings) DrawSettings(width);
             else if (planet) DrawPlanet(width);
             else if (_page == Page.Forecast) Forecast.Draw(_skin, width);
             else DrawHistory(width);
@@ -243,9 +283,9 @@ namespace KerbIgni
             GUILayout.EndScrollView();
             // Внизу, как в Kerb Navigator: у справки «Назад», у вкладок «Закрыть», чтобы не вести мышь к крестику.
             _skin.Separator();
-            if (_help)
+            if (Aside)
             {
-                if (GUILayout.Button(Loc.Story("Back"))) Go(() => _help = false);
+                if (GUILayout.Button(Loc.Story("Back"))) Go(() => _help = _settings = false);
             }
             else
             {
@@ -257,6 +297,25 @@ namespace KerbIgni
                 GUILayout.EndHorizontal();
             }
             GUI.DragWindow(new Rect(0, 0, Width, 44));
+        }
+
+        private void SettingsButton()
+        {
+            if (_settings)
+            {
+                if (TitleButton(2, "←")) Go(() => _settings = false);
+                return;
+            }
+            var rect = new Rect(Width - 36 - 32 * 2, 10, 26, 26);
+            if (GUI.Button(rect, GUIContent.none, _skin.TitleButton)) Go(() => { _settings = true; _help = false; });
+            float inset = (rect.width - GearIcon.Size) / 2;
+            GUI.DrawTexture(new Rect(rect.x + inset, rect.y + inset, GearIcon.Size, GearIcon.Size), GearIcon.Texture);
+        }
+
+        private void DrawSettings(float width)
+        {
+            GUILayout.Label(Loc.Story("FeedbackSettingsTitle"), _skin.Header, GUILayout.Width(width));
+            _feedback.DrawEntries();
         }
 
         // Вкладки по ширине подписей, лишняя ширина поровну. Меряется жирным: открытая вкладка не должна обрезаться.
