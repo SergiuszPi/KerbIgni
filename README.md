@@ -94,7 +94,7 @@ there**, over HTTPS, to the author's Google Form:
 - a problem report: your description, the mod and game versions, the game language and, if the box is ticked, the lines of
   this mod and the exceptions (those of other mods too) from the end of `KSP.log`, with the Windows user name removed from
   paths. The author also gets it by e-mail;
-- a review: your star rating and text, the mod version and the game language.
+- a review: your star rating and text, the mod version and the game language. The author gets it by e-mail too.
 
 As with any website, Google sees your IP address; the form does not show it to the author. The mod collects no statistics.
 The Kerb Navigator button only opens a page in your browser.
