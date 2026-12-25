@@ -49,6 +49,43 @@ namespace KerbIgni
     }
 
     /// <summary>
+    /// Крестик закрытия в заголовке окна, тоже кодом (2026-12-25, образец - Kerb Navigator). Был глифом «×»: надпись
+    /// центрирует строку шрифта, а знак умножения стоит в ней ниже середины, и крестик сидел в кнопке не по центру.
+    /// </summary>
+    internal static class CrossIcon
+    {
+        public const int Size = 16;
+
+        // Arm - насколько конец черты отходит от центра по каждой оси.
+        private const float Arm = 4.8f, HalfWidth = 1.3f;
+        private static readonly Color Glyph = new Color(0.95f, 0.95f, 0.95f, 1f);
+        private static Texture2D _texture;
+
+        public static Texture2D Texture
+        {
+            get
+            {
+                if (_texture != null) return _texture;
+                _texture = new Texture2D(Size, Size, TextureFormat.ARGB32, false)
+                {
+                    wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear, hideFlags = HideFlags.HideAndDontSave
+                };
+                for (int x = 0; x < Size; x++)
+                    for (int y = 0; y < Size; y++)
+                    {
+                        // Фигура симметрична по обеим осям: хватает расстояния до одной черты в одной четверти.
+                        var d = new Vector2(Mathf.Abs(x + 0.5f - Size / 2f), Mathf.Abs(y + 0.5f - Size / 2f));
+                        float along = Mathf.Clamp((d.x + d.y) / 2f, 0f, Arm);
+                        float alpha = Mathf.Clamp01(0.5f - ((d - new Vector2(along, along)).magnitude - HalfWidth));
+                        _texture.SetPixel(x, y, new Color(Glyph.r, Glyph.g, Glyph.b, alpha));
+                    }
+                _texture.Apply();
+                return _texture;
+            }
+        }
+    }
+
+    /// <summary>
     /// Шестерёнка в заголовке окна (2026-12-24, образец - Kerb Navigator). Тоже кодом: знака «⚙» в шрифте игры может не
     /// оказаться, и вместо него вышел бы пустой квадрат.
     /// </summary>

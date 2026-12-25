@@ -246,10 +246,19 @@ namespace KerbIgni
             return pressed;
         }
 
+        private bool CloseButton()
+        {
+            var rect = new Rect(Width - 36, 10, 26, 26);
+            bool pressed = GUI.Button(rect, GUIContent.none, _skin.TitleButton);
+            float inset = (rect.width - CrossIcon.Size) / 2;
+            GUI.DrawTexture(new Rect(rect.x + inset, rect.y + inset, CrossIcon.Size, CrossIcon.Size), CrossIcon.Texture);
+            return pressed;
+        }
+
         private void Draw(int id)
         {
             GUILayout.Label(Loc.Story("Window"), _skin.Title);
-            if (TitleButton(0, "×")) _pending = Close;
+            if (CloseButton()) _pending = Close;
             // Страница отчёта и отзыва занимает окно целиком: вкладки увели бы с неё, а вернуться было бы нечем.
             if (_feedback.Open)
             {
