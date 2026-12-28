@@ -665,10 +665,10 @@ Report.Section("Чёрная стена: время, край, накрытие"
         beforeSunk = sunk;
     }
     Report.That(tallest > 700 && tallest <= WallRules.Top, $"высота тучи {tallest:0} м");
-    // Жар и рёв: за минуту обшивка проходит предел слабых деталей в 1000 К, выше жара тучи не греет.
+    // Жар и рёв: за минуту обшивка проходит предел солнечных панелей в 1200 К, выше жара тучи не греет.
     double skin = 400;
     for (int i = 0; i < 3000; i++) skin = WallRules.Warm(skin, 1, 0.02);
-    Report.That(skin > 1000 && skin < WallRules.Heat, $"за минуту в туче обшивка {skin:0} К");
+    Report.That(skin > 1200 && skin < WallRules.Heat, $"за минуту в туче обшивка {skin:0} К");
     Report.That(WallRules.Warm(1400, 1, 60) == 1400 && WallRules.Warm(400, 0, 60) == 400, "туча охлаждает горячее или греет снаружи");
     double half = launch + 400;
     Report.That(WallRules.Roar(season, half, 30000, 0) == 1 && WallRules.Roar(season, half, 56000, 0) == 0 && WallRules.Roar(season, quietAt + 60, 9000, 0) == 0, "рёв: внутри 1, дальше 15 км и в тишине 0");
