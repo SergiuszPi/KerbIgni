@@ -460,19 +460,23 @@ namespace KerbIgni
                         case Group.Spire: factor = Math.Max(0, Math.Min(2, 2.2 * sulfur - 0.2)) + (volcano ? 0.15 : 0); break;
                         default: factor = 1; break;
                     }
-                    if (accept < factor && !OnLane(rule, c.C, dir)) chunk.Pending.Add(c);
+                    if (accept < factor && !OnLane(rule, c.Variant, c.C, dir)) chunk.Pending.Add(c);
                 }
             }
         }
 
         // Крупное не ставится на проезды (ScatterLanes). Отсев идёт после всех жребиев, поэтому остальные предметы стоят,
         // где стояли: на старом месте стоянки новых камней не появится.
-        private bool OnLane(Rule rule, float sizeRoll, Vector3d dir)
+        private bool OnLane(Rule rule, int variant, float sizeRoll, Vector3d dir)
         {
             if (rule.Group != Group.Boulder && rule.Group != Group.Slab && rule.Group != Group.Cluster && rule.Group != Group.Spire)
                 return false;
             bool crystal = rule.Group == Group.Cluster || rule.Group == Group.Spire;
             float size = Mathf.Lerp(rule.Min, rule.Max, sizeRoll * sizeRoll) * (crystal ? 1 : VolcanoTuning.ScatterSize);
+            // Низкий куст проезду не мешает, ровер его подминает (ScatterSolid): такие растут и на проездах.
+            // 2026-12-28: проезды снимали половину всех кустов, и кристаллов стало заметно меньше (замечено автором).
+            if (rule.Group == Group.Cluster
+                && size * VolcanoTuning.ClusterHeight * _meshes[(int)rule.Group * 2 + variant].bounds.max.y < MinCrystal) return false;
             // Куст расходится от середины на 0,6 размера, камни и шпили - на целый.
             Vector3d place = dir * _body.Radius;
             return ScatterLanes.Blocks(place.x, place.y, place.z, rule.Group == Group.Cluster ? size * 0.6 : size);

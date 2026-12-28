@@ -43,7 +43,9 @@ namespace KerbIgni
             _failed = false;
         }
 
-        // Сколько в точке серы по карте цвета, 0..1: средние цвета и отбор по тону, как в SulfurDetail.
+        // Сколько в точке серы по карте цвета, 0..1: средние цвета и отбор по тону. Тон берётся шире, чем в SulfurDetail:
+        // сера и рыжая (2026-12-28: у вулкана жёлтое на карте стало рыжим выбросом, в игре под дымкой земля осталась
+        // рыже-жёлтой, а кристаллы на ней пропали, замечено автором). Красные выбросы серой не считаются.
         public static double Sulfur(double lat, double lon)
         {
             if (_map == null) return 0;
@@ -53,7 +55,7 @@ namespace KerbIgni
             int y = System.Math.Max(0, System.Math.Min(_height - 1, (int)((lat / 180 + 0.5) * _height)));
             Color32 c = _map[y * _width + x];
             float red = Mathf.Max(c.r, 1);
-            float hue = Mathf.Clamp01((c.g / red - 0.64f) / 0.08f) * Mathf.Clamp01((0.68f - c.b / red) / 0.1f);
+            float hue = Mathf.Clamp01((c.g / red - 0.46f) / 0.08f) * Mathf.Clamp01((0.68f - c.b / red) / 0.1f);
             return hue * Mathf.Clamp01((c.r - 34) / 164f);
         }
     }
