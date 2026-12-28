@@ -95,7 +95,7 @@ function guardRow(e) {
   var lines = titles.filter(function (title) { return e.namedValues[title]; }).map(function (title) {
     return title + ': ' + e.namedValues[title][0];
   });
-  MailApp.sendEmail(Session.getEffectiveUser().getEmail(), 'Kerb Igni: новый отзыв', lines.join('\n\n'));
+  MailApp.sendEmail(Session.getEffectiveUser().getEmail(), 'Kerb.Igni: новый отзыв', lines.join('\n\n'));
 }
 
 // Письмо простым текстом: присланное не должно стать разметкой. Адрес - только свой, из присланного не берётся ничего.
@@ -107,5 +107,5 @@ function sendReport(e) {
     return title + ': ' + item.getResponse();
   }).join('\n\n');
   var version = String(answers.Version || '').replace(/\s+/g, ' ').slice(0, 40);
-  MailApp.sendEmail(Session.getEffectiveUser().getEmail(), 'Kerb Igni ' + version + ': отчёт о проблеме', body);
+  MailApp.sendEmail(Session.getEffectiveUser().getEmail(), 'Kerb.Igni ' + version + ': отчёт о проблеме', body);
 }

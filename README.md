@@ -1,4 +1,4 @@
-# Igni
+# Kerb.Igni
 
 A planet mod for Kerbal Space Program 1.12.5: a small scorching world between Kerbol and Moho. One side is lava seas around
 a giant volcano, the other is cold black rock, and between them lies a narrow twilight belt where you can live.
@@ -56,7 +56,7 @@ Craters and the Great Rift, so you can refuel on the spot. The safest
 place to land is the twilight belt.
 
 **Recommended: [Kerb Navigator](https://github.com/SergiuszPi/KerbNavigator)**, a mod by the same author. It calculates the
-route and the launch window. Igni works without it.
+route and the launch window. Kerb.Igni works without it.
 
 ## Requirements
 
@@ -79,7 +79,7 @@ anywhere else may contain code the author never saw.
 **First, back up your `saves` folder.** A new planet shifts the internal numbers of planet pack bodies, so accepted contracts
 for those bodies may point to the wrong one. Vessels and the stock bodies are not affected.
 
-**With CKAN.** Find Kerb Igni and install it: CKAN installs the required mods itself and offers Scatterer and Kerb Navigator.
+**With CKAN.** Find Kerb.Igni and install it: CKAN installs the required mods itself and offers Scatterer and Kerb Navigator.
 
 **By hand.**
 
@@ -135,5 +135,5 @@ list of your mods. Security holes: see [SECURITY.md](SECURITY.md).
 
 ## License
 
-[GNU GPL v3.0](LICENSE). Kerbal Space Program is a trademark of its owner; Igni is an unofficial fan mod and is not
+[GNU GPL v3.0](LICENSE). Kerbal Space Program is a trademark of its owner; Kerb.Igni is an unofficial fan mod and is not
 affiliated with Squad, Intercept Games or Take-Two.

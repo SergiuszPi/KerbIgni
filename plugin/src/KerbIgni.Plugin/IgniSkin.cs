@@ -15,9 +15,13 @@ namespace KerbIgni
 
         private const int HeaderSize = 19, BodySize = 18;
         public const int SmallSize = 16;
+        private const float MarkSize = 18f;
 
         public readonly GUISkin Skin;
-        public readonly GUIStyle Window, Title, Header, Paragraph, Note, Tab, TabActive, TitleButton, Glyph, Line, Scrollbar, Toggle;
+        public readonly GUIStyle Window, Title, Header, Paragraph, Note, Tab, TabActive, TitleButton, Glyph, Line, Scrollbar;
+
+        /// <summary>Флажок по частям: кружок скина отдельно, подпись нашей надписью (<see cref="Check"/>).</summary>
+        private readonly GUIStyle _checkText, _checkMark;
 
         /// <summary>Unity могла выгрузить текстуры при смене сцены: тогда окно стало бы прозрачным.</summary>
         public bool Stale => Skin == null || Window.normal.background == null;
@@ -82,12 +86,18 @@ namespace KerbIgni
             TabActive.normal.background = TabActive.hover.background = selected;
             TabActive.hover.textColor = Text;
 
-            Toggle = new GUIStyle(game.toggle)
+            _checkText = new GUIStyle(game.label)
             {
-                font = font, fontSize = BodySize, wordWrap = true, padding = new RectOffset(26, 4, 3, 3)
+                font = font, fontSize = BodySize, wordWrap = true, alignment = TextAnchor.UpperLeft,
+                padding = new RectOffset(26, 4, 3, 3), margin = new RectOffset(4, 4, 2, 2)
             };
-            Toggle.normal.textColor = Toggle.onNormal.textColor = Text;
-            Toggle.hover.textColor = Toggle.onHover.textColor = Blue;
+            _checkText.normal.textColor = Text;
+            _checkText.hover.textColor = Blue;
+            _checkMark = new GUIStyle(game.toggle)
+            {
+                padding = new RectOffset(), margin = new RectOffset(), overflow = new RectOffset(),
+                fixedWidth = 0f, fixedHeight = 0f
+            };
 
             // Знак рисуется надписью поверх пустой кнопки: отступы кнопки скина увели бы его из середины.
             TitleButton = new GUIStyle(game.button) { padding = new RectOffset(), margin = new RectOffset() };
@@ -109,6 +119,20 @@ namespace KerbIgni
         public float ScrollbarWidth => Mathf.Max(0, Scrollbar.fixedWidth) + Scrollbar.margin.left;
 
         public void Separator() => GUILayout.Box(GUIContent.none, Line, GUILayout.ExpandWidth(true), GUILayout.Height(1));
+
+        /// <summary>
+        /// Флажок с подписью; щёлкнуть можно и по подписи. Возвращает новое состояние. Переключатель скина с текстом
+        /// рисовал подпись узким столбиком по букве, поверх строк под ним (2026-12-28, снимок автора): от него здесь
+        /// только кружок.
+        /// </summary>
+        public bool Check(bool on, string text, float width)
+        {
+            var content = new GUIContent(text);
+            Rect row = GUILayoutUtility.GetRect(content, _checkText, GUILayout.Width(width));
+            bool pressed = GUI.Button(row, content, _checkText);
+            GUI.Toggle(new Rect(row.x + 2f, row.y + 3f, MarkSize, MarkSize), on, GUIContent.none, _checkMark);
+            return pressed ? !on : on;
+        }
 
         // Без HideAndDontSave текстура уничтожается при смене сцены.
         private static Texture2D Solid(Color color)

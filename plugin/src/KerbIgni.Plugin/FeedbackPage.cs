@@ -40,7 +40,7 @@ namespace KerbIgni
         private const string ReviewScoreEntry = "entry.150820856", ReviewTextEntry = "entry.1858498501",
             ReviewVersionEntry = "entry.1023389709", ReviewLanguageEntry = "entry.141994005";
 
-        private const string ModName = "Kerb Igni";
+        private const string ModName = "Kerb.Igni";
         private const string TextName = "igniFeedbackText";
         private const int TextLimit = 4000;
         private const int TimeoutSeconds = 30;
@@ -65,7 +65,7 @@ namespace KerbIgni
 
         private UnityWebRequest _request;
         private Texture2D _star;
-        private GUIStyle _area, _check;
+        private GUIStyle _area;
         private IgniSkin _stylesOf;
 
         public static bool ReportConfigured => FeedbackPost.Endpoint(ReportForm).Length > 0;
@@ -307,7 +307,7 @@ namespace KerbIgni
             if (report)
             {
                 _report = GUILayout.TextArea(_report, TextLimit, _area, wide, GUILayout.MinHeight(140f));
-                if (GUILayout.Toggle(_attach, Loc.Story("FeedbackAttach"), _check, wide) != _attach) _pendingAttach = true;
+                if (skin.Check(_attach, Loc.Story("FeedbackAttach"), width) != _attach) _pendingAttach = true;
                 GUILayout.Label(Loc.Story("FeedbackLogNote"), skin.Note, wide);
             }
             else _review = GUILayout.TextArea(_review, TextLimit, _area, wide, GUILayout.MinHeight(110f));
@@ -337,7 +337,6 @@ namespace KerbIgni
             {
                 font = text.font, fontSize = text.fontSize, alignment = TextAnchor.UpperLeft, wordWrap = true
             };
-            _check = new GUIStyle(HighLogic.Skin.toggle) { font = text.font, fontSize = text.fontSize, wordWrap = true };
         }
 
         /// <summary>Заполненное модом: видно, но не меняется.</summary>

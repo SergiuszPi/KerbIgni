@@ -21,8 +21,8 @@ export const LANGS = [
 
 export const T = {
   en: {
-    name: 'Igni',
-    title: 'Igni - a volcanic planet for Kerbal Space Program 1.12.5',
+    name: 'Kerb.Igni',
+    title: 'Kerb.Igni - a volcanic planet for Kerbal Space Program 1.12.5',
     desc: 'A planet mod for KSP 1.12.5: lava seas, a giant volcano, a yearly eruption season and a twilight belt where you can live.',
     skip: 'Skip to content', langs: 'Language',
     navPlanet: 'Planet', navSeason: 'Eruptions', navStudy: 'Science', navRoute: 'Route', navInstall: 'Install',
@@ -76,7 +76,7 @@ export const T = {
     eveH: 'Fly by Eve', eveP: 'A flyby saves about {1200} m/s on the way out.',
     oreH: 'Refuel there', oreP: 'Ore is 5-20 % almost everywhere, and up to 30 % in the Ore Craters and the Great Rift.',
     airH: 'Land on engines', airP: 'The atmosphere is too thin for helicopters and has no oxygen.',
-    knP: 'The same author\'s mod Kerb Navigator will work out the route and the launch window. Igni works without it too.', knBtn: 'Open Kerb Navigator',
+    knP: 'The same author\'s mod Kerb Navigator will work out the route and the launch window. Kerb.Igni works without it too.', knBtn: 'Open Kerb Navigator',
 
     needH: 'What you need', needP: 'Kerbal Space Program 1.12.5 on Windows. The lava shaders are built for Windows only.',
     must: 'Required', may: 'Optional',
@@ -90,14 +90,14 @@ export const T = {
     removeP: 'Before you remove the mod, bring your craft home from Igni: without the planet the game has nowhere to put them.',
 
     bugs: 'Report a bug', license: 'License: GNU GPL v3.0',
-    legal: 'Igni is an unofficial fan mod, not affiliated with Squad, Intercept Games or Take-Two. Kerbal Space Program is a trademark of its owner.',
+    legal: 'Kerb.Igni is an unofficial fan mod, not affiliated with Squad, Intercept Games or Take-Two. Kerbal Space Program is a trademark of its owner.',
     privacy: 'This page has no cookies, no counters and nothing loaded from other sites.',
-    shots: { planet: 'Igni from space', volcano: 'The great volcano', 'lava-sea': 'A lava sea', eruption: 'The eruption plume', wall: 'The black wall', fumaroles: 'Sulfur vents', crystals: 'Sulfur crystals', base: 'A base in the twilight belt', window: 'The Igni window' },
+    shots: { planet: 'Igni from space', volcano: 'The great volcano', 'lava-sea': 'A lava sea', eruption: 'The eruption plume', wall: 'The black wall', fumaroles: 'Sulfur vents', crystals: 'Sulfur crystals', base: 'A base in the twilight belt', window: 'The Kerb.Igni window' },
   },
 
   ru: {
-    name: 'Игни',
-    title: 'Игни - вулканическая планета для Kerbal Space Program 1.12.5',
+    name: 'Kerb.Igni',
+    title: 'Kerb.Igni - вулканическая планета для Kerbal Space Program 1.12.5',
     desc: 'Мод-планета для KSP 1.12.5: лавовые моря, огромный вулкан, ежегодный сезон извержений и сумеречный пояс, где можно жить.',
     skip: 'К содержанию', langs: 'Язык',
     navPlanet: 'Планета', navSeason: 'Извержения', navStudy: 'Наука', navRoute: 'Дорога', navInstall: 'Установка',
@@ -151,7 +151,7 @@ export const T = {
     eveH: 'Летите мимо Евы', eveP: 'Пролёт экономит на пути туда около {1200} м/с.',
     oreH: 'Заправьтесь на месте', oreP: 'Руды 5-20 % почти везде, а в рудных кратерах и Великом разломе до 30 %.',
     airH: 'Садитесь на двигателях', airP: 'Для вертолётов атмосфера слишком тонкая, и кислорода в ней нет.',
-    knP: 'Маршрут и пусковое окно рассчитает Kerb Navigator, мод того же автора. Игни работает и без него.', knBtn: 'Открыть Kerb Navigator',
+    knP: 'Маршрут и пусковое окно рассчитает Kerb Navigator, мод того же автора. Kerb.Igni работает и без него.', knBtn: 'Открыть Kerb Navigator',
 
     needH: 'Что нужно', needP: 'Kerbal Space Program 1.12.5 на Windows. Шейдеры лавы собраны только для Windows.',
     must: 'Обязательно', may: 'По желанию',
@@ -165,14 +165,14 @@ export const T = {
     removeP: 'Прежде чем удалить мод, верните аппараты с Игни: без планеты игре некуда их поместить.',
 
     bugs: 'Сообщить об ошибке', license: 'Лицензия: GNU GPL v3.0',
-    legal: 'Игни - неофициальный фанатский мод, не связан с Squad, Intercept Games и Take-Two. Kerbal Space Program - товарный знак правообладателя.',
+    legal: 'Kerb.Igni - неофициальный фанатский мод, не связан с Squad, Intercept Games и Take-Two. Kerbal Space Program - товарный знак правообладателя.',
     privacy: 'На странице нет cookie и счётчиков, с чужих сайтов ничего не загружается.',
-    shots: { planet: 'Игни из космоса', volcano: 'Огромный вулкан', 'lava-sea': 'Лавовое море', eruption: 'Столб извержения', wall: 'Чёрная стена', fumaroles: 'Фумаролы', crystals: 'Серные кристаллы', base: 'База в сумеречном поясе', window: 'Окно Игни' },
+    shots: { planet: 'Игни из космоса', volcano: 'Огромный вулкан', 'lava-sea': 'Лавовое море', eruption: 'Столб извержения', wall: 'Чёрная стена', fumaroles: 'Фумаролы', crystals: 'Серные кристаллы', base: 'База в сумеречном поясе', window: 'Окно Kerb.Igni' },
   },
 
   pl: {
-    name: 'Igni',
-    title: 'Igni - wulkaniczna planeta do Kerbal Space Program 1.12.5',
+    name: 'Kerb.Igni',
+    title: 'Kerb.Igni - wulkaniczna planeta do Kerbal Space Program 1.12.5',
     desc: 'Mod dodający planetę do KSP 1.12.5: morza lawy, ogromny wulkan, coroczny sezon erupcji i pas zmierzchu, w którym da się żyć.',
     skip: 'Przejdź do treści', langs: 'Język',
     navPlanet: 'Planeta', navSeason: 'Erupcje', navStudy: 'Nauka', navRoute: 'Droga', navInstall: 'Instalacja',
@@ -226,7 +226,7 @@ export const T = {
     eveH: 'Przeleć obok Eve', eveP: 'Przelot oszczędza w drodze tam około {1200} m/s.',
     oreH: 'Zatankuj na miejscu', oreP: 'Rudy jest 5-20 % prawie wszędzie, a w Kraterach rudy i Wielkim Rowie do 30 %.',
     airH: 'Ląduj na silnikach', airP: 'Atmosfera jest za cienka dla helikopterów i nie ma w niej tlenu.',
-    knP: 'Trasę i okno startowe obliczy Kerb Navigator, mod tego samego autora. Igni działa też bez niego.', knBtn: 'Otwórz Kerb Navigator',
+    knP: 'Trasę i okno startowe obliczy Kerb Navigator, mod tego samego autora. Kerb.Igni działa też bez niego.', knBtn: 'Otwórz Kerb Navigator',
 
     needH: 'Czego potrzebujesz', needP: 'Kerbal Space Program 1.12.5 na Windowsie. Shadery lawy są zbudowane tylko dla Windowsa.',
     must: 'Wymagane', may: 'Opcjonalne',
@@ -240,14 +240,14 @@ export const T = {
     removeP: 'Zanim usuniesz mod, sprowadź statki z Igni: bez planety gra nie ma gdzie ich umieścić.',
 
     bugs: 'Zgłoś błąd', license: 'Licencja: GNU GPL v3.0',
-    legal: 'Igni to nieoficjalny mod fanowski, niezwiązany z firmami Squad, Intercept Games i Take-Two. Kerbal Space Program jest znakiem towarowym swojego właściciela.',
+    legal: 'Kerb.Igni to nieoficjalny mod fanowski, niezwiązany z firmami Squad, Intercept Games i Take-Two. Kerbal Space Program jest znakiem towarowym swojego właściciela.',
     privacy: 'Strona nie używa plików cookie ani liczników i nie ładuje niczego z innych witryn.',
-    shots: { planet: 'Igni z kosmosu', volcano: 'Ogromny wulkan', 'lava-sea': 'Morze lawy', eruption: 'Słup erupcji', wall: 'Czarna ściana', fumaroles: 'Fumarole', crystals: 'Kryształy siarki', base: 'Baza w pasie zmierzchu', window: 'Okno Igni' },
+    shots: { planet: 'Igni z kosmosu', volcano: 'Ogromny wulkan', 'lava-sea': 'Morze lawy', eruption: 'Słup erupcji', wall: 'Czarna ściana', fumaroles: 'Fumarole', crystals: 'Kryształy siarki', base: 'Baza w pasie zmierzchu', window: 'Okno Kerb.Igni' },
   },
 
   de: {
-    name: 'Igni',
-    title: 'Igni - ein Vulkanplanet für Kerbal Space Program 1.12.5',
+    name: 'Kerb.Igni',
+    title: 'Kerb.Igni - ein Vulkanplanet für Kerbal Space Program 1.12.5',
     desc: 'Eine Planeten-Mod für KSP 1.12.5: Lavameere, ein riesiger Vulkan, jedes Jahr eine Ausbruchszeit und ein Dämmerungsgürtel, in dem man leben kann.',
     skip: 'Zum Inhalt', langs: 'Sprache',
     navPlanet: 'Planet', navSeason: 'Ausbrüche', navStudy: 'Forschung', navRoute: 'Anreise', navInstall: 'Installation',
@@ -301,7 +301,7 @@ export const T = {
     eveH: 'Flieg an Eve vorbei', eveP: 'Ein Vorbeiflug spart auf dem Hinweg etwa {1200} m/s.',
     oreH: 'Tanke vor Ort', oreP: 'Erz gibt es fast überall mit 5-20 %, in den Erzkratern und im Großen Graben mit bis zu 30 %.',
     airH: 'Lande mit Triebwerken', airP: 'Die Atmosphäre ist zu dünn für Hubschrauber und enthält keinen Sauerstoff.',
-    knP: 'Route und Startfenster berechnet Kerb Navigator, eine Mod desselben Autors. Igni funktioniert auch ohne sie.', knBtn: 'Kerb Navigator öffnen',
+    knP: 'Route und Startfenster berechnet Kerb Navigator, eine Mod desselben Autors. Kerb.Igni funktioniert auch ohne sie.', knBtn: 'Kerb Navigator öffnen',
 
     needH: 'Was du brauchst', needP: 'Kerbal Space Program 1.12.5 unter Windows. Die Lava-Shader sind nur für Windows gebaut.',
     must: 'Erforderlich', may: 'Optional',
@@ -315,14 +315,14 @@ export const T = {
     removeP: 'Bevor du die Mod entfernst, hole deine Schiffe von Igni zurück: Ohne den Planeten weiß das Spiel nicht, wohin mit ihnen.',
 
     bugs: 'Fehler melden', license: 'Lizenz: GNU GPL v3.0',
-    legal: 'Igni ist eine inoffizielle Fan-Mod und steht in keiner Verbindung zu Squad, Intercept Games oder Take-Two. Kerbal Space Program ist eine Marke des Rechteinhabers.',
+    legal: 'Kerb.Igni ist eine inoffizielle Fan-Mod und steht in keiner Verbindung zu Squad, Intercept Games oder Take-Two. Kerbal Space Program ist eine Marke des Rechteinhabers.',
     privacy: 'Diese Seite verwendet keine Cookies und keine Zähler und lädt nichts von anderen Websites.',
-    shots: { planet: 'Igni aus dem All', volcano: 'Der riesige Vulkan', 'lava-sea': 'Ein Lavameer', eruption: 'Die Ausbruchssäule', wall: 'Die schwarze Wand', fumaroles: 'Fumarolen', crystals: 'Schwefelkristalle', base: 'Eine Basis im Dämmerungsgürtel', window: 'Das Igni-Fenster' },
+    shots: { planet: 'Igni aus dem All', volcano: 'Der riesige Vulkan', 'lava-sea': 'Ein Lavameer', eruption: 'Die Ausbruchssäule', wall: 'Die schwarze Wand', fumaroles: 'Fumarolen', crystals: 'Schwefelkristalle', base: 'Eine Basis im Dämmerungsgürtel', window: 'Das Kerb.Igni-Fenster' },
   },
 
   fr: {
-    name: 'Igni',
-    title: 'Igni - une planète volcanique pour Kerbal Space Program 1.12.5',
+    name: 'Kerb.Igni',
+    title: 'Kerb.Igni - une planète volcanique pour Kerbal Space Program 1.12.5',
     desc: 'Un mod de planète pour KSP 1.12.5 : mers de lave, volcan géant, saison des éruptions chaque année et ceinture crépusculaire où l\'on peut vivre.',
     skip: 'Aller au contenu', langs: 'Langue',
     navPlanet: 'Planète', navSeason: 'Éruptions', navStudy: 'Science', navRoute: 'Trajet', navInstall: 'Installation',
@@ -376,7 +376,7 @@ export const T = {
     eveH: 'Passez par Eve', eveP: 'Un survol économise environ {1200} m/s à l\'aller.',
     oreH: 'Faites le plein sur place', oreP: 'La teneur en minerai est de 5-20 % presque partout, et jusqu\'à 30 % dans les cratères de minerai et la Grande faille.',
     airH: 'Posez-vous aux moteurs', airP: 'L\'atmosphère est trop fine pour les hélicoptères et ne contient pas d\'oxygène.',
-    knP: 'Kerb Navigator, un mod du même auteur, calcule la route et la fenêtre de lancement. Igni fonctionne aussi sans lui.', knBtn: 'Ouvrir Kerb Navigator',
+    knP: 'Kerb Navigator, un mod du même auteur, calcule la route et la fenêtre de lancement. Kerb.Igni fonctionne aussi sans lui.', knBtn: 'Ouvrir Kerb Navigator',
 
     needH: 'Ce qu\'il vous faut', needP: 'Kerbal Space Program 1.12.5 sous Windows. Les shaders de lave sont compilés uniquement pour Windows.',
     must: 'Obligatoire', may: 'Facultatif',
@@ -390,14 +390,14 @@ export const T = {
     removeP: 'Avant de supprimer le mod, ramenez vos vaisseaux d\'Igni : sans la planète, le jeu ne sait pas où les mettre.',
 
     bugs: 'Signaler un bug', license: 'Licence : GNU GPL v3.0',
-    legal: 'Igni est un mod de fan non officiel, sans lien avec Squad, Intercept Games ni Take-Two. Kerbal Space Program est une marque de son propriétaire.',
+    legal: 'Kerb.Igni est un mod de fan non officiel, sans lien avec Squad, Intercept Games ni Take-Two. Kerbal Space Program est une marque de son propriétaire.',
     privacy: 'Cette page n\'utilise ni cookies ni compteurs et ne charge rien depuis d\'autres sites.',
-    shots: { planet: 'Igni vue de l\'espace', volcano: 'Le volcan géant', 'lava-sea': 'Une mer de lave', eruption: 'La colonne d\'éruption', wall: 'Le mur noir', fumaroles: 'Fumerolles', crystals: 'Cristaux de soufre', base: 'Une base dans la ceinture crépusculaire', window: 'La fenêtre d\'Igni' },
+    shots: { planet: 'Igni vue de l\'espace', volcano: 'Le volcan géant', 'lava-sea': 'Une mer de lave', eruption: 'La colonne d\'éruption', wall: 'Le mur noir', fumaroles: 'Fumerolles', crystals: 'Cristaux de soufre', base: 'Une base dans la ceinture crépusculaire', window: 'La fenêtre de Kerb.Igni' },
   },
 
   es: {
-    name: 'Igni',
-    title: 'Igni - un planeta volcánico para Kerbal Space Program 1.12.5',
+    name: 'Kerb.Igni',
+    title: 'Kerb.Igni - un planeta volcánico para Kerbal Space Program 1.12.5',
     desc: 'Un mod de planeta para KSP 1.12.5: mares de lava, un volcán gigante, una temporada de erupciones cada año y un cinturón crepuscular donde se puede vivir.',
     skip: 'Ir al contenido', langs: 'Idioma',
     navPlanet: 'Planeta', navSeason: 'Erupciones', navStudy: 'Ciencia', navRoute: 'Viaje', navInstall: 'Instalación',
@@ -451,7 +451,7 @@ export const T = {
     eveH: 'Pasa junto a Eve', eveP: 'Un sobrevuelo ahorra unos {1200} m/s en la ida.',
     oreH: 'Reposta allí mismo', oreP: 'Hay un 5-20 % de mineral casi en todas partes, y hasta un 30 % en los Cráteres de mineral y la Gran grieta.',
     airH: 'Aterriza con motores', airP: 'La atmósfera es demasiado tenue para los helicópteros y no tiene oxígeno.',
-    knP: 'Kerb Navigator, un mod del mismo autor, calcula la ruta y la ventana de lanzamiento. Igni también funciona sin él.', knBtn: 'Abrir Kerb Navigator',
+    knP: 'Kerb Navigator, un mod del mismo autor, calcula la ruta y la ventana de lanzamiento. Kerb.Igni también funciona sin él.', knBtn: 'Abrir Kerb Navigator',
 
     needH: 'Qué necesitas', needP: 'Kerbal Space Program 1.12.5 en Windows. Los shaders de lava están compilados solo para Windows.',
     must: 'Obligatorio', may: 'Opcional',
@@ -465,14 +465,14 @@ export const T = {
     removeP: 'Antes de quitar el mod, trae tus naves de vuelta de Igni: sin el planeta, el juego no tiene dónde ponerlas.',
 
     bugs: 'Informar de un error', license: 'Licencia: GNU GPL v3.0',
-    legal: 'Igni es un mod no oficial hecho por un aficionado, sin relación con Squad, Intercept Games ni Take-Two. Kerbal Space Program es una marca de su propietario.',
+    legal: 'Kerb.Igni es un mod no oficial hecho por un aficionado, sin relación con Squad, Intercept Games ni Take-Two. Kerbal Space Program es una marca de su propietario.',
     privacy: 'Esta página no usa cookies ni contadores y no carga nada de otros sitios.',
-    shots: { planet: 'Igni desde el espacio', volcano: 'El volcán gigante', 'lava-sea': 'Un mar de lava', eruption: 'La columna de la erupción', wall: 'El muro negro', fumaroles: 'Fumarolas', crystals: 'Cristales de azufre', base: 'Una base en el cinturón crepuscular', window: 'La ventana de Igni' },
+    shots: { planet: 'Igni desde el espacio', volcano: 'El volcán gigante', 'lava-sea': 'Un mar de lava', eruption: 'La columna de la erupción', wall: 'El muro negro', fumaroles: 'Fumarolas', crystals: 'Cristales de azufre', base: 'Una base en el cinturón crepuscular', window: 'La ventana de Kerb.Igni' },
   },
 
   it: {
-    name: 'Igni',
-    title: 'Igni - un pianeta vulcanico per Kerbal Space Program 1.12.5',
+    name: 'Kerb.Igni',
+    title: 'Kerb.Igni - un pianeta vulcanico per Kerbal Space Program 1.12.5',
     desc: 'Una mod per KSP 1.12.5 che aggiunge un pianeta: mari di lava, un vulcano gigante, una stagione delle eruzioni ogni anno e una cintura crepuscolare dove si può vivere.',
     skip: 'Vai al contenuto', langs: 'Lingua',
     navPlanet: 'Pianeta', navSeason: 'Eruzioni', navStudy: 'Scienza', navRoute: 'Viaggio', navInstall: 'Installazione',
@@ -526,7 +526,7 @@ export const T = {
     eveH: 'Passa vicino a Eve', eveP: 'Un sorvolo fa risparmiare circa {1200} m/s all\'andata.',
     oreH: 'Fai rifornimento sul posto', oreP: 'Il minerale è al 5-20 % quasi ovunque e fino al 30 % nei Crateri di minerale e nella Grande frattura.',
     airH: 'Atterra con i motori', airP: 'L\'atmosfera è troppo sottile per gli elicotteri e non contiene ossigeno.',
-    knP: 'Kerb Navigator, una mod dello stesso autore, calcola la rotta e la finestra di lancio. Igni funziona anche senza.', knBtn: 'Apri Kerb Navigator',
+    knP: 'Kerb Navigator, una mod dello stesso autore, calcola la rotta e la finestra di lancio. Kerb.Igni funziona anche senza.', knBtn: 'Apri Kerb Navigator',
 
     needH: 'Che cosa serve', needP: 'Kerbal Space Program 1.12.5 su Windows. Gli shader della lava sono compilati solo per Windows.',
     must: 'Obbligatorio', may: 'Facoltativo',
@@ -540,14 +540,14 @@ export const T = {
     removeP: 'Prima di rimuovere la mod, riporta indietro i veicoli da Igni: senza il pianeta il gioco non sa dove metterli.',
 
     bugs: 'Segnala un errore', license: 'Licenza: GNU GPL v3.0',
-    legal: 'Igni è una mod amatoriale non ufficiale, senza legami con Squad, Intercept Games o Take-Two. Kerbal Space Program è un marchio del suo proprietario.',
+    legal: 'Kerb.Igni è una mod amatoriale non ufficiale, senza legami con Squad, Intercept Games o Take-Two. Kerbal Space Program è un marchio del suo proprietario.',
     privacy: 'Questa pagina non usa cookie né contatori e non carica nulla da altri siti.',
-    shots: { planet: 'Igni dallo spazio', volcano: 'Il vulcano gigante', 'lava-sea': 'Un mare di lava', eruption: 'La colonna dell\'eruzione', wall: 'Il muro nero', fumaroles: 'Fumarole', crystals: 'Cristalli di zolfo', base: 'Una base nella cintura crepuscolare', window: 'La finestra di Igni' },
+    shots: { planet: 'Igni dallo spazio', volcano: 'Il vulcano gigante', 'lava-sea': 'Un mare di lava', eruption: 'La colonna dell\'eruzione', wall: 'Il muro nero', fumaroles: 'Fumarole', crystals: 'Cristalli di zolfo', base: 'Una base nella cintura crepuscolare', window: 'La finestra di Kerb.Igni' },
   },
 
   pt: {
-    name: 'Igni',
-    title: 'Igni - um planeta vulcânico para Kerbal Space Program 1.12.5',
+    name: 'Kerb.Igni',
+    title: 'Kerb.Igni - um planeta vulcânico para Kerbal Space Program 1.12.5',
     desc: 'Um mod de planeta para KSP 1.12.5: mares de lava, um vulcão gigante, uma temporada de erupções todo ano e um cinturão de crepúsculo onde dá para viver.',
     skip: 'Ir para o conteúdo', langs: 'Idioma',
     navPlanet: 'Planeta', navSeason: 'Erupções', navStudy: 'Ciência', navRoute: 'Viagem', navInstall: 'Instalação',
@@ -601,7 +601,7 @@ export const T = {
     eveH: 'Passe por Eve', eveP: 'Um sobrevoo economiza cerca de {1200} m/s na ida.',
     oreH: 'Reabasteça no local', oreP: 'Há 5-20 % de minério em quase todo lugar, e até 30 % nas Crateras de minério e na Grande fenda.',
     airH: 'Pouse com motores', airP: 'A atmosfera é tênue demais para helicópteros e não tem oxigênio.',
-    knP: 'O Kerb Navigator, um mod do mesmo autor, calcula a rota e a janela de lançamento. Igni também funciona sem ele.', knBtn: 'Abrir o Kerb Navigator',
+    knP: 'O Kerb Navigator, um mod do mesmo autor, calcula a rota e a janela de lançamento. Kerb.Igni também funciona sem ele.', knBtn: 'Abrir o Kerb Navigator',
 
     needH: 'O que é preciso', needP: 'Kerbal Space Program 1.12.5 no Windows. Os shaders de lava são compilados apenas para Windows.',
     must: 'Obrigatório', may: 'Opcional',
@@ -615,14 +615,14 @@ export const T = {
     removeP: 'Antes de remover o mod, traga suas naves de volta de Igni: sem o planeta, o jogo não tem onde colocá-las.',
 
     bugs: 'Relatar um erro', license: 'Licença: GNU GPL v3.0',
-    legal: 'Igni é um mod de fã não oficial, sem ligação com a Squad, a Intercept Games ou a Take-Two. Kerbal Space Program é uma marca de seu proprietário.',
+    legal: 'Kerb.Igni é um mod de fã não oficial, sem ligação com a Squad, a Intercept Games ou a Take-Two. Kerbal Space Program é uma marca de seu proprietário.',
     privacy: 'Esta página não usa cookies nem contadores e não carrega nada de outros sites.',
-    shots: { planet: 'Igni vista do espaço', volcano: 'O vulcão gigante', 'lava-sea': 'Um mar de lava', eruption: 'A coluna da erupção', wall: 'O muro negro', fumaroles: 'Fumarolas', crystals: 'Cristais de enxofre', base: 'Uma base no cinturão de crepúsculo', window: 'A janela de Igni' },
+    shots: { planet: 'Igni vista do espaço', volcano: 'O vulcão gigante', 'lava-sea': 'Um mar de lava', eruption: 'A coluna da erupção', wall: 'O muro negro', fumaroles: 'Fumarolas', crystals: 'Cristais de enxofre', base: 'Uma base no cinturão de crepúsculo', window: 'A janela de Kerb.Igni' },
   },
 
   ja: {
-    name: 'イグニ',
-    title: 'イグニ - Kerbal Space Program 1.12.5 の火山惑星',
+    name: 'Kerb.Igni',
+    title: 'Kerb.Igni - Kerbal Space Program 1.12.5 の火山惑星',
     desc: 'KSP 1.12.5 の惑星MOD。溶岩の海、巨大な火山、年に一度の噴火の季節、そして暮らせる薄明の帯。',
     skip: '本文へ', langs: '言語',
     navPlanet: '惑星', navSeason: '噴火', navStudy: 'サイエンス', navRoute: '行き方', navInstall: '導入',
@@ -676,7 +676,7 @@ export const T = {
     eveH: 'イブのそばを通る', eveP: 'フライバイで往路を約{1200} m/s節約できます。',
     oreH: '現地で補給する', oreP: '鉱石はほぼ全域で5-20 %、鉱石クレーターと大地溝では最大30 %です。',
     airH: 'エンジンで着陸する', airP: '大気はヘリコプターには薄すぎ、酸素もありません。',
-    knP: '同じ作者のMOD、Kerb Navigator が航路と打ち上げウィンドウを計算します。なくてもイグニは動作します。', knBtn: 'Kerb Navigator を開く',
+    knP: '同じ作者のMOD、Kerb Navigator が航路と打ち上げウィンドウを計算します。なくてもKerb.Igniは動作します。', knBtn: 'Kerb Navigator を開く',
 
     needH: '必要なもの', needP: 'Windows 版の Kerbal Space Program 1.12.5。溶岩のシェーダーは Windows 専用です。',
     must: '必須', may: '任意',
@@ -690,14 +690,14 @@ export const T = {
     removeP: 'MODを削除する前に、イグニから機体を帰還させてください。惑星がないと、ゲームは機体を置く場所を失います。',
 
     bugs: '不具合を報告', license: 'ライセンス：GNU GPL v3.0',
-    legal: 'イグニは非公式のファンMODで、Squad、Intercept Games、Take-Two とは関係ありません。Kerbal Space Program は権利者の商標です。',
+    legal: 'Kerb.Igniは非公式のファンMODで、Squad、Intercept Games、Take-Two とは関係ありません。Kerbal Space Program は権利者の商標です。',
     privacy: 'このページは Cookie もアクセスカウンターも使わず、他のサイトから何も読み込みません。',
-    shots: { planet: '宇宙から見たイグニ', volcano: '巨大な火山', 'lava-sea': '溶岩の海', eruption: '噴煙', wall: '黒い壁', fumaroles: '噴気孔', crystals: '硫黄の結晶', base: '薄明の帯の基地', window: 'イグニのウィンドウ' },
+    shots: { planet: '宇宙から見たイグニ', volcano: '巨大な火山', 'lava-sea': '溶岩の海', eruption: '噴煙', wall: '黒い壁', fumaroles: '噴気孔', crystals: '硫黄の結晶', base: '薄明の帯の基地', window: 'Kerb.Igniのウィンドウ' },
   },
 
   zh: {
-    name: '伊格尼',
-    title: '伊格尼 - Kerbal Space Program 1.12.5 的火山行星',
+    name: 'Kerb.Igni',
+    title: 'Kerb.Igni - Kerbal Space Program 1.12.5 的火山行星',
     desc: '适用于 KSP 1.12.5 的行星模组：熔岩海、巨型火山、每年一次的喷发季，以及可以居住的暮光带。',
     skip: '跳到正文', langs: '语言',
     navPlanet: '行星', navSeason: '喷发', navStudy: '科学', navRoute: '航程', navInstall: '安装',
@@ -751,7 +751,7 @@ export const T = {
     eveH: '飞掠 Eve', eveP: '飞掠可在去程节省约 {1200} 米/秒。',
     oreH: '就地补充燃料', oreP: '几乎处处都有 5-20 % 的矿石，矿石陨石坑和大裂谷最高可达 30 %。',
     airH: '用发动机着陆', airP: '大气对直升机来说太稀薄，也没有氧气。',
-    knP: '同一作者的模组 Kerb Navigator 可以计算航线和发射窗口。没有它，伊格尼也能正常运行。', knBtn: '打开 Kerb Navigator',
+    knP: '同一作者的模组 Kerb Navigator 可以计算航线和发射窗口。没有它，Kerb.Igni 也能正常运行。', knBtn: '打开 Kerb Navigator',
 
     needH: '需要什么', needP: 'Windows 版 Kerbal Space Program 1.12.5。熔岩着色器仅为 Windows 构建。',
     must: '必需', may: '可选',
@@ -765,8 +765,8 @@ export const T = {
     removeP: '移除模组之前，请先把飞船从伊格尼带回：没有这颗行星，游戏就无处安放它们。',
 
     bugs: '报告错误', license: '许可证：GNU GPL v3.0',
-    legal: '伊格尼是非官方的爱好者模组，与 Squad、Intercept Games 和 Take-Two 无关。Kerbal Space Program 是其所有者的商标。',
+    legal: 'Kerb.Igni 是非官方的爱好者模组，与 Squad、Intercept Games 和 Take-Two 无关。Kerbal Space Program 是其所有者的商标。',
     privacy: '本页面不使用 Cookie 和访问计数器，也不从其他网站加载任何内容。',
-    shots: { planet: '太空中的伊格尼', volcano: '巨型火山', 'lava-sea': '熔岩海', eruption: '喷发柱', wall: '黑墙', fumaroles: '喷气孔', crystals: '硫磺晶体', base: '暮光带中的基地', window: '伊格尼窗口' },
+    shots: { planet: '太空中的伊格尼', volcano: '巨型火山', 'lava-sea': '熔岩海', eruption: '喷发柱', wall: '黑墙', fumaroles: '喷气孔', crystals: '硫磺晶体', base: '暮光带中的基地', window: 'Kerb.Igni 窗口' },
   },
 };

@@ -303,6 +303,9 @@ namespace KerbIgni
             // Страница отчёта и отзыва занимает окно целиком: вкладки увели бы с неё, а вернуться было бы нечем.
             if (_feedback.Open)
             {
+                // Черта под названием окна: без неё заголовок страницы и поля читались с ним одним блоком (просьба автора
+                // 2026-12-28).
+                _skin.Separator();
                 _feedback.Draw(_skin, ContentWidth);
                 GUI.DragWindow(new Rect(0, 0, Width, 44));
                 return;
@@ -375,7 +378,7 @@ namespace KerbIgni
             if (_setupPage == Setup.Debug)
             {
                 bool debug = Options.Debugging;
-                if (Check(debug, Loc.Story("SetupDebug"), width) != debug)
+                if (_skin.Check(debug, Loc.Story("SetupDebug"), width) != debug)
                     _pending = () =>
                     {
                         Options.Debugging = !debug;
@@ -398,15 +401,12 @@ namespace KerbIgni
                 {
                     WindowPlace picked = place;
                     // Нажатие по уже выбранному ничего не меняет.
-                    if (Check(place == chosen, Loc.Story("Place" + place), column) && place != chosen)
+                    if (_skin.Check(place == chosen, Loc.Story("Place" + place), column) && place != chosen)
                         _pending = () => Options.Place = picked;
                 }
                 GUILayout.EndHorizontal();
             }
         }
-
-        private bool Check(bool on, string text, float width)
-            => GUILayout.Toggle(on, text, _skin.Toggle, GUILayout.Width(width));
 
         private void Indented(string text, float width)
         {
