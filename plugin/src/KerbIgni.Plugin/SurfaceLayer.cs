@@ -14,6 +14,7 @@ namespace KerbIgni
         // Живёт до выхода из игры: уничтоженный материал остался бы на кусках пустым местом.
         private static Material _layer;
         private CelestialBody _body;
+        private readonly HashSet<Renderer> _covered = new HashSet<Renderer>();
 
         private void Start()
         {
@@ -51,28 +52,58 @@ namespace KerbIgni
             // Пепел после чёрной стены рисует тот же слой (2026-12-24): на кораблях и постройках его так не бывает.
             Shader.SetGlobalFloat("_IgniAsh", WallNow.Ash);
             Shader.SetGlobalFloat("_IgniAshFront", WallNow.AshFront);
-            if (vessel == null || vessel.mainBody != _body || surface == null || surface.quads == null) return;
+            if (vessel == null || vessel.mainBody != _body)
+            {
+                Remove(_covered, _layer);
+                return;
+            }
+            if (surface == null || surface.quads == null) return;
             foreach (PQ quad in surface.quads)
                 Cover(quad);
         }
 
-        private static void Cover(PQ quad)
+        private void OnDestroy()
+        {
+            Remove(_covered, _layer);
+        }
+
+        private void Cover(PQ quad)
         {
             if (quad == null) return;
-            if (quad.meshRenderer != null) Add(quad.meshRenderer, _layer);
+            if (quad.meshRenderer != null) Add(quad.meshRenderer, _layer, _covered);
             if (!quad.isSubdivided || quad.subNodes == null) return;
             foreach (PQ node in quad.subNodes)
                 Cover(node);
         }
 
-        /// <summary>Ещё один материал поверх куска, если его там нет; пустые места убираются.</summary>
-        internal static void Add(Renderer renderer, Material material)
+        /// <summary>
+        /// Ещё один материал поверх куска, если его там нет; пустые места убираются. Кусок запоминается в covered:
+        /// с него материал потом снимает Remove.
+        /// </summary>
+        internal static void Add(Renderer renderer, Material material, HashSet<Renderer> covered)
         {
+            covered.Add(renderer);
             renderer.GetSharedMaterials(Materials);
             if (Materials.Contains(material)) return;
             Materials.RemoveAll(m => m == null);
             Materials.Add(material);
             renderer.sharedMaterials = Materials.ToArray();
+        }
+
+        /// <summary>
+        /// Снимает материал со всех кусков, куда его клали. Куски игра берёт из пула и отдаёт другим телам, а второй
+        /// материал на них остаётся: после полёта у Игни земля у Космоцентра в новой песочнице была цвета серы
+        /// (замечено автором 2026-12-28). Обхода кусков Игни мало: часть к этому времени уже вернулась в пул.
+        /// </summary>
+        internal static void Remove(HashSet<Renderer> covered, Material material)
+        {
+            foreach (Renderer renderer in covered)
+            {
+                if (renderer == null) continue;
+                renderer.GetSharedMaterials(Materials);
+                if (Materials.Remove(material)) renderer.sharedMaterials = Materials.ToArray();
+            }
+            covered.Clear();
         }
     }
 }

@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace KerbIgni
@@ -28,6 +29,7 @@ namespace KerbIgni
         private CelestialBody _body;
         // Один на весь запуск: уничтоженный материал остался бы на кусках пустым местом.
         private static Material _lake;
+        private readonly HashSet<Renderer> _covered = new HashSet<Renderer>();
 
         private void Start()
         {
@@ -68,13 +70,24 @@ namespace KerbIgni
         {
             Vessel vessel = FlightGlobals.ActiveVessel;
             PQS surface = _body.pqsController;
-            if (vessel == null || vessel.mainBody != _body || surface == null || surface.quads == null) return;
+            if (vessel == null || vessel.mainBody != _body)
+            {
+                // Куски из пула уходят другим телам вместе с лавой: см. SurfaceLayer.Remove.
+                SurfaceLayer.Remove(_covered, _lake);
+                return;
+            }
+            if (surface == null || surface.quads == null) return;
             // Издалека озеро видно по карте цвета, лишний проход по кускам не нужен.
             Vector3d center = _body.position + _body.GetSurfaceNVector(Latitude, Longitude) * (_body.Radius + Level);
             if ((vessel.CoMD - center).magnitude > 60000) return;
             _lake.SetFloat("_LakeLevel", (float)Level);
             foreach (PQ quad in surface.quads)
                 Cover(quad, center);
+        }
+
+        private void OnDestroy()
+        {
+            SurfaceLayer.Remove(_covered, _lake);
         }
 
         private void Cover(PQ quad, Vector3 center)
@@ -86,7 +99,7 @@ namespace KerbIgni
                 Bounds bounds = r.bounds;
                 if ((bounds.center - center).magnitude < Radius + bounds.extents.magnitude)
                 {
-                    SurfaceLayer.Add(r, _lake);
+                    SurfaceLayer.Add(r, _lake, _covered);
                 }
             }
             if (!quad.isSubdivided || quad.subNodes == null) return;
