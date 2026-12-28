@@ -391,7 +391,7 @@ ${MODS.filter((m) => !m[3]).map(mod).join('\n')}
       <li><a href="${REPO}">${t.source}</a></li>
       <li><a href="${REPO}/issues">${t.bugs}</a></li>
       <li><a href="${REPO}/blob/main/LICENSE">${t.license}</a></li>
-      <li><a href="${NAVIGATOR}${L.code === 'en' ? '' : `${L.code}/`}">Kerb Navigator</a></li>
+      <li><a href="${NAVIGATOR}${L.code === 'en' ? '' : `${L.code}/`}">Kerb.Navigator</a></li>
     </ul>
     <ul class="links tongues">
 ${languages('      ')}

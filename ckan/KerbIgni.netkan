@@ -1,5 +1,5 @@
 identifier: KerbIgni
-name: Kerb Igni
+name: Kerb.Igni
 $kref: '#/ckan/github/SergiuszPi/KerbIgni'
 $vref: '#/ckan/ksp-avc'
 x_netkan_version_edit: ^v?(?<version>.+)$

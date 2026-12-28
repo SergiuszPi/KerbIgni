@@ -76,7 +76,7 @@ export const T = {
     eveH: 'Fly by Eve', eveP: 'A flyby saves about {1200} m/s on the way out.',
     oreH: 'Refuel there', oreP: 'Ore is 5-20 % almost everywhere, and up to 30 % in the Ore Craters and the Great Rift.',
     airH: 'Land on engines', airP: 'The atmosphere is too thin for helicopters and has no oxygen.',
-    knP: 'The same author\'s mod Kerb Navigator will work out the route and the launch window. Kerb.Igni works without it too.', knBtn: 'Open Kerb Navigator',
+    knP: 'The same author\'s mod Kerb.Navigator will work out the route and the launch window. Kerb.Igni works without it too.', knBtn: 'Open Kerb.Navigator',
 
     needH: 'What you need', needP: 'Kerbal Space Program 1.12.5 on Windows. The lava shaders are built for Windows only.',
     must: 'Required', may: 'Optional',
@@ -151,7 +151,7 @@ export const T = {
     eveH: 'Летите мимо Евы', eveP: 'Пролёт экономит на пути туда около {1200} м/с.',
     oreH: 'Заправьтесь на месте', oreP: 'Руды 5-20 % почти везде, а в рудных кратерах и Великом разломе до 30 %.',
     airH: 'Садитесь на двигателях', airP: 'Для вертолётов атмосфера слишком тонкая, и кислорода в ней нет.',
-    knP: 'Маршрут и пусковое окно рассчитает Kerb Navigator, мод того же автора. Kerb.Igni работает и без него.', knBtn: 'Открыть Kerb Navigator',
+    knP: 'Маршрут и пусковое окно рассчитает Kerb.Navigator, мод того же автора. Kerb.Igni работает и без него.', knBtn: 'Открыть Kerb.Navigator',
 
     needH: 'Что нужно', needP: 'Kerbal Space Program 1.12.5 на Windows. Шейдеры лавы собраны только для Windows.',
     must: 'Обязательно', may: 'По желанию',
@@ -226,7 +226,7 @@ export const T = {
     eveH: 'Przeleć obok Eve', eveP: 'Przelot oszczędza w drodze tam około {1200} m/s.',
     oreH: 'Zatankuj na miejscu', oreP: 'Rudy jest 5-20 % prawie wszędzie, a w Kraterach rudy i Wielkim Rowie do 30 %.',
     airH: 'Ląduj na silnikach', airP: 'Atmosfera jest za cienka dla helikopterów i nie ma w niej tlenu.',
-    knP: 'Trasę i okno startowe obliczy Kerb Navigator, mod tego samego autora. Kerb.Igni działa też bez niego.', knBtn: 'Otwórz Kerb Navigator',
+    knP: 'Trasę i okno startowe obliczy Kerb.Navigator, mod tego samego autora. Kerb.Igni działa też bez niego.', knBtn: 'Otwórz Kerb.Navigator',
 
     needH: 'Czego potrzebujesz', needP: 'Kerbal Space Program 1.12.5 na Windowsie. Shadery lawy są zbudowane tylko dla Windowsa.',
     must: 'Wymagane', may: 'Opcjonalne',
@@ -301,7 +301,7 @@ export const T = {
     eveH: 'Flieg an Eve vorbei', eveP: 'Ein Vorbeiflug spart auf dem Hinweg etwa {1200} m/s.',
     oreH: 'Tanke vor Ort', oreP: 'Erz gibt es fast überall mit 5-20 %, in den Erzkratern und im Großen Graben mit bis zu 30 %.',
     airH: 'Lande mit Triebwerken', airP: 'Die Atmosphäre ist zu dünn für Hubschrauber und enthält keinen Sauerstoff.',
-    knP: 'Route und Startfenster berechnet Kerb Navigator, eine Mod desselben Autors. Kerb.Igni funktioniert auch ohne sie.', knBtn: 'Kerb Navigator öffnen',
+    knP: 'Route und Startfenster berechnet Kerb.Navigator, eine Mod desselben Autors. Kerb.Igni funktioniert auch ohne sie.', knBtn: 'Kerb.Navigator öffnen',
 
     needH: 'Was du brauchst', needP: 'Kerbal Space Program 1.12.5 unter Windows. Die Lava-Shader sind nur für Windows gebaut.',
     must: 'Erforderlich', may: 'Optional',
@@ -376,7 +376,7 @@ export const T = {
     eveH: 'Passez par Eve', eveP: 'Un survol économise environ {1200} m/s à l\'aller.',
     oreH: 'Faites le plein sur place', oreP: 'La teneur en minerai est de 5-20 % presque partout, et jusqu\'à 30 % dans les cratères de minerai et la Grande faille.',
     airH: 'Posez-vous aux moteurs', airP: 'L\'atmosphère est trop fine pour les hélicoptères et ne contient pas d\'oxygène.',
-    knP: 'Kerb Navigator, un mod du même auteur, calcule la route et la fenêtre de lancement. Kerb.Igni fonctionne aussi sans lui.', knBtn: 'Ouvrir Kerb Navigator',
+    knP: 'Kerb.Navigator, un mod du même auteur, calcule la route et la fenêtre de lancement. Kerb.Igni fonctionne aussi sans lui.', knBtn: 'Ouvrir Kerb.Navigator',
 
     needH: 'Ce qu\'il vous faut', needP: 'Kerbal Space Program 1.12.5 sous Windows. Les shaders de lave sont compilés uniquement pour Windows.',
     must: 'Obligatoire', may: 'Facultatif',
@@ -451,7 +451,7 @@ export const T = {
     eveH: 'Pasa junto a Eve', eveP: 'Un sobrevuelo ahorra unos {1200} m/s en la ida.',
     oreH: 'Reposta allí mismo', oreP: 'Hay un 5-20 % de mineral casi en todas partes, y hasta un 30 % en los Cráteres de mineral y la Gran grieta.',
     airH: 'Aterriza con motores', airP: 'La atmósfera es demasiado tenue para los helicópteros y no tiene oxígeno.',
-    knP: 'Kerb Navigator, un mod del mismo autor, calcula la ruta y la ventana de lanzamiento. Kerb.Igni también funciona sin él.', knBtn: 'Abrir Kerb Navigator',
+    knP: 'Kerb.Navigator, un mod del mismo autor, calcula la ruta y la ventana de lanzamiento. Kerb.Igni también funciona sin él.', knBtn: 'Abrir Kerb.Navigator',
 
     needH: 'Qué necesitas', needP: 'Kerbal Space Program 1.12.5 en Windows. Los shaders de lava están compilados solo para Windows.',
     must: 'Obligatorio', may: 'Opcional',
@@ -526,7 +526,7 @@ export const T = {
     eveH: 'Passa vicino a Eve', eveP: 'Un sorvolo fa risparmiare circa {1200} m/s all\'andata.',
     oreH: 'Fai rifornimento sul posto', oreP: 'Il minerale è al 5-20 % quasi ovunque e fino al 30 % nei Crateri di minerale e nella Grande frattura.',
     airH: 'Atterra con i motori', airP: 'L\'atmosfera è troppo sottile per gli elicotteri e non contiene ossigeno.',
-    knP: 'Kerb Navigator, una mod dello stesso autore, calcola la rotta e la finestra di lancio. Kerb.Igni funziona anche senza.', knBtn: 'Apri Kerb Navigator',
+    knP: 'Kerb.Navigator, una mod dello stesso autore, calcola la rotta e la finestra di lancio. Kerb.Igni funziona anche senza.', knBtn: 'Apri Kerb.Navigator',
 
     needH: 'Che cosa serve', needP: 'Kerbal Space Program 1.12.5 su Windows. Gli shader della lava sono compilati solo per Windows.',
     must: 'Obbligatorio', may: 'Facoltativo',
@@ -601,7 +601,7 @@ export const T = {
     eveH: 'Passe por Eve', eveP: 'Um sobrevoo economiza cerca de {1200} m/s na ida.',
     oreH: 'Reabasteça no local', oreP: 'Há 5-20 % de minério em quase todo lugar, e até 30 % nas Crateras de minério e na Grande fenda.',
     airH: 'Pouse com motores', airP: 'A atmosfera é tênue demais para helicópteros e não tem oxigênio.',
-    knP: 'O Kerb Navigator, um mod do mesmo autor, calcula a rota e a janela de lançamento. Kerb.Igni também funciona sem ele.', knBtn: 'Abrir o Kerb Navigator',
+    knP: 'O Kerb.Navigator, um mod do mesmo autor, calcula a rota e a janela de lançamento. Kerb.Igni também funciona sem ele.', knBtn: 'Abrir o Kerb.Navigator',
 
     needH: 'O que é preciso', needP: 'Kerbal Space Program 1.12.5 no Windows. Os shaders de lava são compilados apenas para Windows.',
     must: 'Obrigatório', may: 'Opcional',
@@ -676,7 +676,7 @@ export const T = {
     eveH: 'イブのそばを通る', eveP: 'フライバイで往路を約{1200} m/s節約できます。',
     oreH: '現地で補給する', oreP: '鉱石はほぼ全域で5-20 %、鉱石クレーターと大地溝では最大30 %です。',
     airH: 'エンジンで着陸する', airP: '大気はヘリコプターには薄すぎ、酸素もありません。',
-    knP: '同じ作者のMOD、Kerb Navigator が航路と打ち上げウィンドウを計算します。なくてもKerb.Igniは動作します。', knBtn: 'Kerb Navigator を開く',
+    knP: '同じ作者のMOD、Kerb.Navigator が航路と打ち上げウィンドウを計算します。なくてもKerb.Igniは動作します。', knBtn: 'Kerb.Navigator を開く',
 
     needH: '必要なもの', needP: 'Windows 版の Kerbal Space Program 1.12.5。溶岩のシェーダーは Windows 専用です。',
     must: '必須', may: '任意',
@@ -751,7 +751,7 @@ export const T = {
     eveH: '飞掠 Eve', eveP: '飞掠可在去程节省约 {1200} 米/秒。',
     oreH: '就地补充燃料', oreP: '几乎处处都有 5-20 % 的矿石，矿石陨石坑和大裂谷最高可达 30 %。',
     airH: '用发动机着陆', airP: '大气对直升机来说太稀薄，也没有氧气。',
-    knP: '同一作者的模组 Kerb Navigator 可以计算航线和发射窗口。没有它，Kerb.Igni 也能正常运行。', knBtn: '打开 Kerb Navigator',
+    knP: '同一作者的模组 Kerb.Navigator 可以计算航线和发射窗口。没有它，Kerb.Igni 也能正常运行。', knBtn: '打开 Kerb.Navigator',
 
     needH: '需要什么', needP: 'Windows 版 Kerbal Space Program 1.12.5。熔岩着色器仅为 Windows 构建。',
     must: '必需', may: '可选',

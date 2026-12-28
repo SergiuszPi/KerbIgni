@@ -55,7 +55,7 @@ A flyby of Eve saves about 1,200 m/s on the way out. Igni is rich in ore, 5-20 %
 Craters and the Great Rift, so you can refuel on the spot. The safest
 place to land is the twilight belt.
 
-**Recommended: [Kerb Navigator](https://github.com/SergiuszPi/KerbNavigator)**, a mod by the same author. It calculates the
+**Recommended: [Kerb.Navigator](https://github.com/SergiuszPi/KerbNavigator)**, a mod by the same author. It calculates the
 route and the launch window. Kerb.Igni works without it.
 
 ## Requirements
@@ -79,7 +79,7 @@ anywhere else may contain code the author never saw.
 **First, back up your `saves` folder.** A new planet shifts the internal numbers of planet pack bodies, so accepted contracts
 for those bodies may point to the wrong one. Vessels and the stock bodies are not affected.
 
-**With CKAN.** Find Kerb.Igni and install it: CKAN installs the required mods itself and offers Scatterer and Kerb Navigator.
+**With CKAN.** Find Kerb.Igni and install it: CKAN installs the required mods itself and offers Scatterer and Kerb.Navigator.
 
 **By hand.**
 
@@ -107,7 +107,7 @@ window. **The mod goes online only when you press "Send" there**, over HTTPS, to
 - a review: your star rating and text, the mod version and the game language. The author gets it by e-mail too.
 
 As with any website, Google sees your IP address; the form does not show it to the author. The mod collects no statistics.
-The Kerb Navigator button only opens a page in your browser.
+The Kerb.Navigator button only opens a page in your browser.
 
 Problem reports are kept for a year at most, then deleted, e-mail copies included. To have yours deleted earlier, open an
 issue on GitHub with the date and time you sent it; do not repeat the text there.
