@@ -140,6 +140,8 @@ Report.Section("Файлы, на которые ссылаются конфиг�
         foreach (Match m in Regex.Matches(text, @"""((?:Igni|igni)_[\w-]+\.(?:png|bundle|csv))""")) Need("PluginData/" + m.Groups[1].Value, file);
         foreach (Match m in Regex.Matches(text, @"""KerbIgni/(Icons/\w+)""")) Need(m.Groups[1].Value + ".png", file);
     }
+    // Версию из архива читает CKAN ($vref в ckan/KerbIgni.netkan).
+    Need("KerbIgni.version", "ckan/KerbIgni.netkan");
     // Список мест нужен не Игни, а KerbRelic: он читает его из папки Игни.
     Need("PluginData/Igni_ruins.csv", "KerbRelic");
     foreach (string f in Files(mod, "*").Where(f => !f.EndsWith(".cfg")))
@@ -712,6 +714,17 @@ Report.Section("Отправка отчётов и отзывов", () =>
             Report.That(m.Groups[1].Value.StartsWith("\"https://"), name + ": в OpenURL только зашитый https");
         Report.That(!Regex.IsMatch(raw, @"\bBinaryFormatter\b|\bProcess\.Start\b|\bAssembly\.Load(From|File)?\("), name + ": запуск программ и загрузка сборок в моде запрещены");
     }
+});
+
+Report.Section("Версия выпуска", () =>
+{
+    // Версия записана дважды: в DLL из props и для CKAN из .version. Разойдясь, они выпустили бы архив под чужим номером.
+    string props = File.ReadAllText(Path.Combine(root, "plugin", "Directory.Build.props"));
+    string built = Regex.Match(props, "<Version>([^<]+)</Version>").Groups[1].Value;
+    using var json = System.Text.Json.JsonDocument.Parse(File.ReadAllText(Path.Combine(mod, "KerbIgni.version")));
+    var v = json.RootElement.GetProperty("VERSION");
+    string shown = $"{v.GetProperty("MAJOR")}.{v.GetProperty("MINOR")}.{v.GetProperty("PATCH")}";
+    Report.That(shown == built, $"KerbIgni.version называет {shown}, а Directory.Build.props - {built}");
 });
 
 Report.Section("Собранный плагин", () =>

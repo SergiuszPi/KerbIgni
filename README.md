@@ -72,13 +72,22 @@ Kerbal Space Program 1.12.5 on Windows. The lava shaders are built for Windows o
 
 ## Installation
 
-There is no release yet: for now the mod has to be built from source (below). Once there is one, get it only from this
-repository's Releases or from CKAN: a copy from anywhere else may contain code the author never saw.
+Get the mod only from this repository's [Releases](https://github.com/SergiuszPi/KerbIgni/releases) or from CKAN: a copy from
+anywhere else may contain code the author never saw.
 
-1. **Back up your `saves` folder.** A new planet shifts the internal numbers of planet pack bodies, so accepted contracts for
-   those bodies may point to the wrong one. Vessels and the stock bodies are not affected.
-2. Install the required mods.
-3. Copy the `KerbIgni` folder into the game's `GameData`.
+**First, back up your `saves` folder.** A new planet shifts the internal numbers of planet pack bodies, so accepted contracts
+for those bodies may point to the wrong one. Vessels and the stock bodies are not affected.
+
+**With CKAN.** Find Kerb Igni and install it: CKAN installs the required mods itself and offers Scatterer and Kerb Navigator.
+
+**By hand.**
+
+1. Install the required mods from the table above.
+2. Download `KerbIgni-<version>.zip` from Releases. The release description has the archive's SHA-256 to check your download.
+3. Unpack the `GameData` folder from the archive into the game folder. You should get `GameData/KerbIgni`.
+
+When updating, delete the old `GameData/KerbIgni` folder first. If you want to keep your slider settings, save the
+`_tuned.txt` files from `PluginData` beforehand.
 
 Before removing the mod, bring your vessels home from Igni: without the planet the game has nowhere to put them.
 
