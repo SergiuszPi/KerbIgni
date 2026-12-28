@@ -97,8 +97,8 @@ what you answered to the rating question.
 
 ## Feedback
 
-"Report a problem" and "Rate the mod" open a page inside the mod window. **The mod goes online only when you press "Send"
-there**, over HTTPS, to the author's Google Form:
+"Report a problem" and "Rate the mod", at the bottom of the help page ("?" in the mod window), open a page inside that
+window. **The mod goes online only when you press "Send" there**, over HTTPS, to the author's Google Form:
 
 - a problem report: your description, the mod and game versions, the game language and, if the box is ticked, the lines of
   this mod and the exceptions (those of other mods too) from the end of `KSP.log`, with the Windows user name removed from
@@ -128,7 +128,7 @@ project rules are in `AGENTS.md` (both in Russian).
 
 ## Support
 
-Report bugs with "Report a problem" in the mod window, or report bugs and ideas in
+Report bugs with "Report a problem" at the bottom of the help page ("?") in the mod window, or report bugs and ideas in
 [Issues](https://github.com/SergiuszPi/KerbIgni/issues): attach the `[KerbIgni]` lines from `KSP.log` in the game folder and a
 list of your mods. Security holes: see [SECURITY.md](SECURITY.md).
 

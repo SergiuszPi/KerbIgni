@@ -16,9 +16,10 @@ namespace KerbIgni
         // Гул: громкость. Толчки: доля отрезков TremorSlot с толчком на пике, сила дрожи камеры, качание аппарата, м/с2.
         public static float Rumble = 0.6f, TremorChance = 0.6f, Shake = 1, Sway = 0.3f;
         // Бомбы на пике у вулкана: доля падений из возможных; из ближайших к аппарату - доля близких и прямых попаданий.
-        public static float BombChance = 0.9f, BombClose = 0.25f, BombDirect = 0.01f;
-        // Поперечник глыбы, м, и громкость свиста и удара.
-        public static float BombSize = 2.5f, BombVolume = 1;
+        // Частота 2026-12-28 снижена с 0,9 до 0,5: по просьбе автора по умолчанию средняя, а ползунку вправо было некуда.
+        public static float BombChance = 0.5f, BombClose = 0.25f, BombDirect = 0.01f;
+        // Поперечник глыбы, м, и громкость рёва в полёте и удара.
+        public static float BombSize = 2.5f, BombFlightVolume = 1, BombImpactVolume = 1;
     }
 
     /// <summary>Одна вулканическая бомба: когда упадёт и куда. Место - в метрах от вулкана (GroundRules.ToLatLon).</summary>
@@ -29,7 +30,7 @@ namespace KerbIgni
         /// <summary>Время удара, с.</summary>
         public double Hit;
         public double X, Y;
-        /// <summary>За сколько секунд до удара слышен свист и виден след.</summary>
+        /// <summary>За сколько секунд до удара слышна падающая глыба и виден след.</summary>
         public double Lead;
         /// <summary>Доля от BombSize и свой жребий глыбы (вид, поворот).</summary>
         public double Scale, Seed;

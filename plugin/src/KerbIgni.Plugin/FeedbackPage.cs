@@ -77,13 +77,11 @@ namespace KerbIgni
         /// <summary>Курсор в поле текста: клавиши должны идти в него, где бы ни была мышь.</summary>
         public bool Typing { get; private set; }
 
-        /// <summary>Кнопки входа на страницу, из отрисовки. Пока форма не настроена, кнопки нет.</summary>
+        /// <summary>Кнопки входа на страницу в нижнем ряду справки, из отрисовки. Пока форма не настроена, кнопки нет.</summary>
         public void DrawEntries()
         {
-            if (ReportConfigured && GUILayout.Button(Loc.Story("FeedbackReportButton"), GUILayout.ExpandWidth(false)))
-                _pendingKind = Kind.Report;
-            if (ReviewConfigured && GUILayout.Button(Loc.Story("FeedbackRateButton"), GUILayout.ExpandWidth(false)))
-                _pendingKind = Kind.Review;
+            if (ReportConfigured && IgniWindow.FooterButton(Loc.Story("FeedbackReportButton"))) _pendingKind = Kind.Report;
+            if (ReviewConfigured && IgniWindow.FooterButton(Loc.Story("FeedbackRateButton"))) _pendingKind = Kind.Review;
         }
 
         /// <summary>Не из отрисовки.</summary>

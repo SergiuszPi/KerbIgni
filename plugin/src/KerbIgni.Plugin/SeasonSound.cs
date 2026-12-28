@@ -3,11 +3,13 @@ using UnityEngine;
 
 namespace KerbIgni
 {
-    /// <summary>Гул земли, свист бомбы и удар (2026-12-23). Строятся кодом, как шипение: чужих звуков в моде нет.</summary>
+    /// <summary>Гул земли, рёв падающей бомбы и удар (2026-12-23). Гул и удар строятся кодом, как шипение: чужих файлов в моде нет.</summary>
     internal static class SeasonSound
     {
         private const int Rate = 22050;
-        private static AudioClip _rumble, _whistle, _boom;
+        private const string FlightClip = "Squad/Sounds/sound_rocket_mini";
+        private static AudioClip _rumble, _flight, _boom;
+        private static bool _missed;
 
         /// <summary>Низкий гул с медленными перекатами, 8 с по кругу.</summary>
         public static AudioClip Rumble()
@@ -27,19 +29,20 @@ namespace KerbIgni
             });
         }
 
-        /// <summary>Свист падающей глыбы, 1 с по кругу; высоту тона меняет тот, кто играет.</summary>
-        public static AudioClip Whistle()
+        /// <summary>
+        /// Рёв падающей глыбы - стандартный звук двигателя самой игры, выбран автором на слух (2026-12-28). Берётся из игры,
+        /// файл в мод не копируется. Свист из чистых тонов выл по-кошачьи, свой шум автору не понравился.
+        /// </summary>
+        public static AudioClip Flight()
         {
-            if (_whistle != null) return _whistle;
-            var random = new System.Random(1224);
-            float low = 0;
-            return _whistle = Loop("KerbIgniWhistle", Rate, Rate / 5, i =>
+            if (_flight != null) return _flight;
+            _flight = GameDatabase.Instance.GetAudioClip(FlightClip);
+            if (_flight == null && !_missed)
             {
-                float t = i / (float)Rate, noise = (float)random.NextDouble() * 2 - 1;
-                low += 0.25f * (noise - low);
-                // Целые частоты: за секунду петли укладывается целое число волн.
-                return 0.5f * Mathf.Sin(2 * Mathf.PI * 900 * t) + 0.2f * Mathf.Sin(2 * Mathf.PI * 1350 * t) + 0.5f * low;
-            });
+                _missed = true;
+                Debug.LogWarning("[KerbIgni] Нет звука игры " + FlightClip + ": бомбы падают молча");
+            }
+            return _flight;
         }
 
         /// <summary>Глухой удар с раскатом, 3 с.</summary>

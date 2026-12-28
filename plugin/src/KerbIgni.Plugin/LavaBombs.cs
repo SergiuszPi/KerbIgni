@@ -7,7 +7,7 @@ using Random = UnityEngine.Random;
 namespace KerbIgni
 {
     /// <summary>
-    /// Вулканические бомбы сезона (2026-12-23): свист и огненный след за 5-8 с, удар, остывающая глыба. Когда и куда упадёт
+    /// Вулканические бомбы сезона (2026-12-23): рёв и огненный след за 5-8 с, удар, остывающая глыба. Когда и куда упадёт
     /// каждая, решает GroundRules по времени игры, поэтому после загрузки и ускорения глыбы лежат там же, а в сохранение
     /// ничего не пишется. Исключение - бомбы, нацеленные к аппарату: их места помнит только сама игра, до выхода из неё;
     /// после перезапуска такая глыба окажется на своём месте по расчёту.
@@ -57,7 +57,7 @@ namespace KerbIgni
             public bool Lava;
             public GameObject Root, Rock;
             public ParticleSystem Fire, Smoke;
-            public AudioSource Whistle;
+            public AudioSource Roar;
             public Vector3 Spin;
         }
 
@@ -169,6 +169,10 @@ namespace KerbIgni
             return inside < 0.5 ? cell - 1 : cell + 1;
         }
 
+        // Громкость бомбы при ползунке посередине - половина полной: по умолчанию тихо, вправо есть куда прибавить (просьба
+        // автора 2026-12-28).
+        private const float SoundGain = 0.5f;
+
         private void Launch(Vessel vessel, BombFall bomb, bool nearest)
         {
             Vector3Int key = Key(bomb);
@@ -244,17 +248,17 @@ namespace KerbIgni
             Stream(flight.Fire, 90);
             Stream(flight.Smoke, 45);
 
-            AudioSource whistle = root.AddComponent<AudioSource>();
-            whistle.clip = SeasonSound.Whistle();
-            whistle.loop = true;
-            whistle.spatialBlend = 1;
-            whistle.dopplerLevel = 0;   // тон падает по расчёту: перенос начала координат давал бы рывки
-            whistle.minDistance = 80;
-            whistle.maxDistance = (float)SeeRange;
-            whistle.rolloffMode = AudioRolloffMode.Linear;
-            whistle.volume = 0;
-            whistle.Play();
-            flight.Whistle = whistle;
+            AudioSource roar = root.AddComponent<AudioSource>();
+            roar.clip = SeasonSound.Flight();
+            roar.loop = true;
+            roar.spatialBlend = 1;
+            roar.dopplerLevel = 0;   // тон падает по расчёту: перенос начала координат давал бы рывки
+            roar.minDistance = 80;
+            roar.maxDistance = (float)SeeRange;
+            roar.rolloffMode = AudioRolloffMode.Linear;
+            roar.volume = 0;
+            roar.Play();
+            flight.Roar = roar;
             return true;
         }
 
@@ -306,8 +310,8 @@ namespace KerbIgni
                 }
                 flight.Rock.transform.Rotate(flight.Spin * Time.deltaTime, Space.Self);
                 float near = 1 - (float)(left / flight.Bomb.Lead);
-                flight.Whistle.pitch = Mathf.Lerp(1.5f, 0.7f, near);
-                flight.Whistle.volume = quiet ? 0 : (0.25f + 0.75f * near) * 0.6f * SeasonTuning.BombVolume * GameSettings.SHIP_VOLUME;
+                flight.Roar.pitch = Mathf.Lerp(0.8f, 0.6f, near);
+                flight.Roar.volume = quiet ? 0 : (0.25f + 0.75f * near) * SoundGain * SeasonTuning.BombFlightVolume * GameSettings.SHIP_VOLUME;
             }
             foreach (Vector3Int key in _done) _flights.Remove(key);
         }
@@ -316,7 +320,7 @@ namespace KerbIgni
         {
             // След тает сам, глыба с этого места уже лежащая.
             Destroy(flight.Rock);
-            flight.Whistle.Stop();
+            flight.Roar.Stop();
             flight.Fire.Stop(false, ParticleSystemStopBehavior.StopEmitting);
             flight.Smoke.Stop(false, ParticleSystemStopBehavior.StopEmitting);
             Vector3 place = flight.Root.transform.position;
@@ -330,7 +334,7 @@ namespace KerbIgni
             source.maxDistance = 1.5f * (float)SeeRange;
             source.rolloffMode = AudioRolloffMode.Linear;
             source.pitch = Random.Range(0.8f, 1.1f);
-            if (!MapView.MapIsEnabled) source.PlayOneShot(SeasonSound.Boom(), SeasonTuning.BombVolume * GameSettings.SHIP_VOLUME);
+            if (!MapView.MapIsEnabled) source.PlayOneShot(SeasonSound.Boom(), SoundGain * SeasonTuning.BombImpactVolume * GameSettings.SHIP_VOLUME);
             Destroy(boom, 5);
             Destroy(flight.Root, 9);
 

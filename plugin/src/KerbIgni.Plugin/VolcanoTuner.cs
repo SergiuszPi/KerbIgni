@@ -181,7 +181,8 @@ namespace KerbIgni
             S("SeasonBombClose", "Бомбы: доля близких", 0, 1, () => SeasonTuning.BombClose, v => SeasonTuning.BombClose = v),
             S("SeasonBombDirect", "Бомбы: доля прямых попаданий", 0, 1, () => SeasonTuning.BombDirect, v => SeasonTuning.BombDirect = v),
             S("SeasonBombSize", "Бомбы: размер глыбы, м", 0.5f, 6, () => SeasonTuning.BombSize, v => SeasonTuning.BombSize = v),
-            S("SeasonBombVolume", "Бомбы: громкость", 0, 2, () => SeasonTuning.BombVolume, v => SeasonTuning.BombVolume = v),
+            S("SeasonBombFlightVolume", "Бомбы: громкость полёта", 0, 2, () => SeasonTuning.BombFlightVolume, v => SeasonTuning.BombFlightVolume = v),
+            S("SeasonBombImpactVolume", "Бомбы: громкость удара", 0, 2, () => SeasonTuning.BombImpactVolume, v => SeasonTuning.BombImpactVolume = v),
         });
 
         private void Awake() => Instance = this;
