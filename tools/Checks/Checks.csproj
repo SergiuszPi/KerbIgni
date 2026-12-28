@@ -15,6 +15,7 @@
     <Compile Include="../../plugin/src/KerbIgni.Plugin/WallRules.cs" />
     <Compile Include="../../plugin/src/KerbIgni.Plugin/SeasonScienceRules.cs" />
     <Compile Include="../../plugin/src/KerbIgni.Plugin/Feedback.cs" />
+    <Compile Include="../../plugin/src/KerbIgni.Plugin/ScatterLanes.cs" />
   </ItemGroup>
 
 </Project>

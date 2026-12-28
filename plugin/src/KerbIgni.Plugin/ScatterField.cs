@@ -460,9 +460,22 @@ namespace KerbIgni
                         case Group.Spire: factor = Math.Max(0, Math.Min(2, 2.2 * sulfur - 0.2)) + (volcano ? 0.15 : 0); break;
                         default: factor = 1; break;
                     }
-                    if (accept < factor) chunk.Pending.Add(c);
+                    if (accept < factor && !OnLane(rule, c.C, dir)) chunk.Pending.Add(c);
                 }
             }
+        }
+
+        // Крупное не ставится на проезды (ScatterLanes). Отсев идёт после всех жребиев, поэтому остальные предметы стоят,
+        // где стояли: на старом месте стоянки новых камней не появится.
+        private bool OnLane(Rule rule, float sizeRoll, Vector3d dir)
+        {
+            if (rule.Group != Group.Boulder && rule.Group != Group.Slab && rule.Group != Group.Cluster && rule.Group != Group.Spire)
+                return false;
+            bool crystal = rule.Group == Group.Cluster || rule.Group == Group.Spire;
+            float size = Mathf.Lerp(rule.Min, rule.Max, sizeRoll * sizeRoll) * (crystal ? 1 : VolcanoTuning.ScatterSize);
+            // Куст расходится от середины на 0,6 размера, камни и шпили - на целый.
+            Vector3d place = dir * _body.Radius;
+            return ScatterLanes.Blocks(place.x, place.y, place.z, rule.Group == Group.Cluster ? size * 0.6 : size);
         }
 
         // Сводка расхождений луча и формулы в KSP.log: раз в 300 лучей и раз в 1000 промахов, всего не больше 40 строк за запуск.

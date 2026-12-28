@@ -812,6 +812,22 @@ Report.Section("Концы строк, кодировка, тире", () =>
     }
 });
 
+Report.Section("Проезды в россыпях", () =>
+{
+    // Полуширина подобрана на глаз по виду сверху: смена шума или шага легко оставила бы землю без проездов или без камней.
+    var random = new Random(1);
+    int points = 20000, inLane = 0, blocked = 0;
+    for (int i = 0; i < points; i++)
+    {
+        double z = random.NextDouble() * 2 - 1, a = random.NextDouble() * 2 * Math.PI, r = Math.Sqrt(1 - z * z);
+        double x = 180000 * r * Math.Cos(a), y = 180000 * r * Math.Sin(a), h = 180000 * z;
+        if (ScatterLanes.Blocks(x, y, h, 0)) inLane++;
+        if (ScatterLanes.Blocks(x, y, h, 3)) blocked++;
+    }
+    Report.That(inLane > points * 0.3 && inLane < points * 0.55, $"проезды занимают {100.0 * inLane / points:F0} % земли, ждали 30-55");
+    Report.That(blocked > inLane && blocked < points * 0.7, $"камню в 3 м нет места на {100.0 * blocked / points:F0} % земли, ждали не больше 70");
+});
+
 Console.WriteLine(Report.Errors == 0 ? "\nОшибок нет." : $"\nОшибок: {Report.Errors}.");
 return Report.Errors == 0 ? 0 : 1;
 

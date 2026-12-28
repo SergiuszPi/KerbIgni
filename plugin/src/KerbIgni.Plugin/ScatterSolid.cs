@@ -18,7 +18,9 @@ namespace KerbIgni
     {
         // Парное с RuinsShip.RockName в KerbRelic: по имени он не ставит мелочь звездолёта на эти камни.
         internal const string RockName = "KerbIgniRock";
-        private const float MinSolid = 1.2f, MinCrystal = 1.5f;
+        // Кристаллы до 2026-12-28 были твёрдыми с 1,5 м: на серных пятнах это 70 препятствий из 100. Тонкие и хрупкие, низкие
+        // ровер теперь подминает; камни остались с 1,2 м, сквозь валун проезжать заметно (решено автором).
+        private const float MinSolid = 1.2f, MinCrystal = 2.5f;
         // Сначала ближайшее: кристаллов много, и без этого кербонавт успевал бы войти в куст до его коллайдера.
         private const float FirstReach = 30;
         // Новых коллайдеров за один проход: PhysX готовит каждый при создании.
