@@ -83,6 +83,10 @@ public static class WallPreview
         Shot(camera, dir, "wall_3_inside", 42.035f, 0.006f, 41.9f, 0.012f, 60);
         Stage(material, 45, 3);
         Shot(camera, dir, "wall_4_from_5km", 53, 5, 43, 0, 60);
+        // Камера у самого жерла, сверху вниз и вбок: там узор по кругу сходится в точку (2026-12-28, полосы в игре).
+        Stage(material, 6, 5);
+        Shot(camera, dir, "wall_9_crater_down", 0.05f, 0.12f, 0.07f, 0, 60);
+        Shot(camera, dir, "wall_10_crater_side", 0.05f, 0.03f, 0.6f, 0.2f, 60);
         // Туча только вышла из кратера: кольцо маленькое, клубов по кругу мало.
         Stage(material, 14, 3);
         Shot(camera, dir, "wall_7_slope", 24, 3, 13, 0, 60);

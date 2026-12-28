@@ -106,6 +106,18 @@ Shader "KerbIgni/Wall"
                 return saturate((lerp(a, b, frac(level)) - 0.36) / 0.42);
             }
 
+            // 1 у самого жерла, 0 с середины пути до края: там узор по кругу уже не тянется в полосы.
+            float Axis(float away)
+            {
+                return 1 - smoothstep(0.25, 0.65, away / max(_Front, 1));
+            }
+
+            // Клуб по месту, того же размаха, что Puff.
+            float Lump(float3 q, float fine)
+            {
+                return saturate((tex3Dlod(_Noise, float4(q * fine / TILE, 0)).g - 0.36) / 0.42);
+            }
+
             struct Spot
             {
                 float d;        // глубина внутри тучи, м; меньше нуля - расстояние до неё
@@ -134,6 +146,17 @@ Shader "KerbIgni/Wall"
                 s.big = lerp(0.5, Puff(s.u, s.h, s.behind, 1, 5), near);
                 if (detail > 0) s.mid = Puff(s.u, s.h, s.behind, 5, 3.5);
                 if (detail > 1) s.fine = Puff(s.u, s.h, s.behind, 29, 1.6);
+                // 2026-12-28: у самого жерла витки узора сходятся в точку, и изнутри тучи были видны полосы (снимки
+                // автора). Там клубы берутся по месту, а не по кругу.
+                float axis = Axis(away);
+                if (axis > 0)
+                {
+                    float3 q = float3(p.x, s.h - _Clock * 9, p.z);
+                    s.huge = lerp(s.huge, Lump(q, 0.125), axis);
+                    s.big = lerp(s.big, lerp(0.5, Lump(q, 1), near), axis);
+                    if (detail > 0) s.mid = lerp(s.mid, Lump(q, 5), axis);
+                    if (detail > 1) s.fine = lerp(s.fine, Lump(q, 29), axis);
+                }
 
                 float b = s.behind - 260 * (1 - s.big) - 60 * (1 - s.mid) - 20 * (1 - s.fine);
                 float nose = pow(saturate(b / 160), 0.4);
@@ -285,6 +308,13 @@ Shader "KerbIgni/Wall"
                     {
                         float stream = tex3Dlod(_Noise, float4(s.u * TAU * _Front / 70, s.h / 38 + _Clock * 0.11, s.behind / 210 - _Clock * 0.53, 0)).g;
                         float flake = tex3Dlod(_Noise, float4(s.u * TAU * _Front / 11, s.h / 9 + _Clock * 0.4, s.behind / 26 - _Clock * 3.1, 0)).g;
+                        // У жерла струи и хлопья тоже по месту: по кругу они вытянулись бы в лучи.
+                        float axis = Axis(atan2(length(p.xz), p.y) * R);
+                        if (axis > 0)
+                        {
+                            stream = lerp(stream, tex3Dlod(_Noise, float4(float3(p.x / 70, s.h / 38 + _Clock * 0.11, p.z / 70), 0)).g, axis);
+                            flake = lerp(flake, tex3Dlod(_Noise, float4(float3(p.x / 11, s.h / 9 + _Clock * 0.4, p.z / 11), 0)).g, axis);
+                        }
                         color += deep * (float3(0.60, 0.065, 0.008) * pow(saturate((stream - 0.42) / 0.36), 2)
                             + float3(1.0, 0.32, 0.05) * smoothstep(0.70, 0.82, flake) * 1.6);
                     }

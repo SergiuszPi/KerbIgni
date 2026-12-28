@@ -68,6 +68,9 @@ public static class PlumePreview
             // Угол от вулкана, высота камеры, высота точки прицела над вулканом, поле зрения.
             Shot(camera, dir, name + "_a_low_orbit", 42, 30, 17, 50);
             Shot(camera, dir, name + "_f_above", 12, 160, 0, 50);
+            // 2026-12-28: кратер сверху (озеро на фоне склонов) и камера внутри тучи прямо у жерла: по игре там были полосы.
+            if (strength == 0) Shot(camera, dir, name + "_k_lake", 10, 45, 0, 50);
+            if (strength >= 1) Shot(camera, dir, name + "_i_crater", 0.3f, 7.2f, 0, 60);
             if (strength < 1) continue;
             Shot(camera, dir, name + "_b_100km", 48, 100, 14, 50);
             Shot(camera, dir, name + "_c_belt", 76, 100, 18, 40);
