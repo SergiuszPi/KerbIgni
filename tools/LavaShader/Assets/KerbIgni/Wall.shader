@@ -303,8 +303,11 @@ Shader "KerbIgni/Wall"
                     float3 p = eye + dir * min(t, span.y);
                     float gap = atan2(length(p.xz), p.y) * R - _Front;
                     float n = Puff(atan2(p.x, p.z) / TAU, 0, -gap, 5, 1);
+                    // 2026-12-28: в игре небо проходило за твёрдое, и отсвет ложился на выход луча из оболочки: над горизонтом
+                    // висела красная дуга, росшая вместе с краем. Поэтому он только там, где точка и правда у земли.
+                    float ground = 1 - smoothstep(500, 1200, length(p) - R - Ground(p));
                     if (gap > -900) sum += through * _Fade * float3(0.75, 0.13, 0.015) * (0.3 + 0.7 * n) * exp(-max(gap + 300, 0) / max(330, t * 0.004))
-                        * 0.42 * smoothstep(0, 0.3, 1 - _Front / RANGE);
+                        * 0.42 * smoothstep(0, 0.3, 1 - _Front / RANGE) * ground;
                 }
                 sum = sum / (1 + max(0, max(sum.r, max(sum.g, sum.b)) - 0.75));
                 // Дрожь в пол-уровня: в темноте внутри тучи были видны ступени цвета.
