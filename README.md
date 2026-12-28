@@ -38,7 +38,8 @@ Spanish, Italian, Portuguese, Japanese and Chinese.
   objects, from a boulder to the lava itself. Fresh lava bombs, fresh ash and a crew report on the eruption are available
   only during the eruption season.
 - **Its own window.** The planet's history, an eruption forecast, survival tips and sliders for its look: atmosphere glow, ground color, eruptions,
-  crystals and fountains.
+  crystals and fountains. The sliders appear when debugging is on: the gear in the window title, "Debugging". The
+  "General" tab there sets where the window appears.
 
 ## Getting there
 

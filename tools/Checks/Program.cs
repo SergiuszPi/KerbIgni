@@ -93,13 +93,15 @@ Report.Section("Ключи текстов из кода и конфигов", ()
             if (one.Success) used.Add(prefix + one.Groups[1].Value);
             else if (two.Success) { used.Add(prefix + two.Groups[1].Value); used.Add(prefix + two.Groups[2].Value); }
             // Ключ собирается на ходу: известные виды разобраны ниже, новый вид надо добавить сюда, иначе он выпал бы из проверки.
-            else Report.That(Regex.IsMatch(arg, @"^(""Tab"" \+ |key \+ ""(Title|Text)""|key, label|axis < 0 \? field : field \+ axis, label)"),
+            else Report.That(Regex.IsMatch(arg, @"^(""Tab"" \+ |""Place"" \+ |key \+ ""(Title|Text)""|key, label|axis < 0 \? field : field \+ axis, label)"),
                 $"{file}: проверка не понимает ключ в Loc.{m.Groups[1].Value}({arg}");
         }
 
     string window = code["IgniWindow.cs"];
     foreach (Match e in Regex.Matches(window, @"enum \w+ \{([^}]*)\}"))
         foreach (string item in e.Groups[1].Value.Split(',')) used.Add("#LOC_KerbIgni_Story_Tab" + item.Trim());
+    foreach (Match e in Regex.Matches(code["WindowPlace.cs"], @"enum WindowPlace\s*\{([^}]*)\}"))
+        foreach (Match item in Regex.Matches(e.Groups[1].Value, @"(\w+) = \d")) used.Add("#LOC_KerbIgni_Story_Place" + item.Groups[1].Value);
     void Pair(string key) { used.Add("#LOC_KerbIgni_Story_" + key + "Title"); used.Add("#LOC_KerbIgni_Story_" + key + "Text"); }
     foreach (Match m in Regex.Matches(window, @"\bSection\(width, ""(\w+)""\)")) Pair(m.Groups[1].Value);
     foreach (Match m in Regex.Matches(window, @"\bSections\(width, ""(\w+)"", (\d+), (\d+)\)"))

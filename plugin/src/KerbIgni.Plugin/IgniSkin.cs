@@ -17,7 +17,7 @@ namespace KerbIgni
         public const int SmallSize = 16;
 
         public readonly GUISkin Skin;
-        public readonly GUIStyle Window, Title, Header, Paragraph, Note, Tab, TabActive, TitleButton, Glyph, Line, Scrollbar;
+        public readonly GUIStyle Window, Title, Header, Paragraph, Note, Tab, TabActive, TitleButton, Glyph, Line, Scrollbar, Toggle;
 
         /// <summary>Unity могла выгрузить текстуры при смене сцены: тогда окно стало бы прозрачным.</summary>
         public bool Stale => Skin == null || Window.normal.background == null;
@@ -81,6 +81,13 @@ namespace KerbIgni
             TabActive = new GUIStyle(Tab) { fontStyle = FontStyle.Bold };
             TabActive.normal.background = TabActive.hover.background = selected;
             TabActive.hover.textColor = Text;
+
+            Toggle = new GUIStyle(game.toggle)
+            {
+                font = font, fontSize = BodySize, wordWrap = true, padding = new RectOffset(26, 4, 3, 3)
+            };
+            Toggle.normal.textColor = Toggle.onNormal.textColor = Text;
+            Toggle.hover.textColor = Toggle.onHover.textColor = Blue;
 
             // Знак рисуется надписью поверх пустой кнопки: отступы кнопки скина увели бы его из середины.
             TitleButton = new GUIStyle(game.button) { padding = new RectOffset(), margin = new RectOffset() };

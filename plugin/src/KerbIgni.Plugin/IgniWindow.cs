@@ -8,11 +8,11 @@ namespace KerbIgni
 {
     /// <summary>
     /// Окно Игни (решено автором 2026-12-23): прогноз, настройки вида планеты по вкладкам, история, справка открытой
-    /// вкладки кнопкой в заголовке, как в Kerb Navigator. Раньше каждая панель была своим окном, а включал их Kerb
+    /// вкладки и настройки кнопками в заголовке, как в Kerb Navigator. Раньше каждая панель была своим окном, а включал их Kerb
     /// Navigator под отладкой, и без него игроку панели было не открыть. Открывается кнопкой на панели игры: историю читает игрок.
     /// Kerb Navigator показывает всё это и у себя, и в его настройках кнопку Игни можно убрать (решено автором 2026-12-23).
-    /// Шестерёнки нет (2026-12-28): за ней были только кнопки отчёта и отзыва, и автору было непонятно, зачем она. Они
-    /// внизу справки.
+    /// За шестерёнкой (2026-12-28, просьба автора) - место окна и отладка; вкладка «Планета» есть только с отладкой. Кнопки
+    /// отчёта и отзыва - внизу справки: пока за шестерёнкой были только они, было непонятно, зачем она.
     /// Один объект на всю игру, щелчки только записывают намерение, состояние меняется в Update: между проходами одного
     /// кадра IMGUI число строк меняться не должно.
     /// </summary>
@@ -22,6 +22,7 @@ namespace KerbIgni
         // Порядок вкладок и открытая сначала - по просьбе автора 2026-12-28: раньше первой была история.
         private enum Page { Forecast, Planet, History }
         private enum Look { Atmo, Surface, Volcano, Crystal, Fountain, Season }
+        private enum Setup { General, Debug }
 
         private const string Lock = "KerbIgniWindow", BodyName = "Igni";
         private const int WindowId = 12230717;
@@ -32,6 +33,15 @@ namespace KerbIgni
         private const int MinTabFont = 11;
         // Размер «Закрыть» как на «Поиске кораблей» в Kerb Navigator (просьба автора 2026-12-23).
         private const float CloseHeight = 40, CloseWidth = 110;
+        // Пояснения настроек начинаются там же, где подпись переключателя.
+        private const float TextIndent = 26;
+        // По строке на высоту: слева левый край экрана, справа правый.
+        private static readonly WindowPlace[][] Places =
+        {
+            new[] { WindowPlace.LeftTop, WindowPlace.RightTop },
+            new[] { WindowPlace.LeftMiddle, WindowPlace.RightMiddle },
+            new[] { WindowPlace.LeftBottom, WindowPlace.RightBottom },
+        };
         // Содержимое без полей окна и полосы прокрутки.
         internal const float ContentWidth = BaseWidth - 28 - 2;
 
@@ -42,7 +52,13 @@ namespace KerbIgni
         private ApplicationLauncherButton _button;
         private Rect _window = new Rect(60, 90, BaseWidth, MaxHeight);
         private Vector2 _scroll;
-        private bool _open, _hidden, _loading, _locked, _help, _launcher;
+        private bool _open, _hidden, _loading, _locked, _help, _setup, _launcher;
+        private Setup _setupPage;
+        // Куда окно поставлено настройкой и в какой сцене; утащенное остаётся на месте до выбора другого или перезапуска.
+        private WindowPlace? _place;
+        private Vector2 _spot;
+        private GameScenes _spotScene;
+        private bool _dragged;
         private float _nextButton;
         private Page _page;
         private Look _look;
@@ -61,6 +77,8 @@ namespace KerbIgni
         {
             DontDestroyOnLoad(gameObject);
             RatingPrompt.CountLaunch();
+            // Как в Kerb Navigator: отладка, забытая с прошлого запуска, выключается сама.
+            if (Options.Debugging) Options.Debugging = false;
             _shield = ClickShield.Create(transform);
             GameEvents.onGUIApplicationLauncherReady.Add(AddButton);
             GameEvents.onGUIApplicationLauncherDestroyed.Add(LauncherGone);
@@ -175,8 +193,9 @@ namespace KerbIgni
             _feedback.Update();
             // Окно закрывают крестиком, кнопкой, значком на панели и Kerb Navigator: здесь все пути сходятся.
             if (!_open) _feedback.Clear();
-            if (Visible && !_help && _page == Page.Forecast) Forecast.Refresh();
-            if (Visible && !_help && _page == Page.Planet && _look == Look.Surface && SurfaceTuner.Instance != null)
+            bool tab = Visible && !_help && !_setup;
+            if (tab && _page == Page.Forecast) Forecast.Refresh();
+            if (tab && _page == Page.Planet && _look == Look.Surface && SurfaceTuner.Instance != null)
                 SurfaceTuner.Instance.Opened = true;
         }
 
@@ -208,6 +227,7 @@ namespace KerbIgni
 
             _window.width = Width;
             _window.height = Mathf.Min(MaxHeight, Screen.height - 2 * Margin);
+            MoveToPlace();
             // Заголовок всегда остаётся на экране, иначе утащенное окно не вернуть.
             _window.x = Mathf.Clamp(_window.x, 100 - Width, Screen.width - 100);
             _window.y = Mathf.Clamp(_window.y, 0, Screen.height - 50);
@@ -215,7 +235,9 @@ namespace KerbIgni
             var mouse = new Vector2(Input.mousePosition.x, Screen.height - Input.mousePosition.y);
             // Глубина решает, чьё окно получит щелчок, когда окна разных модов перекрываются.
             GUI.depth = _window.Contains(mouse) ? -100 : 0;
+            Vector2 before = _window.position;
             _window = GUILayout.Window(WindowId, _window, Draw, string.Empty, _skin.Window);
+            if (_window.position != before) _dragged = true;
             _shield.Cover(_window);
 
             // Пока курсор в поле отзыва, клавиши принадлежат ему, где бы ни была мышь: иначе пробел ушёл бы в ступень.
@@ -225,6 +247,28 @@ namespace KerbIgni
 
             // Без замка щелчок по окну берёт деталь или здание под ним.
             Hold(_window.Contains(mouse) || _feedback.Typing);
+        }
+
+        // Выбранное в настройках место, так же, как у окна Kerb Navigator. Окно живёт между сценами, а отступы у них разные:
+        // не утащенное переставляется и при смене сцены или экрана.
+        private void MoveToPlace()
+        {
+            WindowPlace place = Options.Place;
+            // IsPositionedAtTop у панели кнопок - это колонка справа, как в полёте, а не полоса сверху.
+            bool column = ApplicationLauncher.Instance != null
+                ? ApplicationLauncher.Instance.IsPositionedAtTop : HighLogic.LoadedSceneIsFlight;
+            GameScreen screen = HighLogic.LoadedSceneIsFlight ? GameScreen.Flight
+                : HighLogic.LoadedSceneIsEditor ? GameScreen.Editor
+                : HighLogic.LoadedScene == GameScenes.TRACKSTATION ? GameScreen.Tracking : GameScreen.Other;
+            WindowPlaces.Spot(place, screen, column, GameSettings.UI_SCALE, GameSettings.UI_SCALE_APPS,
+                GameSettings.UI_SCALE_STAGINGSTACK, Screen.width, Screen.height, _window.width, _window.height,
+                out double x, out double y);
+            var spot = new Vector2((float)x, (float)y);
+            if (_place == place && (_dragged || (_spotScene == HighLogic.LoadedScene && _spot == spot))) return;
+            _place = place;
+            _spot = _window.position = spot;
+            _spotScene = HighLogic.LoadedScene;
+            _dragged = false;
         }
 
         private void Hold(bool on)
@@ -263,14 +307,22 @@ namespace KerbIgni
                 GUI.DragWindow(new Rect(0, 0, Width, 44));
                 return;
             }
-            if (TitleButton(1, _help ? "←" : "?")) Go(() => _help = !_help);
+            if (TitleButton(1, _help ? "←" : "?")) Go(() => { _help = !_help; _setup = false; });
+            if (GearButton(2)) Go(() => { _setup = !_setup; _help = false; });
 
             float full = Width - _skin.Window.padding.horizontal;
-            // Щелчок по вкладке, и по открытой тоже, закрывает справку.
-            Strip((Page[])Enum.GetValues(typeof(Page)), _page, full, 30, _help, p => { _page = p; _help = false; });
+            // Щелчок по вкладке, и по открытой тоже, закрывает справку и настройки.
+            Page[] pages = Options.Debugging ? (Page[])Enum.GetValues(typeof(Page)) : new[] { Page.Forecast, Page.History };
+            Strip(pages, _page, full, 30, _help || _setup, p => { _page = p; _help = _setup = false; });
             _skin.Separator();
-            bool planet = !_help && _page == Page.Planet;
-            if (planet)
+            bool planet = !_help && !_setup && _page == Page.Planet;
+            if (_setup)
+            {
+                GUILayout.Label(Loc.Story("Settings"), _skin.Header);
+                Strip((Setup[])Enum.GetValues(typeof(Setup)), _setupPage, full, 28, false, s => _setupPage = s);
+                _skin.Separator();
+            }
+            else if (planet)
             {
                 Strip((Look[])Enum.GetValues(typeof(Look)), _look, full, 28, false, l => _look = l);
                 GUILayout.Space(4);
@@ -279,27 +331,89 @@ namespace KerbIgni
             const float width = ContentWidth;
             _scroll = GUILayout.BeginScrollView(_scroll, false, false, GUIStyle.none, _skin.Scrollbar, GUILayout.ExpandHeight(true));
             GUILayout.BeginVertical(GUILayout.Width(width));
-            if (_help) DrawHelp(width);
+            if (_setup) DrawSetup(width);
+            else if (_help) DrawHelp(width);
             else if (planet) DrawPlanet(width);
-            else if (_page == Page.Forecast) Forecast.Draw(_skin, width);
-            else DrawHistory(width);
+            else
+            {
+                if (_page == Page.Forecast) Forecast.Draw(_skin, width);
+                else DrawHistory(width);
+                DrawNavigatorOffer(width);
+            }
             GUILayout.EndVertical();
             GUILayout.EndScrollView();
-            // Внизу, как в Kerb Navigator: у справки «Назад», у вкладок «Закрыть», чтобы не вести мышь к крестику.
+            // Внизу, как в Kerb Navigator: у справки и настроек «Назад», у вкладок «Закрыть», чтобы не вести мышь к крестику.
             _skin.Separator();
             GUILayout.BeginHorizontal();
             // Кнопки вкладки и справки в том же ряду, а не под содержимым: до них приходилось прокручивать (просьба автора
             // 2026-12-23).
             if (_help) _feedback.DrawEntries();
-            else DrawButtons();
+            else if (!_setup) DrawButtons();
             GUILayout.FlexibleSpace();
-            if (GUILayout.Button(Loc.Story(_help ? "Back" : "Close"), GUILayout.Height(CloseHeight), GUILayout.MinWidth(CloseWidth)))
+            bool back = _help || _setup;
+            if (GUILayout.Button(Loc.Story(back ? "Back" : "Close"), GUILayout.Height(CloseHeight), GUILayout.MinWidth(CloseWidth)))
             {
-                if (_help) Go(() => _help = false);
+                if (back) Go(() => _help = _setup = false);
                 else _pending = Close;
             }
             GUILayout.EndHorizontal();
             GUI.DragWindow(new Rect(0, 0, Width, 44));
+        }
+
+        private bool GearButton(int place)
+        {
+            if (_setup) return TitleButton(place, "←");
+            var rect = new Rect(Width - 36 - 32 * place, 10, 26, 26);
+            bool pressed = GUI.Button(rect, GUIContent.none, _skin.TitleButton);
+            float inset = (rect.width - GearIcon.Size) / 2;
+            GUI.DrawTexture(new Rect(rect.x + inset, rect.y + inset, GearIcon.Size, GearIcon.Size), GearIcon.Texture);
+            return pressed;
+        }
+
+        private void DrawSetup(float width)
+        {
+            if (_setupPage == Setup.Debug)
+            {
+                bool debug = Options.Debugging;
+                if (Check(debug, Loc.Story("SetupDebug"), width) != debug)
+                    _pending = () =>
+                    {
+                        Options.Debugging = !debug;
+                        // Вкладки «Планета» без отладки нет.
+                        if (debug && _page == Page.Planet) _page = Page.Forecast;
+                    };
+                Indented(Loc.Story("SetupDebugHint"), width);
+                return;
+            }
+
+            GUILayout.Label(Loc.Story("Place"), GUILayout.Width(width));
+            Indented(Loc.Story("PlaceHint"), width);
+            WindowPlace chosen = Options.Place;
+            float column = (width - TextIndent) / 2;
+            foreach (WindowPlace[] row in Places)
+            {
+                GUILayout.BeginHorizontal(GUILayout.Width(width));
+                GUILayout.Space(TextIndent);
+                foreach (WindowPlace place in row)
+                {
+                    WindowPlace picked = place;
+                    // Нажатие по уже выбранному ничего не меняет.
+                    if (Check(place == chosen, Loc.Story("Place" + place), column) && place != chosen)
+                        _pending = () => Options.Place = picked;
+                }
+                GUILayout.EndHorizontal();
+            }
+        }
+
+        private bool Check(bool on, string text, float width)
+            => GUILayout.Toggle(on, text, _skin.Toggle, GUILayout.Width(width));
+
+        private void Indented(string text, float width)
+        {
+            GUILayout.BeginHorizontal(GUILayout.Width(width));
+            GUILayout.Space(TextIndent);
+            GUILayout.Label(text, _skin.Note, GUILayout.Width(width - TextIndent));
+            GUILayout.EndHorizontal();
         }
 
         // Вкладки по ширине подписей, лишняя ширина поровну. Меряется жирным: открытая вкладка не должна обрезаться.
@@ -360,9 +474,7 @@ namespace KerbIgni
             else
             {
                 Section(width, "Route");
-                GUILayout.Label(Loc.Story(NavigatorInstalled ? "RouteHave" : "RouteOffer"), _skin.Paragraph, GUILayout.Width(width));
-                // Только открывает страницу в браузере: сам мод ничего не скачивает.
-                if (!NavigatorInstalled) NavigatorLink();
+                if (NavigatorInstalled) GUILayout.Label(Loc.Story("RouteHave"), _skin.Paragraph, GUILayout.Width(width));
                 Section(width, "Help3");
             }
         }
@@ -414,8 +526,14 @@ namespace KerbIgni
         private static bool _replacesSearched, _replaced;
         private static Func<bool> _replaces;
 
-        private static void NavigatorLink()
+        // Только в конце «Прогноза» и «Истории» (просьба автора 2026-12-28): строка под ползунками повторялась на каждой
+        // вкладке планеты и мешала настраивать.
+        private void DrawNavigatorOffer(float width)
         {
+            if (NavigatorInstalled) return;
+            _skin.Separator();
+            Section(width, "Navigator");
+            // Только открывает страницу в браузере: сам мод ничего не скачивает.
             if (GUILayout.Button(Loc.Story("RouteOpen"), GUILayout.ExpandWidth(false)))
                 Application.OpenURL("https://sergiuszpi.github.io/KerbNavigator/");
         }
@@ -441,11 +559,6 @@ namespace KerbIgni
                 else VolcanoTuner.Instance.DrawSeason();
             }
             else GUILayout.Label(Loc.Story("NoteFlight"), _skin.Paragraph, GUILayout.Width(width));
-
-            if (NavigatorInstalled) return;
-            _skin.Separator();
-            GUILayout.Label(Loc.Story("PlanetOffer"), _skin.Note, GUILayout.Width(width));
-            NavigatorLink();
         }
 
         private void DrawButtons()

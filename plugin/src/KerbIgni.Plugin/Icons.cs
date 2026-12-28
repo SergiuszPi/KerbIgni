@@ -48,6 +48,44 @@ namespace KerbIgni
         }
     }
 
+    /// <summary>Шестерёнка настроек в заголовке окна, тоже кодом (2026-12-28, образец - Kerb Navigator).</summary>
+    internal static class GearIcon
+    {
+        public const int Size = 18;
+
+        private const int Teeth = 8;
+        private const float Rim = 5.6f, Hole = 2.4f, ToothCentre = 6.5f, ToothHalfLength = 1.9f, ToothHalfWidth = 1.45f;
+        private static readonly Color Glyph = new Color(0.95f, 0.95f, 0.95f, 1f);
+        private static Texture2D _texture;
+
+        public static Texture2D Texture
+        {
+            get
+            {
+                if (_texture != null) return _texture;
+                _texture = new Texture2D(Size, Size, TextureFormat.ARGB32, false)
+                {
+                    wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear, hideFlags = HideFlags.HideAndDontSave
+                };
+                const float step = 2f * Mathf.PI / Teeth;
+                for (int x = 0; x < Size; x++)
+                    for (int y = 0; y < Size; y++)
+                    {
+                        var d = new Vector2(x + 0.5f - Size / 2f, y + 0.5f - Size / 2f);
+                        // Точка поворачивается к оси ближайшего зуба, и все зубья считаются одним.
+                        float axis = Mathf.Round(Mathf.Atan2(d.y, d.x) / step) * step;
+                        float cos = Mathf.Cos(axis), sin = Mathf.Sin(axis);
+                        float tooth = Mathf.Max(Mathf.Abs(d.x * cos + d.y * sin - ToothCentre) - ToothHalfLength,
+                            Mathf.Abs(d.y * cos - d.x * sin) - ToothHalfWidth);
+                        float distance = Mathf.Max(Mathf.Min(d.magnitude - Rim, tooth), Hole - d.magnitude);
+                        _texture.SetPixel(x, y, new Color(Glyph.r, Glyph.g, Glyph.b, Mathf.Clamp01(0.5f - distance)));
+                    }
+                _texture.Apply();
+                return _texture;
+            }
+        }
+    }
+
     /// <summary>
     /// Крестик закрытия в заголовке окна, тоже кодом (2026-12-25, образец - Kerb Navigator). Был глифом «×»: надпись
     /// центрирует строку шрифта, а знак умножения стоит в ней ниже середины, и крестик сидел в кнопке не по центру.
