@@ -36,6 +36,13 @@ static class P
     public const double SeaMinR = 10_000, SeaMaxR = 26_000;
     public const double SeaRingMin = 26, SeaRingMax = 62;
 
+    // Жерла с выбросами (2026-12-28): кальдеры по всей планете, днём гуще; у части кольца. Только цвет, рельеф не меняют.
+    public const int Vents = 230, VentRings = 22;
+    public const double VentMinR = 1_200, VentMaxR = 6_700;
+
+    // Ударные кратеры, градусы от подсолнечной точки: до первого их нет, после второго полная густота
+    public const double CratersFrom = 95, CratersFull = 135;
+
     // Рудные кратеры на ночной стороне
     // Малые разломы ночной стороны (2026-12-16): ночью нигде ничего не светилось. Дно ниже нуля, и их заливает океан:
     // свечение, шейдер лавы и разрушение там те же, что в морях. Длина и ширина залитого дна, м.
@@ -51,6 +58,12 @@ static class P
     public const double HotPlainTo = 65;           // дальше начинается граница дня и ночи
     public const double BeltCenter = 90, BeltHalfWidth = 14;
     public const double NightFrom = 115;
+
+    // Места для звездолёта KerbRelic: половины пятна корабля, м, и пределы под ним. KerbRelic на других телах берёт
+    // до 2 м от плоскости и до 5 градусов; здесь с запасом на рябь рельефа в 12 м (VertexSimplexHeight в Igni.cfg),
+    // которой в карте высот нет.
+    public const double ShipHalfLength = 90, ShipHalfWidth = 40;
+    public const double RuinsMaxGap = 1.5, RuinsMaxSlope = 4.5;
 
     public const int Seed = 1218;                  // меняет шум и расстановку кратеров
 }

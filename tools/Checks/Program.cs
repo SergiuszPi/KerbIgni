@@ -230,6 +230,47 @@ Report.Section("Места для корабля", () =>
         }
         Report.That(clear, $"строка {i + 1}: в 5 км лава");
     }
+
+    // Земля под самим кораблём, по карте высот, какой её видит игра. Пределы - как у KerbRelic на других телах: 2 м от
+    // плоскости и 5 градусов. 2026-12-28: список этого не проверял, и 44 места из 200 были неровнее.
+    PngMap land = PngMap.Read(Path.Combine(data, "Igni_height.png"));
+    double Ground(double lat, double lon)
+    {
+        double x = (lon + 180) / 360 * land.Width - 0.5, y = (90 - lat) / 180 * land.Height - 0.5;
+        int x0 = (int)Math.Floor(x), y0 = (int)Math.Floor(y);
+        double fx = x - x0, fy = y - y0;
+        double At(int px, int py) => -1000 + 8948.0 / 255 *
+            land.Data[(Math.Clamp(py, 0, land.Height - 1) * land.Width + (px % land.Width + land.Width) % land.Width) * land.Channels];
+        double top = At(x0, y0) * (1 - fx) + At(x0 + 1, y0) * fx, bottom = At(x0, y0 + 1) * (1 - fx) + At(x0 + 1, y0 + 1) * fx;
+        return top * (1 - fy) + bottom * fy;
+    }
+    for (int i = 1; i < lines.Length; i++)
+    {
+        double[] v = lines[i].Split(',').Select(s => double.Parse(s, CultureInfo.InvariantCulture)).ToArray();
+        const double perMeter = 180 / Math.PI / 180000;
+        double cos = Math.Cos(v[0] * Math.PI / 180), best = double.MaxValue, tilt = 0, low = double.MaxValue;
+        var heights = new double[13, 5];
+        for (int heading = 0; heading < 360; heading += 15)
+        {
+            double n = Math.Cos(heading * Math.PI / 180), e = Math.Sin(heading * Math.PI / 180), sum = 0, am = 0, aq = 0, cm = 0, cq = 0;
+            for (int a = 0; a < 13; a++)
+                for (int k = 0; k < 5; k++)
+                {
+                    double d = -90 + 15 * a, s = -40 + 20 * k;
+                    double h = Ground(v[0] + (d * n - s * e) * perMeter, v[1] + (d * e + s * n) * perMeter / cos);
+                    heights[a, k] = h;
+                    low = Math.Min(low, h);
+                    sum += h; am += h * d; aq += d * d; cm += h * s; cq += s * s;
+                }
+            double level = sum / 65, b = am / aq, c = cm / cq, worst = 0;
+            for (int a = 0; a < 13; a++)
+                for (int k = 0; k < 5; k++)
+                    worst = Math.Max(worst, Math.Abs(heights[a, k] - level - b * (-90 + 15 * a) - c * (-40 + 20 * k)));
+            if (worst < best) { best = worst; tilt = Math.Atan(Math.Sqrt(b * b + c * c)) * 180 / Math.PI; }
+        }
+        Report.That(low > 0, $"строка {i + 1}: под кораблём лава");
+        Report.That(best <= 2 && tilt <= 5, $"строка {i + 1}: под кораблём неровно, отклонение {best:F1} м, наклон {tilt:F1}");
+    }
 });
 
 Report.Section("Руда", () =>

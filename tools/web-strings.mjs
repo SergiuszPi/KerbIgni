@@ -33,7 +33,7 @@ export const T = {
 
     planetH: 'Three worlds on one map',
     planetP: 'Igni always turns the same face to Kerbol. So the day never ends on one side, the night never ends on the other, and the place to build a base is on the border.',
-    mapAlt: 'Color map of Igni: black and yellow day side with orange lava seas in the middle, grey twilight belt around it, dark night side at the edges',
+    mapAlt: 'Color map of Igni: a dark day side with sulfur fields, volcanic rings and lava seas in the middle, pale frost towards the night side at the edges',
     mapNote: 'The planet\'s color map from the mod files. The volcano is in the center.',
     night: 'Night side', nightP: 'Cold black rock, fields of frozen lava and craters rich in ore.',
     belt: 'Twilight belt', beltP: 'Neither hot nor cold, the safest place to land. The planet rocks slightly, so Kerbol stands over one half of the belt for half a year and over the other half for the rest.',
@@ -108,7 +108,7 @@ export const T = {
 
     planetH: 'Три мира на одной карте',
     planetP: 'Игни всегда повёрнута к Керболу одной стороной. Поэтому на одной половине не кончается день, на другой ночь, а базу лучше строить на границе.',
-    mapAlt: 'Карта цвета Игни: в середине чёрно-жёлтая дневная сторона с оранжевыми лавовыми морями, вокруг серый сумеречный пояс, по краям тёмная ночная сторона',
+    mapAlt: 'Карта цвета Игни: в середине тёмная дневная сторона с полями серы, кольцами вулканов и лавовыми морями, к ночной стороне по краям белёсый иней',
     mapNote: 'Карта цвета планеты из файлов мода. Вулкан в центре.',
     night: 'Ночная сторона', nightP: 'Холодный чёрный камень, поля застывшей лавы и кратеры, богатые рудой.',
     belt: 'Сумеречный пояс', beltP: 'Ни жарко, ни холодно, безопаснее всего садиться здесь. Планета слегка покачивается, поэтому полгода Кербол стоит над одной половиной пояса, полгода над другой.',
@@ -183,7 +183,7 @@ export const T = {
 
     planetH: 'Trzy światy na jednej mapie',
     planetP: 'Igni jest zawsze zwrócona do Kerbola tą samą stroną. Dlatego po jednej stronie nie kończy się dzień, po drugiej noc, a bazę najlepiej budować na granicy.',
-    mapAlt: 'Mapa barw Igni: pośrodku czarno-żółta strona dzienna z pomarańczowymi morzami lawy, wokół szary pas zmierzchu, na brzegach ciemna strona nocna',
+    mapAlt: 'Mapa barw Igni: pośrodku ciemna strona dzienna z polami siarki, pierścieniami wulkanów i morzami lawy, ku stronie nocnej na brzegach białawy szron',
     mapNote: 'Mapa barw planety z plików moda. Wulkan jest w środku.',
     night: 'Strona nocna', nightP: 'Zimna czarna skała, pola zastygłej lawy i kratery bogate w rudę.',
     belt: 'Pas zmierzchu', beltP: 'Ani gorąco, ani zimno, tu ląduje się najbezpieczniej. Planeta lekko się kołysze, więc przez pół roku Kerbol stoi nad jedną połową pasa, a przez pół roku nad drugą.',
@@ -258,7 +258,7 @@ export const T = {
 
     planetH: 'Drei Welten auf einer Karte',
     planetP: 'Igni wendet Kerbol immer dieselbe Seite zu. Auf der einen Hälfte endet deshalb der Tag nie, auf der anderen die Nacht, und eine Basis baut man am besten an der Grenze.',
-    mapAlt: 'Farbkarte von Igni: in der Mitte die schwarz-gelbe Tagseite mit orangefarbenen Lavameeren, ringsum der graue Dämmerungsgürtel, an den Rändern die dunkle Nachtseite',
+    mapAlt: 'Farbkarte von Igni: in der Mitte die dunkle Tagseite mit Schwefelfeldern, Vulkanringen und Lavameeren, zur Nachtseite hin an den Rändern blasser Reif',
     mapNote: 'Die Farbkarte des Planeten aus den Dateien der Mod. Der Vulkan liegt in der Mitte.',
     night: 'Nachtseite', nightP: 'Kaltes schwarzes Gestein, Felder aus erstarrter Lava und erzreiche Krater.',
     belt: 'Dämmerungsgürtel', beltP: 'Weder heiß noch kalt, hier landet man am sichersten. Der Planet schaukelt leicht, deshalb steht Kerbol ein halbes Jahr über der einen Hälfte des Gürtels und ein halbes Jahr über der anderen.',
@@ -333,7 +333,7 @@ export const T = {
 
     planetH: 'Trois mondes sur une carte',
     planetP: 'Igni présente toujours la même face à Kerbol. D\'un côté le jour ne finit jamais, de l\'autre c\'est la nuit, et c\'est à la frontière qu\'il vaut mieux bâtir une base.',
-    mapAlt: 'Carte des couleurs d\'Igni : au centre le côté jour noir et jaune avec ses mers de lave orange, autour la ceinture crépusculaire grise, sur les bords le côté nuit sombre',
+    mapAlt: 'Carte des couleurs d\'Igni : au centre le côté jour sombre avec ses champs de soufre, ses anneaux volcaniques et ses mers de lave, vers le côté nuit, sur les bords, un givre blanchâtre',
     mapNote: 'Carte des couleurs de la planète, tirée des fichiers du mod. Le volcan est au centre.',
     night: 'Côté nuit', nightP: 'Roche noire et froide, champs de lave figée et cratères riches en minerai.',
     belt: 'Ceinture crépusculaire', beltP: 'Ni chaud ni froid : c\'est l\'endroit le plus sûr pour se poser. La planète se balance légèrement, si bien que Kerbol éclaire une moitié de la ceinture pendant une demi-année, puis l\'autre.',
@@ -408,7 +408,7 @@ export const T = {
 
     planetH: 'Tres mundos en un mapa',
     planetP: 'Igni muestra siempre la misma cara a Kerbol. Por eso en un lado el día no termina nunca, en el otro no termina la noche, y lo mejor es construir la base en la frontera.',
-    mapAlt: 'Mapa de color de Igni: en el centro, el lado diurno negro y amarillo con mares de lava naranja; alrededor, el cinturón crepuscular gris; en los bordes, el lado nocturno oscuro',
+    mapAlt: 'Mapa de color de Igni: en el centro, el lado diurno oscuro con campos de azufre, anillos volcánicos y mares de lava; hacia el lado nocturno, en los bordes, escarcha blanquecina',
     mapNote: 'Mapa de color del planeta, sacado de los archivos del mod. El volcán está en el centro.',
     night: 'Lado nocturno', nightP: 'Roca negra y fría, campos de lava solidificada y cráteres ricos en mineral.',
     belt: 'Cinturón crepuscular', beltP: 'Ni calor ni frío: es el lugar más seguro para aterrizar. El planeta se balancea un poco, así que Kerbol está medio año sobre una mitad del cinturón y medio año sobre la otra.',
@@ -483,7 +483,7 @@ export const T = {
 
     planetH: 'Tre mondi su una mappa',
     planetP: 'Igni rivolge a Kerbol sempre la stessa faccia. Perciò da un lato il giorno non finisce mai, dall\'altro non finisce la notte, e la base conviene costruirla sul confine.',
-    mapAlt: 'Mappa dei colori di Igni: al centro il lato diurno nero e giallo con mari di lava arancioni, intorno la grigia cintura crepuscolare, ai bordi lo scuro lato notturno',
+    mapAlt: 'Mappa dei colori di Igni: al centro il lato diurno scuro con campi di zolfo, anelli vulcanici e mari di lava, verso il lato notturno, ai bordi, una brina biancastra',
     mapNote: 'Mappa dei colori del pianeta, presa dai file della mod. Il vulcano è al centro.',
     night: 'Lato notturno', nightP: 'Roccia nera e fredda, campi di lava solidificata e crateri ricchi di minerale.',
     belt: 'Cintura crepuscolare', beltP: 'Né caldo né freddo: è il posto più sicuro per atterrare. Il pianeta dondola leggermente, quindi Kerbol sta per mezzo anno sopra una metà della cintura e per mezzo anno sopra l\'altra.',
@@ -558,7 +558,7 @@ export const T = {
 
     planetH: 'Três mundos em um mapa',
     planetP: 'Igni mostra sempre a mesma face a Kerbol. Por isso, de um lado o dia nunca acaba, do outro a noite nunca acaba, e o melhor lugar para uma base é a fronteira.',
-    mapAlt: 'Mapa de cores de Igni: no centro, o lado diurno preto e amarelo com mares de lava laranja; em volta, o cinturão de crepúsculo cinza; nas bordas, o lado noturno escuro',
+    mapAlt: 'Mapa de cores de Igni: no centro, o lado diurno escuro com campos de enxofre, anéis vulcânicos e mares de lava; rumo ao lado noturno, nas bordas, geada esbranquiçada',
     mapNote: 'Mapa de cores do planeta, tirado dos arquivos do mod. O vulcão fica no centro.',
     night: 'Lado noturno', nightP: 'Rocha negra e fria, campos de lava solidificada e crateras ricas em minério.',
     belt: 'Cinturão de crepúsculo', beltP: 'Nem calor nem frio: é o lugar mais seguro para pousar. O planeta balança de leve, então Kerbol fica meio ano sobre uma metade do cinturão e meio ano sobre a outra.',
@@ -633,7 +633,7 @@ export const T = {
 
     planetH: '一枚の地図に三つの世界',
     planetP: 'イグニはいつも同じ面をケルボルに向けています。片側では昼が終わらず、反対側では夜が終わりません。基地を建てるなら、その境目です。',
-    mapAlt: 'イグニのカラーマップ。中央にオレンジ色の溶岩の海がある黒と黄色の昼側、その周りに灰色の薄明の帯、両端に暗い夜側',
+    mapAlt: 'イグニのカラーマップ。中央に硫黄の原と火山の輪、溶岩の海がある暗い昼側、両端の夜側に向かって白っぽい霜',
     mapNote: 'MODのファイルにある惑星のカラーマップ。中央が火山です。',
     night: '夜側', nightP: '冷たい黒い岩、固まった溶岩の原、鉱石の豊富なクレーター。',
     belt: '薄明の帯', beltP: '暑くも寒くもなく、最も安全に着陸できる場所です。惑星がわずかに揺れるため、ケルボルは半年ごとに帯の片側ずつを照らします。',
@@ -708,7 +708,7 @@ export const T = {
 
     planetH: '一张地图，三个世界',
     planetP: '伊格尼始终以同一面朝向凯博尔。所以一面永远是白天，另一面永远是黑夜，而建基地最好选在交界处。',
-    mapAlt: '伊格尼的颜色贴图：中间是黑黄相间、遍布橙色熔岩海的向阳面，周围是灰色的暮光带，两侧边缘是黑暗的背阳面',
+    mapAlt: '伊格尼的颜色贴图：中间是分布着硫磺地、火山环和熔岩海的暗色向阳面，两侧通向背阳面处是发白的霜',
     mapNote: '模组文件中的行星颜色贴图。火山位于正中。',
     night: '背阳面', nightP: '寒冷的黑色岩石、凝固的熔岩原和富含矿石的陨石坑。',
     belt: '暮光带', beltP: '不冷不热，是最安全的着陆地点。行星会微微摇晃，所以凯博尔半年照着暮光带的一半，半年照着另一半。',

@@ -14,8 +14,8 @@ namespace KerbIgni
         public const int Order = 61;
 
         // Средние цвета карты (SurfaceColor в tools/MapGen/Program.cs): по ним видно, сколько в точке серы.
-        private static readonly Color Basalt = new Color(10 / 255f, 9 / 255f, 9 / 255f);
-        private static readonly Color Sulfur = new Color(205 / 255f, 172 / 255f, 30 / 255f);
+        private static readonly Color Basalt = new Color(34 / 255f, 28 / 255f, 24 / 255f);
+        private static readonly Color Sulfur = new Color(198 / 255f, 172 / 255f, 66 / 255f);
 
         private Simplex _noise;
 
@@ -30,7 +30,7 @@ namespace KerbIgni
         {
             Color c = data.vertColor;
             float red = Mathf.Max(c.r, 0.001f);
-            // Только переход базальт - сера: ржавчина и жилы лавы краснее, ночная сторона синее.
+            // Только переход базальт - сера: выбросы и бурые пятна краснее, ночная сторона синее.
             float hue = Mathf.Clamp01((c.g / red - 0.64f) / 0.08f) * Mathf.Clamp01((0.68f - c.b / red) / 0.1f);
             float amount = Mathf.Clamp01((c.r - Basalt.r) / (Sulfur.r - Basalt.r));
             if (hue <= 0 || amount <= 0) return;

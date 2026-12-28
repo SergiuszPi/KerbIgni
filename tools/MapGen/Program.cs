@@ -83,6 +83,8 @@ class World
     readonly double riftHalfAngle;
     Vector3[] seaDir;
     double[] seaR;
+    // Жерла: тёмные кальдеры. Ring: 0 без выбросов, 1 светлое кольцо, 2 рыжее, 3 главный вулкан
+    readonly List<(Vector3 Dir, double R, int Ring)> vents = new();
     readonly List<(Vector3 Dir, double R)> ore = new();
     readonly List<(Vector3 C, Vector3 T, Vector3 N, double Half, double Width)> nightRifts = new();
 
@@ -133,6 +135,7 @@ class World
         seaDir = seaList.Select(s => s.Dir).ToArray();
         foreach (var s in seaList) Console.WriteLine($"Море: широта {Math.Asin(s.Dir.Y) / M.Deg:F1}, долгота {Math.Atan2(s.Dir.Z, s.Dir.X) / M.Deg:F1}, радиус {s.R / 1000:F0} км");
         seaR = seaList.Select(s => s.R).ToArray();
+        MakeVents();
         while (ore.Count < P.OreCraters)
         {
             var d = M.Dir(Math.Asin(rng.NextDouble() * 1.6 - 0.8) / M.Deg, rng.NextDouble() * 360 - 180);
@@ -156,6 +159,71 @@ class World
             nightRifts.Add((d, t, Vector3.Cross(d, t), half, width));
             Console.WriteLine($"Разлом ночи: широта {Math.Asin(d.Y) / M.Deg:F1}, долгота {Math.Atan2(d.Z, d.X) / M.Deg:F1}, длина {2 * half * P.Radius / 1000:F0} км");
         }
+    }
+
+    // Своё зерно: жерла не двигают моря, рудные кратеры и разломы.
+    void MakeVents()
+    {
+        vents.Add((sun, 8_000, 3));
+        var rng = new Random(P.Seed + 7);
+        var rings = new List<Vector3>();
+        while (vents.Count < P.Vents)
+        {
+            var d = M.Dir(Math.Asin(rng.NextDouble() * 2 - 1) / M.Deg, rng.NextDouble() * 360 - 180);
+            double th = M.Angle(d, sun) / M.Deg;
+            if (th > 100 && rng.NextDouble() < 0.8) continue;
+            double r = P.VentMinR + (P.VentMaxR - P.VentMinR) * Math.Pow(rng.NextDouble(), 3);
+            int ring = 0;
+            if (th < 95 && th > 25 && rings.Count < P.VentRings && rng.NextDouble() < 0.2 && rings.All(o => M.Angle(o, d) * P.Radius > 45_000))
+            {
+                ring = rings.Count % 4 == 3 ? 2 : 1;
+                rings.Add(d);
+            }
+            vents.Add((d, r, ring));
+        }
+    }
+
+    // Расстояние до моря с поправкой на его размер, вытянутость и изгиб берега: сравнивается с seaR.
+    // 2026-12-28: все моря были круглыми и почти одного размера.
+    double SeaDist(Vector3 v, int s)
+    {
+        if (Vector3.Dot(v, seaDir[s]) < 0.7f) return 1e9;
+        double size = 0.45 + 1.2 * Math.Pow(Noise.Hash(s, 1, 2, 99), 1.6), elong = 1 + 1.6 * Noise.Hash(s, 3, 4, 99),
+               turn = Noise.Hash(s, 5, 6, 99) * Math.PI;
+        var w = Vector3.Normalize(v + 0.09f * new Vector3((float)noise.Fbm(v.X + 71 + s, v.Y, v.Z, 3, 7),
+            (float)noise.Fbm(v.X, v.Y + 71 + s, v.Z, 3, 7), (float)noise.Fbm(v.X, v.Y, v.Z + 71 + s, 3, 7)));
+        var e1 = Vector3.Normalize(Vector3.Cross(new Vector3(0, 1, 0), seaDir[s]));
+        var e2 = Vector3.Cross(seaDir[s], e1);
+        var a1 = e1 * (float)Math.Cos(turn) + e2 * (float)Math.Sin(turn);
+        var a2 = Vector3.Cross(seaDir[s], a1);
+        double x = Vector3.Dot(w, a1), y = Vector3.Dot(w, a2);
+        return Math.Sqrt(x * x / elong + y * y * elong) * P.Radius / size;
+    }
+
+    // Озёра под коркой: моря и озеро в кратере главного вулкана
+    bool IsPool(int i, Biome b) => b == Biome.LavaSeas || (b == Biome.VolcanoCrater && Hgt[i] < P.LavaLakeLevel - 50);
+
+    // Жар открытой лавы 0..1: берег под коркой, дальше озёра и жилы. У каждого моря своя доля открытого: одинаковые
+    // моря читались как наклейки (2026-12-28).
+    double PoolHeat(int i, Vector3 v, Biome b)
+    {
+        bool crater = b == Biome.VolcanoCrater;
+        double open = 1;
+        if (!crater)
+        {
+            int near = 0;
+            for (int s = 1; s < seaDir.Length; s++)
+                if (SeaDist(v, s) / seaR[s] < SeaDist(v, near) / seaR[near]) near = s;
+            open = Noise.Hash(near, 7, 3, 55);
+        }
+        double depth = M.Clamp01(crater ? (P.LavaLakeLevel - Hgt[i]) / 300 : -Hgt[i] / 380);
+        double lake = M.Smooth(-0.35, 0.6, noise.Fbm(v.X, v.Y + 31, v.Z, 3, 24) + 0.5 * (open - 0.45));
+        double island = M.Smooth(-0.05, 0.22, noise.Fbm(v.X + 9, v.Y, v.Z + 9, 4, 55));
+        double crackle = 1 - M.Smooth(0, 0.11, Math.Abs(noise.Fbm(v.X + 21, v.Y, v.Z, 3, 48)));
+        double heat = Math.Max(lake * depth * depth * 0.92 * (1 - 0.6 * island), crackle * (0.5 + 0.3 * open));
+        // Кратер мал: по общему рисунку он весь оказался бы под коркой, а это озеро должно светиться.
+        if (crater) heat = Math.Max(heat, depth * 0.9 * (1 - 0.6 * island));
+        return M.Clamp01(heat);
     }
 
     Vector3 PixelDir(int x, int y, out double lat, out double lon)
@@ -261,7 +329,7 @@ class World
         // Лавовые моря: чаши с неровным берегом
         for (int s = 0; s < seaDir.Length; s++)
         {
-            double ds = M.Angle(v, seaDir[s]) * P.Radius;
+            double ds = SeaDist(v, s);
             if (ds > seaR[s] * 1.9) continue;
             // Заливы и мысы трёх масштабов (2026-12-16): с одним крупным шумом моря с высоты были одинаковыми кругами.
             double r = seaR[s] * (1 + 0.34 * noise.Fbm(v.X + s * 11, v.Y, v.Z, 4, 9) + 0.30 * noise.Fbm(v.X, v.Y + s * 7, v.Z, 4, 28)
@@ -341,7 +409,7 @@ class World
     // Ячейки сетки на сфере, в каждой не больше одного кратера; на дневной стороне их меньше: лава залила старые.
     double Craters(Vector3 v, double thDeg)
     {
-        double density = M.Lerp(0.3, 1.0, M.Smooth(60, 120, thDeg));
+        double density = CraterDensity(thDeg);
         double sum = 0;
         double[] cellM = { 44_000, 17_000, 7_000 };
         for (int sc = 0; sc < cellM.Length; sc++)
@@ -369,6 +437,10 @@ class World
         return sum;
     }
 
+    // Ударные кратеры остались только ночью (2026-12-28): где идёт лава, старые кратеры она залила, и с кратерами пояс
+    // выглядел как Муна.
+    static double CraterDensity(double thDeg) => M.Smooth(P.CratersFrom, P.CratersFull, thDeg);
+
     // Трещины на лаве и корке: 0..1, тонкие жилы
     double Crack(Vector3 v)
     {
@@ -388,27 +460,20 @@ class World
         switch (b)
         {
             case Biome.LavaSeas: return 1;
-            case Biome.VolcanoCrater: return h < P.LavaLakeLevel - 50 ? 1 : 0.45 * crack[i];
-            case Biome.Rift: return h < 100 ? 1 : 0.6 * crack[i] * (1 - riftTt[i]);
-            case Biome.VolcanoSlopes: return 0.6 * crack[i];
-            case Biome.HotPlain: return 0.30 * crack[i] * M.Smooth(60, 22, theta[i]); // жилы только вокруг вулкана
+            case Biome.VolcanoCrater: return h < P.LavaLakeLevel - 50 ? 1 : 0;
+            case Biome.Rift: return h < 100 ? 1 : 0;
             default: return 0;
         }
     }
 
-    // Доля раскалённой лавы в пикселе 0..1 без учёта жара: основа цвета и свечения. Жидкая лава (моря, озеро в кратере,
-    // дно разлома) у берега покрыта коркой, к середине светится сильнее; корка рвётся жилами двух масштабов.
-    // Прочая лава - только трещины. 2026-12-15: раньше море было сплошным оранжевым пятном.
+    // Доля раскалённой лавы в пикселе 0..1 без учёта жара: основа цвета и свечения. Моря и озеро в кратере рисует
+    // PoolHeat; дно разломов у берега покрыто коркой, к середине светится сильнее, корка рвётся жилами двух масштабов.
     double Molten(int i, Vector3 v, Biome b)
     {
-        double L = lava[i];
-        if (L <= 0) return 0;
+        if (lava[i] <= 0) return 0;
+        if (!IsNightRift(i) && IsPool(i, b)) return PoolHeat(i, v, b);
         double h = Hgt[i];
-        double depth;
-        if (IsNightRift(i)) depth = M.Clamp01(-h / 150);
-        else if (b == Biome.LavaSeas || (b == Biome.Rift && h < 100)) depth = M.Clamp01(-h / 350);
-        else if (b == Biome.VolcanoCrater && h < P.LavaLakeLevel - 50) depth = M.Clamp01((P.LavaLakeLevel - h) / 300);
-        else return M.Clamp01(crack[i] * L * 1.3);
+        double depth = M.Clamp01(-h / (IsNightRift(i) ? 150 : 350));
 
         double f1 = noise.Fbm(v.X + 21, v.Y, v.Z, 3, 55);
         double f2 = noise.Fbm(v.X, v.Y + 21, v.Z, 2, 170);
@@ -422,7 +487,7 @@ class World
     // Яркость от кратеров (множитель около 1): дно темнее, кромка светлее; у свежих кратеров светлый ореол и лучи.
     double CraterAlbedo(Vector3 v, double thDeg)
     {
-        double density = M.Lerp(0.3, 1.0, M.Smooth(60, 120, thDeg));
+        double density = CraterDensity(thDeg);
         double m = 1;
         double[] cellM = { 44_000, 17_000, 7_000 };
         for (int sc = 0; sc < cellM.Length; sc++)
@@ -529,115 +594,150 @@ class World
         PrintStats();
     }
 
+    // Окраска (2026-12-28, вариант В, выбран автором по картинке): тёмный базальт с приглушённой серой, кольца выбросов
+    // вокруг жерл, тёмные кальдеры, моря под коркой с открытыми озёрами и белёсый иней на холоде. Было: лимонные пятна
+    // на чёрном и одинаковые оранжевые моря, рядом со снимком Ио они читались как наклейки.
+    // Землю вблизи по этим цветам перерисовывает SurfaceLayer.shader: сера там узнаётся по тону.
     (byte R, byte G, byte B) SurfaceColor(int i, Vector3 v, double nz)
     {
-        var b = biome[i];
-        double n1 = noise.Fbm(v.X + 50, v.Y, v.Z, 5, 16) * 0.5 + 0.5;
-        double n2 = noise.Fbm(v.X, v.Y + 50, v.Z, 3, 90) * 0.5 + 0.5;
-        (double r, double g, double bl) base_ = b switch
-        {
-            Biome.VolcanoCrater => (60, 30, 25),
-            Biome.VolcanoSlopes => (70, 45, 38),
-            Biome.LavaSeas => (45, 22, 16),
-            Biome.HotPlain => (10, 9, 9),
-            Biome.Rift => (55, 38, 36),
-            Biome.MountainBelt => (100, 92, 86),
-            Biome.TwilightValleys => (92, 76, 66),
-            Biome.NightPlain => (52, 52, 58),
-            Biome.FrozenLava => (24, 24, 30),
-            Biome.OreCraters => (96, 78, 52),
-            _ => (128, 128, 128),
-        };
-        // Равнины переходят друг в друга плавно по углу от подсолнечной точки, без шва по границе биомов
-        if (b == Biome.HotPlain || b == Biome.MountainBelt || b == Biome.TwilightValleys || b == Biome.NightPlain || b == Biome.FrozenLava)
-        {
-            double th = theta[i];
-            double kb = M.Smooth(62, 82, th), kn = M.Smooth(104, 122, th);
-            (double r, double g, double bl) day = (10, 9, 9), belt = (100, 92, 86), night = (52, 52, 58);
-            double r0 = M.Lerp(M.Lerp(day.r, belt.r, kb), night.r, kn), g0 = M.Lerp(M.Lerp(day.g, belt.g, kb), night.g, kn),
-                   b0 = M.Lerp(M.Lerp(day.bl, belt.bl, kb), night.bl, kn);
-            // 2026-12-15: тёмные пятна застывшей лавы были с резким краем по границе биома (мультяшно); теперь мягкий переход по тому же шуму
-            double kf = M.Smooth(0.04, 0.22, noise.Fbm(v.X + 7, v.Y, v.Z, 4, 5)) * kn;
-            r0 = M.Lerp(r0, 24, kf); g0 = M.Lerp(g0, 24, kf); b0 = M.Lerp(b0, 30, kf);
-            base_ = (r0, g0, b0);
-        }
-        else if (b == Biome.VolcanoSlopes)
-        {
-            double k = M.Smooth(0.4, 1.0, theta[i] * M.Deg * P.Radius / P.VolcanoBaseR);
-            base_ = (M.Lerp(16, 10, k), M.Lerp(11, 9, k), M.Lerp(10, 9, k));
-        }
-        // Дневной базальт (2026-12-16): рыжая равнина читалась как Дюна. Изредка на нём ржавые пятна.
-        bool dayLand = b == Biome.HotPlain || b == Biome.VolcanoSlopes || b == Biome.MountainBelt || b == Biome.TwilightValleys;
-        if (dayLand)
-        {
-            double rust = M.Smooth(0.12, 0.34, noise.Fbm(v.X + 140, v.Y, v.Z, 4, 6)) * M.Smooth(95, 60, theta[i]) * 0.6;
-            base_ = (M.Lerp(base_.r, 40, rust), M.Lerp(base_.g, 20, rust), M.Lerp(base_.bl, 14, rust));
-        }
-        // крупные пятна: базальт темнее и бурее, пыль светлее и жёлтее
-        double big = noise.Fbm(v.X + 90, v.Y, v.Z, 4, 2.2) * 0.5 + 0.5;
-        base_ = (base_.r * (0.80 + 0.40 * big), base_.g * (0.82 + 0.34 * big), base_.bl * (0.88 + 0.20 * big));
-        double shade = (0.75 + 0.5 * n1) * (0.9 + 0.2 * n2) * (0.65 + 0.35 * nz);
-        double r = base_.r * shade, g = base_.g * shade, bl = base_.bl * shade;
+        var bm = biome[i];
+        double th = theta[i];
+        double lat = Math.Asin(Math.Clamp(v.Y, -1f, 1f)) / M.Deg;
+        double wx = v.X + 0.12 * noise.Fbm(v.X + 17, v.Y, v.Z, 4, 6), wy = v.Y + 0.12 * noise.Fbm(v.X, v.Y + 17, v.Z, 4, 6),
+               wz = v.Z + 0.12 * noise.Fbm(v.X, v.Y, v.Z + 17, 4, 6);
+        double a = noise.Fbm(wx + 210, wy, wz, 5, 2.6), c2 = noise.Fbm(wx, wy, wz + 210, 5, 9);
+        double fine = noise.Fbm(v.X, v.Y + 90, v.Z, 4, 55);
 
-        // Руда в рудных кратерах и в середине разлома - рыжеватая
-        if (b == Biome.OreCraters || (b == Biome.Rift && riftTt[i] > 0.3 && Hgt[i] > 100))
+        // Базальт и поля серы: бурый налёт, охра, жёлтый; отдельно рыжие пятна.
+        double r = 34, g = 28, b = 24;
+        Mix(ref r, ref g, ref b, 92, 62, 26, M.Smooth(-0.14, 0.14, a + 0.3 * fine));
+        Mix(ref r, ref g, ref b, 160, 124, 34, M.Smooth(0.03, 0.24, a + 0.3 * fine));
+        Mix(ref r, ref g, ref b, 198, 172, 66, M.Smooth(0.18, 0.36, a + 0.2 * fine));
+        Mix(ref r, ref g, ref b, 112, 54, 30, M.Smooth(0.12, 0.32, c2 + 0.3 * fine) * 0.8);
+        // К полюсам бурее
+        Mix(ref r, ref g, ref b, 70, 42, 30, M.Smooth(40, 72, Math.Abs(lat) + 14 * c2) * 0.8);
+
+        double dark = Vents(v, ref r, ref g, ref b);
+
+        // Ночь: тёмная порода с пятнами застывшей лавы, переход плавный
+        double night = M.Smooth(88, 122, th + 10 * c2);
+        double frozen = M.Smooth(0.04, 0.22, noise.Fbm(v.X + 7, v.Y, v.Z, 4, 5));
+        Mix(ref r, ref g, ref b, M.Lerp(56, 28, frozen), M.Lerp(55, 28, frozen), M.Lerp(62, 34, frozen), night);
+
+        double grain = 1 + 0.10 * noise.Fbm(v.X + 3, v.Y, v.Z + 8, 3, 180) + 0.08 * fine;
+        double k = grain * CraterAlbedo(v, th) * (0.65 + 0.35 * nz);
+        r *= k; g *= k; b *= k;
+
+        // Белёсый иней: газ из жерл замерзает там, где холодно. У границы пятнами, ночью тоньше, к полюсам раньше.
+        double cold = M.Smooth(62, 112, th + 0.25 * Math.Max(0, Math.Abs(lat) - 40));
+        double patch = noise.Fbm(wx + 400, wy, wz, 5, 5) + 0.45 * fine + 0.3 * noise.Fbm(wx, wy + 400, wz, 3, 18);
+        double frost = M.Smooth(0.55, -0.35, (1 - cold * 0.75) * 0.75 - 0.12 - patch) * M.Smooth(78, 100, th);
+        Mix(ref r, ref g, ref b, 188 * k, 192 * k, 198 * k, frost * cold * (dark > 0.5 ? 0.15 : 0.8) * (1 - 0.3 * M.Smooth(105, 145, th)));
+
+        // Руда: рудные кратеры и середина разлома рыжеватые, их ищут по карте
+        if (bm == Biome.OreCraters) Mix(ref r, ref g, ref b, 150 * grain, 104 * grain, 52 * grain, 0.6);
+        // Сухая часть разлома тёмная по всей длине: под инеем и выбросами его было не видно.
+        if (bm == Biome.Rift && Hgt[i] >= 100) Mix(ref r, ref g, ref b, riftTt[i] > 0.3 ? 92 : 66, riftTt[i] > 0.3 ? 50 : 36, 30, 0.75);
+
+        if (bm == Biome.HotPlain) SeaHalo(v, ref r, ref g, ref b);
+
+        double mk = Molten(i, v, bm);
+        if (IsNightRift(i))
         {
-            r *= 1.15; g *= 1.0; bl *= 0.8;
+            double t = M.Clamp01(mk * 0.95);
+            Mix(ref r, ref g, ref b, 190 + 65 * t, 48 + 140 * t * t, 14, M.Smooth(0, 0.18, t));
         }
-
-        // Осадки серы (решено автором 2026-12-16): жёлтые пятна, гуще у вулкана и разлома, к границе дня и ночи сходят
-        // на нет. Лава ниже их закрывает.
-        if (dayLand) Sulfur(v, theta[i], shade, ref r, ref g, ref bl);
-
-        // 2026-12-15, автор: с орбиты Игни мультяшнее Муны. Причины в цвете: плоское оранжевое пятно лавы с резким краем,
-        // ровный базальт без зерна, кратеры не видны без освещения. Поэтому: мелкое зерно, кратеры с тёмным дном,
-        // светлым краем и лучами у свежих, а лава ниже - корка по краю и живая середина.
-        double grain = 1 + 0.11 * noise.Fbm(v.X + 3, v.Y, v.Z + 8, 3, 260) + 0.07 * noise.Fbm(v.X, v.Y + 9, v.Z, 2, 650);
-        double ca = CraterAlbedo(v, theta[i]);
-        r *= grain * ca; g *= grain * ca; bl *= grain * ca;
-
-        double mk = Molten(i, v, b);
-        if (mk > 0)
+        else if (IsPool(i, bm))
         {
-            // Лава: от тёмно-красной корки к оранжевой и жёлтой середине жил
-            double heat = IsNightRift(i) ? 1 : 0.6 + 0.4 * Heat(theta[i]);
-            double t = M.Clamp01(mk * heat * 0.95);
-            double lr, lg, lb;
-            if (t < 0.5) { double u = t / 0.5; lr = M.Lerp(r, 190, u); lg = M.Lerp(g, 48, u); lb = M.Lerp(bl, 12, u); }
-            else { double u = (t - 0.5) / 0.5; lr = M.Lerp(190, 255, u); lg = M.Lerp(48, 175 + 40 * n2, u); lb = M.Lerp(12, 45, u * u); }
-            double a = M.Smooth(0.0, 0.18, t);
-            r = M.Lerp(r, lr, a); g = M.Lerp(g, lg, a); bl = M.Lerp(bl, lb, a);
+            // Под коркой почти чёрное. Шейдер лавы по яркости этой карты решает, где озеро открыто.
+            Mix(ref r, ref g, ref b, 32, 20, 15, 0.97);
+            Mix(ref r, ref g, ref b, 138, 34, 10, M.Smooth(0.02, 0.42, mk));
+            Mix(ref r, ref g, ref b, 214, 78, 14, M.Smooth(0.35, 0.72, mk));
+            Mix(ref r, ref g, ref b, 250, 148, 34, M.Smooth(0.68, 0.95, mk));
         }
-        return ((byte)Math.Clamp(r, 0, 255), (byte)Math.Clamp(g, 0, 255), (byte)Math.Clamp(bl, 0, 255));
+        else if (bm == Biome.Rift && Hgt[i] < 100)
+        {
+            double vein = M.Smooth(0.78, 1.0, mk);
+            Mix(ref r, ref g, ref b, 32, 20, 15, 0.97);
+            Mix(ref r, ref g, ref b, 200, 66, 20, M.Smooth(0.25, 0.8, mk) * 0.7);
+            Mix(ref r, ref g, ref b, 235, 100 + 60 * vein, 24, vein * 0.95);
+        }
+        return ((byte)Math.Clamp(r, 0, 255), (byte)Math.Clamp(g, 0, 255), (byte)Math.Clamp(b, 0, 255));
     }
 
-    // Слои от края к середине: бурый налёт, охра, жёлтый. Было (2026-12-16) два ровных цвета с резким краем, и с
-    // высоты пятна читались наклейками; белёсые середины из первой пробы автор отверг: не похоже на серу.
-    void Sulfur(Vector3 v, double th, double shade, ref double r, ref double g, ref double bl)
+    static void Mix(ref double r, ref double g, ref double b, double cr, double cg, double cb, double k)
     {
-        double near = Math.Max(M.Smooth(50, 20, th), M.Smooth(30_000, 8_000, M.Angle(v, riftC) * P.Radius));
-        double reach = M.Smooth(100, 75, th);
-        // Координаты чуть изогнуты шумом: край пятна тянется языками.
-        double wx = v.X + 0.015 * noise.Fbm(v.X + 17, v.Y, v.Z, 4, 14), wy = v.Y + 0.015 * noise.Fbm(v.X, v.Y + 17, v.Z, 4, 14),
-               wz = v.Z + 0.015 * noise.Fbm(v.X, v.Y, v.Z + 17, 4, 14);
-        double fine = noise.Fbm(v.X, v.Y + 90, v.Z, 4, 70);
-        double field = noise.Fbm(wx + 200, wy, wz, 5, 8) + 0.35 * noise.Fbm(wx, wy + 200, wz, 3, 45) + 0.03 * fine + 0.08 * near;
-        // Мелкие пятна по 1-2 км (2026-12-16): крупные поля с земли почти не встречались.
-        double spots = noise.Fbm(wx, wy, wz + 200, 2, 110) + 0.6 * M.Smooth(-0.3, 0.2, field) - 0.6;
-        double f = Math.Max(field, spots - 0.01);
+        k = M.Clamp01(k);
+        r = M.Lerp(r, cr, k); g = M.Lerp(g, cg, k); b = M.Lerp(b, cb, k);
+    }
 
-        double outR = r, outG = g, outB = bl;
-        void Layer(double cr, double cg, double cb, double k)
+    // Кальдеры и выбросы вокруг них. Возвращает, насколько точка внутри тёмного жерла: на нём инея нет.
+    double Vents(Vector3 v, ref double r, ref double g, ref double b)
+    {
+        double dark = 0;
+        foreach (var s in vents)
         {
-            k *= reach;
-            outR = M.Lerp(outR, cr * shade, k); outG = M.Lerp(outG, cg * shade, k); outB = M.Lerp(outB, cb * shade, k);
+            double reach = s.Ring == 3 ? 140_000 : s.Ring > 0 ? 34_000 : s.R * 2.2;
+            if (Vector3.Dot(v, s.Dir) < Math.Cos(reach / P.Radius)) continue;
+            double wob = 1 + 0.45 * noise.Fbm(v.X + 33, v.Y, v.Z, 3, 45) + 0.25 * noise.Fbm(v.X, v.Y + 33, v.Z, 2, 130);
+            double side = M.Smooth(-0.35, 0.3, noise.Fbm(v.X + 87, v.Y, v.Z, 3, 7));
+            if (s.Ring > 0)
+            {
+                // Кольца изогнуты шумом, иначе выходят мишени.
+                var vw = Vector3.Normalize(v + 0.055f * new Vector3((float)noise.Fbm(v.X + 51, v.Y, v.Z, 4, 9),
+                    (float)noise.Fbm(v.X, v.Y + 51, v.Z, 4, 9), (float)noise.Fbm(v.X, v.Y, v.Z + 51, 4, 9)));
+                double dist = M.Angle(vw, s.Dir) * P.Radius;
+                double power = 0.75 + 0.35 * Noise.Hash((int)s.R, s.Ring, 3, 11);
+                if (s.Ring == 1)
+                {
+                    double q = dist * (0.85 + 0.15 * wob) / (17_000 + s.R * 1.6);
+                    Mix(ref r, ref g, ref b, 240, 226, 150, M.Bell(q, 0.95, 0.24) * 0.95 * power * (0.55 + 0.45 * side));
+                    Mix(ref r, ref g, ref b, 236, 232, 210, M.Smooth(0.85, 0.15, q) * 0.5 * power);
+                    Mix(ref r, ref g, ref b, 128, 108, 50, M.Bell(q, 1.45, 0.25) * 0.55 * power);
+                }
+                else if (s.Ring == 2)
+                {
+                    double q = dist * (0.8 + 0.2 * wob) / 24_000;
+                    Mix(ref r, ref g, ref b, 190, 70, 34, M.Bell(q, 1.0, 0.35) * 0.6 * side);
+                    Mix(ref r, ref g, ref b, 230, 200, 110, M.Smooth(0.7, 0.2, q) * 0.5);
+                }
+                else
+                {
+                    // Главный вулкан: рваный выброс с лучами разной длины. Ровное светлое кольцо читалось мишенью.
+                    var e1 = Vector3.Normalize(Vector3.Cross(new Vector3(0, 1, 0), s.Dir));
+                    var e2 = Vector3.Cross(s.Dir, e1);
+                    var t = Vector3.Normalize(v - s.Dir * Vector3.Dot(v, s.Dir));
+                    double cx = Vector3.Dot(t, e1), cy = Vector3.Dot(t, e2);
+                    double stretch = 1 + 0.55 * noise.Fbm(cx + 5, cy, 0.5, 3, 2.2) + 0.45 * noise.Fbm(cx, cy + 9, 0.5, 3, 6);
+                    double q = dist * (0.85 + 0.15 * wob) / Math.Max(0.55, stretch) + 14_000 * noise.Fbm(v.X + 63, v.Y, v.Z, 4, 17);
+                    double patchy = M.Smooth(-0.45, 0.25, noise.Fbm(v.X, v.Y + 63, v.Z, 4, 12));
+                    Mix(ref r, ref g, ref b, 172, 46, 20, M.Bell(q, 58_000, 17_000) * 0.8 * (0.25 + 0.75 * side));
+                    Mix(ref r, ref g, ref b, 214, 104, 24, M.Bell(q, 38_000, 15_000) * 0.75 * (0.35 + 0.65 * patchy));
+                    Mix(ref r, ref g, ref b, 238, 174, 46, M.Bell(q, 23_000, 12_000) * 0.8 * (0.45 + 0.55 * patchy));
+                    Mix(ref r, ref g, ref b, 92, 32, 16, M.Smooth(21_000, 9_000, q) * 0.6);
+                }
+            }
+            double d = M.Angle(v, s.Dir) * P.Radius / (s.R * wob);
+            dark = Math.Max(dark, M.Smooth(1.15, 0.8, d));
+            Mix(ref r, ref g, ref b, 96, 78, 40, M.Bell(d, 1.25, 0.4) * 0.5);
         }
-        Layer(66, 44, 14, M.Smooth(-0.06, 0.20, f) * 0.8);
-        Layer(134, 100, 16, M.Smooth(0.11, 0.28, f) * 0.85);
-        Layer(190, 160, 24, M.Smooth(0.20, 0.33, f + 0.02 * fine) * 0.92);
-        Layer(208, 180, 34, M.Smooth(0.34, 0.52, f) * 0.8);
-        Layer(212, 192, 70, M.Smooth(0.48, 0.64, f) * 0.6);
-        r = outR; g = outG; bl = outB;
+        Mix(ref r, ref g, ref b, 34, 26, 20, dark * 0.95);
+        return dark;
+    }
+
+    // Налёт вокруг моря, чтобы берег не выглядел краем наклейки
+    void SeaHalo(Vector3 v, ref double r, ref double g, ref double b)
+    {
+        for (int s = 0; s < seaDir.Length; s++)
+        {
+            double ds = SeaDist(v, s);
+            if (ds > seaR[s] * 2.3) continue;
+            double q = ds / seaR[s] * (1 + 0.35 * noise.Fbm(v.X + s, v.Y, v.Z, 4, 14));
+            double side = M.Smooth(-0.4, 0.3, noise.Fbm(v.X, v.Y + s, v.Z, 3, 9));
+            bool red = s % 3 == 0;
+            Mix(ref r, ref g, ref b, 74, 50, 28, M.Smooth(1.5, 0.9, q) * 0.65);
+            Mix(ref r, ref g, ref b, red ? 176 : 232, red ? 82 : 212, red ? 36 : 132, M.Bell(q, 1.6, 0.35) * 0.5 * side);
+        }
     }
 
     // Четыре вида шара (ортографическая проекция) с освещением по карте нормалей: смотреть форму
@@ -740,6 +840,7 @@ class World
                 double slope = Math.Sqrt(gx * gx + gy * gy);
                 if (slope > 0.06) continue;
                 lat = 90 - (y + 0.5) / H * 180;
+                if (!FlatForShip(lat, (x + 0.5) / W * 360 - 180)) continue;
                 pts.Add((lat, (x + 0.5) / W * 360 - 180, Hgt[i], theta[i], slope));
             }
         }
@@ -750,6 +851,52 @@ class World
             sb.Append(string.Join(",", p.lat.ToString("F3"), p.lon.ToString("F3"), p.h.ToString("F0"), p.th.ToString("F1"), p.slope.ToString("F3"))).Append('\n');
         File.WriteAllText(path, sb.ToString(), new UTF8Encoding(false));
         Console.WriteLine($"Кандидатов для развалин: найдено {pts.Count}, записано {pick.Count}");
+    }
+
+    // Высота, какой её увидит игра: 8 бит карты высот и плавный переход между точками карты.
+    double GameHeight(double lat, double lon)
+    {
+        double x = (lon + 180) / 360 * W - 0.5, y = (90 - lat) / 180 * H - 0.5;
+        int x0 = (int)Math.Floor(x), y0 = (int)Math.Floor(y);
+        double fx = x - x0, fy = y - y0, step = (P.MaxHeight - P.MinHeight) / 255;
+        double At(int px, int py)
+        {
+            double h = Hgt[Math.Clamp(py, 0, H - 1) * W + (px % W + W) % W];
+            return P.MinHeight + Math.Round((h - P.MinHeight) / step) * step;
+        }
+        return M.Lerp(M.Lerp(At(x0, y0), At(x0 + 1, y0), fx), M.Lerp(At(x0, y0 + 1), At(x0 + 1, y0 + 1), fx), fy);
+    }
+
+    // Ровно ли под пятном звездолёта: тот же счёт, что RuinsShip.FitPlane в KerbRelic, - плоскость, ближайшая к земле,
+    // по курсам через 15 градусов. 2026-12-28: список отбирался по наклону между соседними точками карты, и в каждом
+    // седьмом месте корабль лёг бы криво или повис краем.
+    bool FlatForShip(double lat, double lon)
+    {
+        const int along = 13, across = 5;
+        double perMeter = 180 / Math.PI / P.Radius, cos = Math.Cos(lat * M.Deg), best = double.MaxValue, tilt = 0;
+        var heights = new double[along, across];
+        for (int heading = 0; heading < 360; heading += 15)
+        {
+            double n = Math.Cos(heading * M.Deg), e = Math.Sin(heading * M.Deg);
+            double sum = 0, am = 0, aq = 0, cm = 0, cq = 0;
+            for (int i = 0; i < along; i++)
+                for (int k = 0; k < across; k++)
+                {
+                    double d = P.ShipHalfLength * (2.0 * i / (along - 1) - 1), s = P.ShipHalfWidth * (2.0 * k / (across - 1) - 1);
+                    double h = GameHeight(lat + (d * n - s * e) * perMeter, lon + (d * e + s * n) * perMeter / cos);
+                    heights[i, k] = h;
+                    sum += h; am += h * d; aq += d * d; cm += h * s; cq += s * s;
+                }
+            double a = sum / (along * across), b = am / aq, c = cm / cq, worst = 0;
+            for (int i = 0; i < along; i++)
+                for (int k = 0; k < across; k++)
+                {
+                    double d = P.ShipHalfLength * (2.0 * i / (along - 1) - 1), s = P.ShipHalfWidth * (2.0 * k / (across - 1) - 1);
+                    worst = Math.Max(worst, Math.Abs(heights[i, k] - a - b * d - c * s));
+                }
+            if (worst < best) { best = worst; tilt = Math.Atan(Math.Sqrt(b * b + c * c)) / M.Deg; }
+        }
+        return best <= P.RuinsMaxGap && tilt <= P.RuinsMaxSlope;
     }
 
     void PrintStats()

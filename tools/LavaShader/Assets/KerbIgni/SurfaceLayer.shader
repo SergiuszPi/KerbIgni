@@ -109,16 +109,18 @@ Shader "KerbIgni/SurfaceLayer"
                 float3 p = dir * _IgniRadius;
                 float footprint = max(length(fwidth(i.body)), 0.01);
 
-                // Точка выборки искривлена на размер точки карты, иначе вдоль жил и пятен видны её квадраты.
+                // Точка выборки искривлена на размер точки карты, иначе вдоль пятен видны её квадраты. Вторая, мелкая
+                // ступень (2026-12-28) - для рыжих выбросов и кольцевых налётов: их порог ниже не отрезает.
                 float3 bend = float3(Noise(p / 330), Noise(p / 330 + 19.7), Noise(p / 330 + 47.3)) - 0.5;
-                float3 bent = p + bend * 300 * saturate(2 - footprint / 150);
+                float3 fray = float3(Noise(p / 75), Noise(p / 75 + 19.7), Noise(p / 75 + 47.3)) - 0.5;
+                float3 bent = p + (bend * 300 + fray * 80 * Detail(75, footprint)) * saturate(2 - footprint / 150);
                 float texel = 2 * UNITY_PI * _IgniRadius * _ColorMap_TexelSize.x;
                 float3 map = tex2Dlod(_ColorMap, float4(MapUv(normalize(bent)), 0, max(log2(footprint / texel), 0))).rgb;
 
                 // Сколько в точке серы. Карта даёт точку на 276 м, и мягкие переходы с 2 км выглядели мутью, а с 50 км -
                 // размытой картинкой (2026-12-16). Поэтому ядро пятна отрезается резким рваным краем, а налёт вокруг остаётся
                 // тусклым и мягким.
-                const float3 basalt = float3(10, 9, 9) / 255, sulfur = float3(205, 172, 30) / 255;
+                const float3 basalt = float3(34, 28, 24) / 255, sulfur = float3(198, 172, 66) / 255;
                 float red = max(map.r, 0.001);
                 float hue = saturate((map.g / red - 0.64) / 0.08) * saturate((0.68 - map.b / red) / 0.1);
                 float amount = saturate((map.r - basalt.r) / (sulfur.r - basalt.r)) * hue;
@@ -131,10 +133,8 @@ Shader "KerbIgni/SurfaceLayer"
 
                 float3 color = map + (sulfur - basalt) * (level - amount) * hue;
 
-                // Лавовые жилы тем же приёмом: по одной карте их края расплывались.
-                float orange = saturate((0.45 - map.g / red) / 0.08) * saturate((map.r - 0.06) / 0.05);
-                float edge = smoothstep(0.34 - band, 0.34 + band, saturate((map.r - 0.04) / 0.55) + ragged * 0.22);
-                color = lerp(color, lerp(basalt + (map - basalt) * 0.25, map / red * max(map.r, 0.55), edge), orange);
+                // Рыжее на суше - выбросы вулканов, а не лава, и цвет у них как на карте. Жил лавы на земле с 2026-12-28
+                // нет: прежняя их дорисовка делала из выбросов яркие пятна с резким краем.
 
                 float yellow = saturate(level * hue);
                 float grey = dot(color, float3(0.299, 0.587, 0.114));

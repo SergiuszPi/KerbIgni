@@ -54,8 +54,9 @@ public static class Build
         material.SetTexture("_ColorMap", map);
         material.SetTexture("_LandMask", LandMask());
 
-        // Точка съёмки - море в игровых широте -1,7 и долготе -41; в мире она наверху сферы, в начале координат.
-        Vector3 up = Dir(-1.7, -41);
+        // Точка съёмки - море с открытым озером в игровых широте -14,8 и долготе -70,7; в мире она наверху сферы, в начале
+        // координат.
+        Vector3 up = Dir(-14.8, -70.7);
         Vector3 east = Vector3.Cross(Vector3.up, up).normalized;
         Vector3 north = Vector3.Cross(up, east);
         Matrix4x4 frame = Matrix4x4.identity;
@@ -252,7 +253,7 @@ public static class Build
     }
 
     // Слой земли в отложенном проходе поверх чёрной сферы: так же, как в игре поверх стокового материала. Точка
-    // съёмки - игровые широта 25 и долгота -89,75. Отдельный запуск: -executeMethod Build.Ground.
+    // съёмки - край серного пятна, игровые широта 28,96 и долгота -84,59. Отдельный запуск: -executeMethod Build.Ground.
     public static void Ground()
     {
         var map = new Texture2D(2, 2, TextureFormat.RGBA32, true);
@@ -262,7 +263,7 @@ public static class Build
         var land = new Material(Shader.Find("Standard")) { color = Color.black };
         land.SetFloat("_Glossiness", 0);
 
-        Vector3 up = Dir(25, -89.75);
+        Vector3 up = Dir(28.96, -84.59);
         Vector3 east = Vector3.Cross(Vector3.up, up).normalized;
         Matrix4x4 frame = Matrix4x4.identity;
         frame.SetColumn(0, east);

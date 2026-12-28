@@ -54,7 +54,7 @@ namespace KerbIgni
             Color32 c = _map[y * _width + x];
             float red = Mathf.Max(c.r, 1);
             float hue = Mathf.Clamp01((c.g / red - 0.64f) / 0.08f) * Mathf.Clamp01((0.68f - c.b / red) / 0.1f);
-            return hue * Mathf.Clamp01((c.r - 10) / 195f);
+            return hue * Mathf.Clamp01((c.r - 34) / 164f);
         }
     }
 }
