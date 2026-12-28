@@ -628,11 +628,14 @@ class World
         double k = grain * CraterAlbedo(v, th) * (0.65 + 0.35 * nz);
         r *= k; g *= k; b *= k;
 
-        // Белёсый иней: газ из жерл замерзает там, где холодно. У границы пятнами, ночью тоньше, к полюсам раньше.
-        double cold = M.Smooth(62, 112, th + 0.25 * Math.Max(0, Math.Abs(lat) - 40));
-        double patch = noise.Fbm(wx + 400, wy, wz, 5, 5) + 0.45 * fine + 0.3 * noise.Fbm(wx, wy + 400, wz, 3, 18);
-        double frost = M.Smooth(0.55, -0.35, (1 - cold * 0.75) * 0.75 - 0.12 - patch) * M.Smooth(78, 100, th);
-        Mix(ref r, ref g, ref b, 188 * k, 192 * k, 198 * k, frost * cold * (dark > 0.5 ? 0.15 : 0.8) * (1 - 0.3 * M.Smooth(105, 145, th)));
+        // Иней - одна шапка сернистого газа строго напротив Кербола: игровые широта 0, долгота 90 (на карте 180).
+        // 2026-12-28: прежний лежал по всей ночи и у обеих границ (23 % планеты) при +127 градусах воздуха и читался
+        // как серая половина планеты. Холод задан в Config/Igni.cfg. Самое холодное место игры - долгота 135, но автор
+        // выбрал противоположную от Кербола точку: так нагляднее. Край рваный, радиус около 105 км.
+        double off = M.Angle(v, M.Dir(0, 180)) * P.Radius;
+        double edge = off * (1 + 0.30 * noise.Fbm(v.X + 90, v.Y, v.Z, 4, 9)) + 12_000 * noise.Fbm(v.X, v.Y + 90, v.Z, 4, 30);
+        double cap = (1 - M.Smooth(88_000, 122_000, edge)) * M.Clamp01(0.85 + 0.45 * noise.Fbm(v.X, v.Y, v.Z + 90, 3, 110));
+        Mix(ref r, ref g, ref b, 188 * k, 192 * k, 198 * k, 0.9 * cap * (dark > 0.5 ? 0.25 : 1));
 
         // Руда: рудные кратеры и середина разлома рыжеватые, их ищут по карте
         if (bm == Biome.OreCraters) Mix(ref r, ref g, ref b, 150 * grain, 104 * grain, 52 * grain, 0.6);
