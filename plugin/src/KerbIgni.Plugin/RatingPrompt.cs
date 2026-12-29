@@ -10,31 +10,49 @@ namespace KerbIgni
     /// <summary>
     /// Окно «Оцените мод» (2026-12-24, образец - Kerb Navigator): пять звёзд, «Не сейчас» и «Больше не спрашивать».
     /// Звезда только открывает страницу отзыва в окне Игни (<see cref="FeedbackPage"/>): оценившим игрок считается после
-    /// отправки, и передумавшего спросят ещё раз. Когда спрашивать, решает <see cref="RatingPolicy"/>. Пока форма отзывов
-    /// не задана, окна нет.
+    /// отправки, и передумавшего спросят ещё раз. Когда спрашивать, решает <see cref="RatingPolicy"/>. Приходит при входе в
+    /// Космический центр и только тем, кто долетал до Игни (решено автором 2026-12-29). Пока форма отзывов не задана, окна
+    /// нет.
     /// </summary>
     internal static class RatingPrompt
     {
         // Не *_tuned.txt: те игрок удаляет, чтобы вернуть вид планеты, и вместе с ним вернулся бы вопрос.
         private const string StateFile = "feedback.txt";
-        private const string LaunchesKey = "Launches", StateKey = "State", AsksKey = "Asks", LastAskKey = "LastAsk";
+        private const string LaunchesKey = "Launches", StateKey = "State", AsksKey = "Asks", LastAskKey = "LastAsk",
+            VisitedKey = "Visited";
+        // Один вопрос за запуск игры на три мода (решено автором 2026-12-29). Метки в AppDomain живут до выхода из игры и не
+        // требуют ссылок на соседние сборки. Первую ставит спросивший, вторую - Kerb.Navigator, когда спросит сам позже: его
+        // вопрос идёт первым. Имена общие с ним и с Kerb.Relic: не переименовывать.
+        private const string AskedMark = "KerbMods.RatingAsked", ReservedMark = "KerbMods.RatingReserved";
         private const float StarSize = 44f;
 
         private static readonly Dictionary<string, int> State = new Dictionary<string, int>();
         private static bool _loaded;
         private static Sprite _star;
+        private static PopupDialog _dialog;
 
-        public static bool Pending => FeedbackPage.ReviewConfigured
+        /// <summary>Пока вопрос на экране, окно мода прячется: IMGUI рисуется поверх диалогов игры.</summary>
+        public static bool DialogOpen => _dialog != null;
+
+        public static bool Pending => FeedbackPage.ReviewConfigured && Get(VisitedKey) != 0
+            && AppDomain.CurrentDomain.GetData(AskedMark) == null && AppDomain.CurrentDomain.GetData(ReservedMark) == null
             && RatingPolicy.ShouldAsk(Get(LaunchesKey), Get(StateKey), Get(AsksKey), Get(LastAskKey));
 
         /// <summary>Один раз за запуск игры.</summary>
         public static void CountLaunch() => Set(LaunchesKey, Get(LaunchesKey) + 1);
+
+        /// <summary>Аппарат игрока побывал у Игни: теперь есть что оценивать. Зовётся каждый кадр, пишет один раз.</summary>
+        public static void MarkVisited()
+        {
+            if (Get(VisitedKey) == 0) Set(VisitedKey, 1);
+        }
 
         public static void Rated() => Set(StateKey, RatingPolicy.Rated);
 
         /// <summary>Показать окно и вызвать <paramref name="done"/> после любой его кнопки; 0 - звезду не выбрали.</summary>
         public static void Run(Action<int> done)
         {
+            AppDomain.CurrentDomain.SetData(AskedMark, true);
             // Отмечается при показе, а не при нажатии: «Не сейчас» считается и тогда, когда игру закрыли, не дойдя до кнопок.
             Set(AsksKey, Get(AsksKey) + 1);
             Set(LastAskKey, Get(LaunchesKey));
@@ -60,7 +78,7 @@ namespace KerbIgni
                     done(0);
                 }));
 
-            PopupDialog.SpawnPopupDialog(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), dialog, false,
+            _dialog = PopupDialog.SpawnPopupDialog(new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), dialog, false,
                 UISkinManager.defaultSkin, true, string.Empty);
         }
 

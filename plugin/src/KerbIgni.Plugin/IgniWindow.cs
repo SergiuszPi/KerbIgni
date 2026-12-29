@@ -35,6 +35,8 @@ namespace KerbIgni
         private const float CloseHeight = 40, CloseWidth = 110;
         // Пояснения настроек начинаются там же, где подпись переключателя.
         private const float TextIndent = 26;
+        // Секунды после входа в Космический центр до вопроса об оценке.
+        private const float RatingCalm = 3;
         // По строке на высоту: слева левый край экрана, справа правый.
         private static readonly WindowPlace[][] Places =
         {
@@ -131,20 +133,27 @@ namespace KerbIgni
             if (_open) _button.SetTrue(false);
         }
 
-        // Окно оценки приходит первым, окно Игни - после любой его кнопки: замок ввода и панель под окном закрыли бы
-        // кнопки вопроса.
-        private void OpenWindow()
+        private void OpenWindow() => _open = true;
+
+        // Об оценке спрашивают при входе в Космический центр, а не по кнопке мода (решено автором 2026-12-29): окно Игни
+        // открывают редко, и вопрос почти никто не увидел бы. Только долетавшим до Игни: остальным оценивать нечего.
+        private void WatchRating()
         {
-            if (!RatingPrompt.Pending)
+            if (HighLogic.LoadedSceneIsFlight)
             {
-                _open = true;
+                Vessel vessel = FlightGlobals.ready ? FlightGlobals.ActiveVessel : null;
+                if (vessel != null && vessel.mainBody.bodyName == BodyName) RatingPrompt.MarkVisited();
                 return;
             }
+            // Пауза после загрузки, чтобы вопрос не выскочил поверх неё.
+            if (HighLogic.LoadedScene != GameScenes.SPACECENTER || _loading || _hidden
+                || Time.timeSinceLevelLoad < RatingCalm || !RatingPrompt.Pending) return;
             RatingPrompt.Run(score =>
             {
-                if (_button != null) _button.SetTrue(false);
+                if (score == 0) return;
                 _open = true;
-                if (score > 0) _feedback.ShowReview(score);
+                if (_button != null) _button.SetTrue(false);
+                _feedback.ShowReview(score);
             });
         }
 
@@ -177,11 +186,12 @@ namespace KerbIgni
         private static bool SceneAllowed => HighLogic.LoadedSceneIsFlight || HighLogic.LoadedSceneIsEditor
             || HighLogic.LoadedScene == GameScenes.SPACECENTER || HighLogic.LoadedScene == GameScenes.TRACKSTATION;
 
-        private bool Visible => _open && !_hidden && !_loading && SceneAllowed;
+        private bool Visible => _open && !_hidden && !_loading && SceneAllowed && !RatingPrompt.DialogOpen;
 
         private void Update()
         {
             WatchNavigator();
+            WatchRating();
             Action pending = _pending;
             _pending = null;
             if (pending != null)

@@ -87,14 +87,15 @@ for those bodies may point to the wrong one. Vessels and the stock bodies are no
 2. Download `KerbIgni-<version>.zip` from Releases. The release description has the archive's SHA-256 to check your download.
 3. Unpack the `GameData` folder from the archive into the game folder. You should get `GameData/KerbIgni`.
 
-When updating, delete the old `GameData/KerbIgni` folder first. If you want to keep your slider settings, save the
-`_tuned.txt` files from `PluginData` beforehand.
+When updating, delete the old `GameData/KerbIgni` folder first. Save your own files from `PluginData` beforehand and put
+them back afterwards: the `_tuned.txt` files (slider settings and the switches on the forecast tab), `settings.txt` (where
+the window appears) and `feedback.txt` (without it the mod forgets your answer to the rating question).
 
 Before removing the mod, bring your vessels home from Igni: without the planet the game has nowhere to put them.
 
 Planet settings you save with the sliders are stored in `GameData/KerbIgni/PluginData`, in files ending with `_tuned.txt`.
-Delete them to return to the original look. `feedback.txt` there only remembers how many times the game was started and
-what you answered to the rating question.
+Delete them to return to the original look. `feedback.txt` there only remembers how many times the game was started,
+whether you have flown to Igni and what you answered to the rating question.
 
 ## Feedback
 
