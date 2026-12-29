@@ -111,7 +111,14 @@ namespace KerbIgni
         public static bool Standing(Vessel vessel)
             => vessel != null && vessel.mainBody != null && vessel.mainBody.bodyName == "Igni" && vessel.LandedOrSplashed;
 
-        public static string Time(double seconds) => KSPUtil.PrintTime(Math.Max(0, seconds), 3, false);
+        public static string Time(double seconds) => WindowShots.Time(KSPUtil.PrintTime(Math.Max(0, seconds), 3, false));
+
+        /// <summary>Переписать строки сразу, не дожидаясь срока: снимкам окна сменили язык.</summary>
+        internal static void Redo()
+        {
+            _next = 0;
+            Refresh();
+        }
 
         /// <summary>Из Update окна, пока вкладка открыта.</summary>
         public static void Refresh()

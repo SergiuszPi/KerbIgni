@@ -186,7 +186,7 @@ namespace KerbIgni
         private static bool SceneAllowed => HighLogic.LoadedSceneIsFlight || HighLogic.LoadedSceneIsEditor
             || HighLogic.LoadedScene == GameScenes.SPACECENTER || HighLogic.LoadedScene == GameScenes.TRACKSTATION;
 
-        private bool Visible => _open && !_hidden && !_loading && SceneAllowed && !RatingPrompt.DialogOpen;
+        private bool Visible => _open && (!_hidden || WindowShots.Running) && !_loading && SceneAllowed && !RatingPrompt.DialogOpen;
 
         private void Update()
         {
@@ -396,6 +396,8 @@ namespace KerbIgni
                         if (debug && _page == Page.Planet) _page = Page.Forecast;
                     };
                 Indented(Loc.Story("SetupDebugHint"), width);
+                if (debug && GUILayout.Button(Loc.T("shots", "Снимки окна на всех языках"), GUILayout.ExpandWidth(false)))
+                    _pending = Shoot;
                 return;
             }
 
@@ -416,6 +418,16 @@ namespace KerbIgni
                 }
                 GUILayout.EndHorizontal();
             }
+        }
+
+        // Снимается вкладка прогноза, откуда бы ни нажали: её подпись ждёт страница мода.
+        private void Shoot()
+        {
+            _setup = _help = false;
+            _page = Page.Forecast;
+            _scroll = Vector2.zero;
+            _feedback.Clear();
+            StartCoroutine(WindowShots.Run());
         }
 
         private void Indented(string text, float width)
