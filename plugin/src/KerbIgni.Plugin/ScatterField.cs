@@ -508,8 +508,7 @@ namespace KerbIgni
             Vector3d from = _body.position + up * (_body.Radius + formula + RayUp);
             // Без триггеров: рука Breaking Ground держит на этом слое сферу поиска радиусом 2-4 м, и предметы садились на неё
             // (2026-12-22, снимок автора: купол из камней над ровером).
-            if (!Physics.Raycast((Vector3)from, (Vector3)(-up), out RaycastHit hit, (float)(RayUp * 2), 1 << TerrainLayer,
-                    QueryTriggerInteraction.Ignore))
+            if (!GroundRay((Vector3)from, (Vector3)(-up), (float)(RayUp * 2), out RaycastHit hit))
             {
                 if (++_misses % 1000 == 0 && _logged < 40)
                 {
@@ -519,8 +518,6 @@ namespace KerbIgni
                 return true;
             }
             if (hit.collider.gameObject.name == RelicSite.ShipName) return false;
-            // Свой же камень: предмет ставится на землю по формуле, а не на его верх.
-            if (hit.collider.gameObject.name == RockName) return true;
             ground = formula + RayUp - hit.distance;
             LogRay(ground - formula, lat, lon, distance, group);
             // 2026-12-22: камни висели куполом над землёй (снимок автора). Сразу после прыжка камеры коллайдер рельефа

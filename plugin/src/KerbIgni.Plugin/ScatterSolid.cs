@@ -28,6 +28,27 @@ namespace KerbIgni
         // Слои деталей и кербонавта.
         private const int VesselLayers = (1 << 0) | (1 << 17);
 
+        private static readonly RaycastHit[] Under = new RaycastHit[32];
+
+        // Первое под лучом, не считая наших камней. 2026-12-29: луч, попавший в собственный твёрдый камень, бросался, и
+        // предмет ставился по формуле рельефа. Через 8 секунд после прыжка россыпь строится заново, когда коллайдеры уже
+        // есть, и на гребне кратера, где формула выше земли до 4 м, все крупные камни повисали (снимок автора).
+        internal static bool GroundRay(Vector3 from, Vector3 down, float reach, out RaycastHit hit)
+        {
+            const int mask = 1 << TerrainLayer;
+            if (!Physics.Raycast(from, down, out hit, reach, mask, QueryTriggerInteraction.Ignore)) return false;
+            if (hit.collider.gameObject.name != RockName) return true;
+            int count = Physics.RaycastNonAlloc(from, down, Under, reach, mask, QueryTriggerInteraction.Ignore);
+            var found = false;
+            for (int i = 0; i < count; i++)
+                if (Under[i].collider.gameObject.name != RockName && (!found || Under[i].distance < hit.distance))
+                {
+                    hit = Under[i];
+                    found = true;
+                }
+            return found;
+        }
+
         private readonly Dictionary<Vector3Int, GameObject> _solid = new Dictionary<Vector3Int, GameObject>();
         private readonly List<Vector3d> _centers = new List<Vector3d>();
         private readonly List<Vector3Int> _gone = new List<Vector3Int>();

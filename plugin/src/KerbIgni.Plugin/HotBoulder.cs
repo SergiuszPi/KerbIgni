@@ -133,8 +133,7 @@ namespace KerbIgni
         private void Settle(Vector3d up)
         {
             Vector3d from = _planet.GetWorldSurfacePosition(Latitude, Longitude, Ground + RayUp);
-            if (!Physics.Raycast((Vector3)from, (Vector3)(-up), out RaycastHit hit, (float)(2 * RayUp), 1 << TerrainLayer,
-                    QueryTriggerInteraction.Ignore) || hit.collider.gameObject.name == ScatterField.RockName) return;
+            if (!ScatterField.GroundRay((Vector3)from, (Vector3)(-up), (float)(2 * RayUp), out RaycastHit hit)) return;
             double shift = RayUp - hit.distance;
             if (Math.Abs(shift) <= RayTrust) _ground += shift;
         }
