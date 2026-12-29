@@ -1,7 +1,7 @@
 // Чёрная стена: туча раскалённого газа кольцом вокруг главного вулкана Игни (2026-12-23, этап 16). Объём, как у столба, но
 // луч идёт не равными шагами, а по расстоянию до тучи: она высотой 800 м при радиусе 100 км, и равные шаги её пропускали бы.
 // Оси объекта как у Plume.shader: начало в центре планеты, единица - её радиус, y - в кратер, z - на север, x - на восток.
-// Внутри шейдера всё в метрах. Форма кольца та же, что WallRules.Height: меняется там - менять и здесь.
+// Внутри шейдера всё в метрах. Форма кольца та же, что WallRules.Height и Along (WallShape.cginc): меняется там - менять и здесь.
 // Вид «занавес с жаром» выбран автором; отвергнуты пепельный вал, чёрный занавес без огня и горящая лавина.
 Shader "KerbIgni/Wall"
 {
@@ -30,6 +30,7 @@ Shader "KerbIgni/Wall"
             #pragma fragment frag
             #pragma target 4.0
             #include "UnityCG.cginc"
+            #include "WallShape.cginc"
 
             #define STEPS 110
             #define R 180000.0
@@ -112,6 +113,18 @@ Shader "KerbIgni/Wall"
                 return 1 - smoothstep(0.25, 0.65, away / max(_Front, 1));
             }
 
+            // Рваный хвост: тот же счёт витков, что у Puff, но мягкий шум (он вокруг 0,5, и долю просветов задаёт порог)
+            // и узор, вытянутый вдоль пути.
+            float Shred(float u, float behind, float fine)
+            {
+                float level = max(log2(TAU * max(_Front, 1) / TILE), 3);
+                float turns = exp2(floor(level));
+                float2 rest = float2(-_Clock * 9, behind * 0.4 + _Clock * 14) * fine / TILE;
+                float a = tex3Dlod(_Noise, float4(u * turns * fine, rest, 0)).r;
+                float b = tex3Dlod(_Noise, float4(u * turns * 2 * fine + 0.37, rest, 0)).r;
+                return lerp(a, b, frac(level));
+            }
+
             // Клуб по месту, того же размаха, что Puff.
             float Lump(float3 q, float fine)
             {
@@ -124,6 +137,9 @@ Shader "KerbIgni/Wall"
                 float h;        // над землёй, м
                 float u;        // доля оборота вокруг вулкана
                 float behind;   // метров позади края
+                float along;    // метров от вулкана по счёту стены
+                float tail;     // 0 - плотный лоб, 1 - рваный хвост
+                float thin;     // доля плотности
                 float huge, big, mid, fine;
             };
 
@@ -133,10 +149,15 @@ Shader "KerbIgni/Wall"
                 float flat = length(p.xz);
                 float away = atan2(flat, p.y) * R;
                 s.h = length(p) - R - Ground(p);
-                s.u = atan2(p.x, p.z) / TAU;
-                s.behind = _Front - away;
+                float azimuth = atan2(p.x, p.z);
+                s.u = azimuth / TAU;
+                s.along = WallAlong(away, azimuth);
+                s.behind = _Front - s.along;
                 s.huge = s.big = s.mid = s.fine = 0.5;
-                float far = max(max(-s.behind, s.behind - BODY), s.h - TOP * 1.3);
+                s.tail = 0;
+                s.thin = 1;
+                // По краю языка расстояние по счёту стены меняется вдвое быстрее, чем по земле: шаг по нему берётся с запасом.
+                float far = max(max(-s.behind, s.behind - BODY) * 0.5, s.h - TOP * 1.3);
                 if (far > 700) { s.d = -far; return s; }
 
                 // С орбиты клуб меньше точки экрана и рябит: издали остаются только гряды в несколько километров.
@@ -158,12 +179,24 @@ Shader "KerbIgni/Wall"
                     if (detail > 1) s.fine = lerp(s.fine, Lump(q, 29), axis);
                 }
 
-                float b = s.behind - 260 * (1 - s.big) - 60 * (1 - s.mid) - 20 * (1 - s.fine);
+                float b = s.behind - 2400 * (0.35 - s.huge) - 260 * (1 - s.big) - 60 * (1 - s.mid) - 20 * (1 - s.fine);
                 float nose = pow(saturate(b / 160), 0.4);
-                float reach = smoothstep(0, 0.3, 1 - away / RANGE);
-                float height = TOP * nose * smoothstep(0, 0.6, (BODY - s.behind) / BODY) * reach;
+                float reach = smoothstep(0, 0.3, 1 - max(away, s.along) / RANGE);
+                float height = TOP * nose * smoothstep(0, 0.35, (BODY - s.behind) / BODY) * reach;
                 float top = height * (0.60 + 0.30 * s.huge + 0.40 * s.big) + (110 * (s.mid - 0.5) + 22 * (s.fine - 0.5)) * saturate(height / 300);
-                s.d = min(b, top - s.h);
+                s.d = min(b < 0 ? b * 0.5 : b, top - s.h);
+                // 2026-12-29: сплошная полоса в 20 км сверху читалась резиной. За плотным лбом туча рвётся на клочья и
+                // редеет. Это только вид: жжёт по-прежнему вся полоса.
+                s.tail = smoothstep(3000, 10000, s.behind + 5000 * (s.huge - 0.5));
+                [branch] if (s.tail > 0)
+                {
+                    // Просветы по всей высоте сразу, поэтому узор берётся без высоты.
+                    float hole = Shred(s.u, s.behind, 0.5);
+                    if (axis > 0) hole = lerp(hole, tex3Dlod(_Noise, float4(float3(p.x, -_Clock * 9, p.z) * 0.5 / TILE, 0)).r, axis);
+                    float keep = hole - 0.40 - 0.15 * smoothstep(11000, 20000, s.behind);
+                    s.d = min(s.d, keep * 1500 + (1 - s.tail) * 1000);
+                    s.thin = lerp(1, 0.14, s.tail);
+                }
                 return s;
             }
 
@@ -224,7 +257,9 @@ Shader "KerbIgni/Wall"
                 bool deepBefore = false;
                 float last = 0, lastBehind = 1e9;
                 // Внутри тучи солнца нет, но игра светит им на землю и аппарат по-прежнему: гасится всё, что видно сквозь газ.
-                float dark = smoothstep(0, 70, At(eye, 0, 1).d);
+                Spot here = At(eye, 0, 1);
+                // В рваном хвосте темно не так, как во лбу.
+                float dark = smoothstep(0, 70, here.d) * (1 - 0.55 * here.tail);
                 float veil = 1 - 0.85 * dark * _Fade;
 
                 [loop] for (int k = 0; k < STEPS; k++)
@@ -236,7 +271,7 @@ Shader "KerbIgni/Wall"
                     deepBefore = s.d > 150;
                     if (_UseDepth < 0.5 && s.h < 0) { landed = true; break; }
                     // Нить молнии - на цилиндре чуть позади края: выступы тучи её закрывают, в выемках она видна целиком.
-                    float place = s.behind - 170;
+                    float place = s.behind - 2400 * (0.35 - s.huge) - 170;
                     if (k > 0 && place * lastBehind < 0 && t < 60000)
                     {
                         float cross = lerp(last, t, lastBehind / (lastBehind - place));
@@ -274,8 +309,11 @@ Shader "KerbIgni/Wall"
                     }
                     float go = least * (first ? jitter + 0.3 : 1);
                     first = false;
+                    // В редком хвосте шаг длиннее во столько же раз: иначе шаги кончаются раньше, чем туча становится
+                    // непрозрачной.
+                    go = min(go / s.thin, max(go, 260));
                     float soft = 14;
-                    float a = 1 - exp(-saturate(s.d / soft) * go / (t < 260 ? lerp(34, 75, saturate(s.d / 90)) : 34) * _Fade);
+                    float a = 1 - exp(-saturate(s.d / soft) * go * s.thin / (t < 260 ? lerp(34, 75, saturate(s.d / 90)) : 34) * _Fade);
 
                     // Свет: насколько глубоко в туче точки на пути к солнцу. Мелочи там не нужны.
                     float light = 0;
@@ -289,7 +327,10 @@ Shader "KerbIgni/Wall"
                     float fold = (0.55 + 0.45 * s.huge) * (0.35 + 0.65 * s.mid) * (0.55 + 0.45 * s.fine);
                     float sky = day * exp(-max(s.d, 0) / 45) * (0.35 + 0.65 * saturate(s.h / 700));
 
-                    float3 dust = float3(0.165, 0.145, 0.135);
+                    // Пепельные клубы (2026-12-29): чёрная гладкая туча сверху читалась резиной. Светлеют только верхушки:
+                    // снизу это по-прежнему чёрный занавес с жаром.
+                    float lump = saturate(0.5 + 1.6 * (s.huge - 0.5) + 0.8 * (s.big - 0.5));
+                    float3 dust = lerp(float3(0.165, 0.145, 0.135), float3(0.50, 0.42, 0.35), max(smoothstep(250, 750, s.h) * lump, 0.55 * s.tail));
                     float3 color = dust * fold * (light * 1.9 + sky * float3(0.55, 0.47, 0.34));
 
                     // Тлеющий низ: ярче всего в щелях, у самой земли сплошной.
@@ -331,7 +372,7 @@ Shader "KerbIgni/Wall"
                 if (landed && through > 0.05)
                 {
                     float3 p = eye + dir * min(t, span.y);
-                    float gap = atan2(length(p.xz), p.y) * R - _Front;
+                    float gap = WallAlong(atan2(length(p.xz), p.y) * R, atan2(p.x, p.z)) - _Front;
                     float n = Puff(atan2(p.x, p.z) / TAU, 0, -gap, 5, 1);
                     // 2026-12-28: в игре небо проходило за твёрдое, и отсвет ложился на выход луча из оболочки: над горизонтом
                     // висела красная дуга, росшая вместе с краем. Поэтому он только там, где точка и правда у земли.

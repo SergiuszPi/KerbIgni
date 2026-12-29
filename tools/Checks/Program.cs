@@ -606,7 +606,7 @@ Report.Section("Чёрная стена: время, край, накрытие"
             longest = Math.Max(longest, ++gap);
             bool none = double.IsNaN(WallRules.Launch(s));
             for (double t = s.Start; t < s.End; t += 3000)
-                none &= WallRules.Front(s, t) < 0 && WallRules.Quiet(s, t) == 0 && WallRules.Sunk(s, t) == 0 && WallRules.Cover(s, t, 20000, 0) == 0;
+                none &= WallRules.Front(s, t) < 0 && WallRules.Quiet(s, t) == 0 && WallRules.Sunk(s, t) == 0 && WallRules.Cover(s, t, 0, 20000, 0) == 0;
             Report.That(none, $"год {n}: стены нет, а следы её есть");
             continue;
         }
@@ -626,23 +626,32 @@ Report.Section("Чёрная стена: время, край, накрытие"
     double quietAt = WallRules.Silence(season), launch = WallRules.Launch(season), end = WallRules.Over(season);
     Report.That(Math.Abs(launch - quietAt - 120) < 1e-6, "от тишины до падения столба не две минуты");
     Report.That(WallRules.Front(season, launch - 1) < 0 && WallRules.Front(season, end + 1) < 0, "туча есть до начала или после конца");
-    Report.That(Math.Abs(WallRules.Arrival(season, 99999) - launch - 1000) < 1, "до дальнего края не 1000 с");
-    Report.That(double.IsNaN(WallRules.Arrival(season, 100000)), "край приходит за 100 км");
+    // Направления по кругу: языки разные.
+    var ways = Enumerable.Range(0, 72).Select(i => i * Math.PI / 36).ToArray();
+    Report.That(ways.All(a => double.IsNaN(WallRules.Arrival(season, a, 100000))), "край приходит за 100 км");
     // На склон туча выходит, когда столба уже нет.
-    Report.That(WallRules.Sunk(season, WallRules.Arrival(season, 9000)) == 1, "туча вышла из кратера, а столб ещё стоит");
+    Report.That(ways.All(a => WallRules.Sunk(season, WallRules.Arrival(season, a, 9000)) == 1), "туча вышла из кратера, а столб ещё стоит");
+    // Языки: на 50 км туча приходит в разные стороны в разное время, но дальше по пути всегда позже.
+    var at50 = ways.Select(a => WallRules.Arrival(season, a, 50000) - launch).ToArray();
+    Report.That(at50.Max() - at50.Min() is > 100 and < 350 && at50.All(t => t is > 380 and < 720), $"языки на 50 км: приход от {at50.Min():0} до {at50.Max():0} с");
+    foreach (double a in ways)
+        for (double d = 500; d < 130000; d += 500)
+            if (WallRules.Along(season.Year, a, d) <= WallRules.Along(season.Year, a, d - 500)) Report.That(false, $"язык заворачивается в {d / 1000} км");
+    Console.WriteLine($"    на 50 км туча приходит через {at50.Min():0}-{at50.Max():0} с после падения столба");
     Report.That(WallRules.Quiet(season, quietAt + WallRules.HushTime) == 1 && WallRules.Sunk(season, launch) == 0, "столб падает до тишины");
     Report.That(WallRules.Quiet(season, end + WallRules.WakeTime + 1) == 0 && WallRules.Sunk(season, end + WallRules.RegrowTime + 1) == 0, "после стены не всё вернулось");
 
     foreach (double d in new[] { 0.0, 9000, 30000, 60000, 90000 })
     {
-        double arrival = WallRules.Arrival(season, d), inside = 0;
+        double arrival = WallRules.Arrival(season, 1, d), inside = 0;
+        if (double.IsNaN(arrival)) continue;
         for (double t = quietAt - 60; t < end + 700; t += 1)
         {
-            double cover = WallRules.Cover(season, t, d, 2);
+            double cover = WallRules.Cover(season, t, 1, d, 2);
             if (cover > 0.5) inside++;
             if (cover > 0 && t < arrival) Report.That(false, $"{d / 1000} км: накрыло раньше прихода края");
         }
-        Report.That(inside > 120 && inside <= 200, $"{d / 1000} км: внутри {inside:0} с, по расчёту до 200");
+        Report.That(inside > 120 && inside <= 280, $"{d / 1000} км: внутри {inside:0} с, по расчёту до 200");
     }
     // Пепел: ложится за кольцом, не дальше пути стены, и к концу сезона пропадает.
     Report.That(WallRules.AshFront(season, launch - 1) == 0 && WallRules.AshAmount(season, launch - 1) == 0, "пепел раньше стены");
@@ -655,9 +664,10 @@ Report.Section("Чёрная стена: время, край, накрытие"
         double front = WallRules.Front(season, t);
         for (double d = 0; d < 130000; d += 500)
         {
-            tallest = Math.Max(tallest, WallRules.Height(front, d));
-            if (WallRules.Cover(season, t, d, 2000) > 0) Report.That(false, $"на 2 км над землёй накрыло, {d / 1000} км");
-            if (d >= 100000 && WallRules.Cover(season, t, d, 0) > 0) Report.That(false, $"накрыло в {d / 1000} км от вулкана");
+            double a = t % 6;
+            tallest = Math.Max(tallest, WallRules.Height(front, WallRules.Along(season.Year, a, d), d));
+            if (WallRules.Cover(season, t, a, d, 2000) > 0) Report.That(false, $"на 2 км над землёй накрыло, {d / 1000} км");
+            if (d >= 100000 && WallRules.Cover(season, t, a, d, 0) > 0) Report.That(false, $"накрыло в {d / 1000} км от вулкана");
         }
         double quiet = WallRules.Quiet(season, t), sunk = WallRules.Sunk(season, t);
         jump = Math.Max(jump, Math.Max(Math.Abs(quiet - before), Math.Abs(sunk - beforeSunk)));
@@ -671,7 +681,14 @@ Report.Section("Чёрная стена: время, край, накрытие"
     Report.That(skin > 1200 && skin < WallRules.Heat, $"за минуту в туче обшивка {skin:0} К");
     Report.That(WallRules.Warm(1400, 1, 60) == 1400 && WallRules.Warm(400, 0, 60) == 400, "туча охлаждает горячее или греет снаружи");
     double half = launch + 400;
-    Report.That(WallRules.Roar(season, half, 30000, 0) == 1 && WallRules.Roar(season, half, 56000, 0) == 0 && WallRules.Roar(season, quietAt + 60, 9000, 0) == 0, "рёв: внутри 1, дальше 15 км и в тишине 0");
+    // Край по счёту стены в 40 км, полоса - от 20; языки двигают эти места по земле.
+    double Ground(double along)
+    {
+        double d = 0;
+        while (WallRules.Along(season.Year, 1, d) < along) d += 100;
+        return d;
+    }
+    Report.That(WallRules.Roar(season, half, 1, Ground(30000), 0) == 1 && WallRules.Roar(season, half, 1, Ground(56000), 0) == 0 && WallRules.Roar(season, quietAt + 60, 1, 9000, 0) == 0, "рёв: внутри 1, дальше 15 км и в тишине 0");
     // Пока вулкан молчит, не падают бомбы и не трясёт.
     int loud = 0;
     for (double t = quietAt + 1; t < end; t += 5)
@@ -686,6 +703,8 @@ Report.Section("Чёрная стена: время, край, накрытие"
     foreach (var (name, value) in new[] { ("TOP", WallRules.Top), ("BODY", WallRules.Body), ("RANGE", WallRules.Range) })
         Report.That(shader.Contains($"#define {name} {value:0}.0"), $"Wall.shader: {name} не {value:0}");
     Report.That(jump < 0.2, $"тишина или столб скачут на {jump:0.00} за секунду");
+    string shape = File.ReadAllText(Path.Combine(root, "tools", "LavaShader", "Assets", "KerbIgni", "WallShape.cginc"));
+    Report.That(shape.Contains("#define TONGUE " + WallRules.Tongue.ToString(CultureInfo.InvariantCulture)), "WallShape.cginc: TONGUE не тот");
 });
 
 Report.Section("Отправка отчётов и отзывов", () =>

@@ -56,7 +56,7 @@ namespace KerbIgni
                 double tremor = SeasonNow.Danger && !SeasonNow.Warping ? Tremor(Planetarium.GetUniversalTime()) : 0;
                 sound = SeasonTuning.Rumble * (float)GroundRules.Rumble(strength, tremor, distance, vessel.radarAltitude);
                 // Перед чёрной стеной гул смолкает, а потом слышно её саму: сперва издалека, внутри - во всю силу.
-                float roar = (float)WallNow.Roar(vessel, distance);
+                float roar = (float)WallNow.Roar(vessel);
                 sound = Mathf.Max(sound * (1 - WallNow.Quiet), SeasonTuning.Rumble * roar);
                 // В полёте земля камеру не трясёт.
                 if (vessel.LandedOrSplashed) shake = (float)(tremor * GroundRules.TremorAt(distance));

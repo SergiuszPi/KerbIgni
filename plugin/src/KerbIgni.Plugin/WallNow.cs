@@ -83,11 +83,24 @@ namespace KerbIgni
         /// <summary>Секунд с начала падения столба: часы узора и молний, у одного мига они всегда одни и те же.</summary>
         public static float Clock => Front < 0 ? 0 : (float)(_ut - WallRules.Launch(_season));
 
+        /// <summary>Рисунок языков этого сезона для шейдеров (WallShape.cginc).</summary>
+        public static Vector4 Phase
+        {
+            get
+            {
+                Refresh();
+                long year = _season.Year;
+                return new Vector4((float)WallRules.Phase(year, 0), (float)WallRules.Phase(year, 1),
+                    (float)WallRules.Phase(year, 2), (float)WallRules.Phase(year, 3));
+            }
+        }
+
         /// <summary>Накрыт ли аппарат, 0..1.</summary>
         public static double Cover(Vessel vessel)
         {
             if (Front < 0 || vessel == null || vessel.mainBody == null || vessel.mainBody.bodyName != "Igni") return 0;
-            return WallRules.Cover(_season, _ut, SeasonNow.FromVolcano(vessel, out _, out _), vessel.radarAltitude);
+            double distance = SeasonNow.FromVolcano(vessel, out double x, out double y);
+            return WallRules.Cover(_season, _ut, System.Math.Atan2(x, y), distance, vessel.radarAltitude);
         }
 
         /// <summary>Накрыта ли точка мира, 0..1.</summary>
@@ -96,14 +109,18 @@ namespace KerbIgni
             if (Front < 0) return 0;
             double lat = body.GetLatitude(point), lon = body.GetLongitude(point);
             GroundRules.FromLatLon(body.Radius, lat, lon, out double x, out double y);
-            double distance = System.Math.Sqrt(x * x + y * y);
+            double distance = System.Math.Sqrt(x * x + y * y), azimuth = System.Math.Atan2(x, y);
             // Рельеф спрашивается только у самой тучи: запрос дорогой.
-            if (WallRules.Height(_front, distance) <= 0) return 0;
-            return WallRules.Cover(_season, _ut, distance, body.GetAltitude(point) - body.TerrainAltitude(lat, lon));
+            if (WallRules.Height(_front, WallRules.Along(_season.Year, azimuth, distance), distance) <= 0) return 0;
+            return WallRules.Cover(_season, _ut, azimuth, distance, body.GetAltitude(point) - body.TerrainAltitude(lat, lon));
         }
 
         /// <summary>Рёв тучи у аппарата, 0..1.</summary>
-        public static double Roar(Vessel vessel, double distance) =>
-            Front < 0 ? 0 : WallRules.Roar(_season, _ut, distance, vessel.radarAltitude);
+        public static double Roar(Vessel vessel)
+        {
+            if (Front < 0) return 0;
+            double distance = SeasonNow.FromVolcano(vessel, out double x, out double y);
+            return WallRules.Roar(_season, _ut, System.Math.Atan2(x, y), distance, vessel.radarAltitude);
+        }
     }
 }

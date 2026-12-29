@@ -52,6 +52,28 @@ namespace KerbIgni
         // Последняя доля пути, на которой туча оседает: иначе она обрывалась бы на 100 км отвесной стеной.
         private const double FadeFrom = 0.7;
 
+        /// <summary>
+        /// Языки: на столько долей пути край самое большее уходит вперёд или отстаёт (2026-12-29: ровное кольцо с орбиты
+        /// читалось резиновой покрышкой, снимок автора). Те же числа в WallShape.cginc.
+        /// </summary>
+        public const double Tongue = 0.3;
+        // До Calm край круглый: кратер туча проходит, как раньше, и столб успевает осесть. В полную силу - ещё через Grow.
+        private const double Calm = 9000, Grow = 30000;
+
+        /// <summary>Фаза волны языка: у каждого сезона свой рисунок.</summary>
+        public static double Phase(long year, int wave) => 2 * Math.PI * GroundRules.Hash(year, wave, 0, 22);
+
+        /// <summary>
+        /// Расстояние по счёту стены, м: всё кольцо считается по нему, а не по земле. Там, где тянется язык, оно меньше
+        /// настоящего, и туча приходит раньше. azimuth - от севера на восток, радианы.
+        /// </summary>
+        public static double Along(long year, double azimuth, double distance)
+        {
+            double lobe = (Math.Sin(3 * azimuth + Phase(year, 0)) + 0.8 * Math.Sin(5 * azimuth + Phase(year, 1))
+                + 0.55 * Math.Sin(9 * azimuth + Phase(year, 2)) + 0.35 * Math.Sin(14 * azimuth + Phase(year, 3))) / 2.7;
+            return distance / (1 + Tongue * lobe * Smooth(Clamp01((distance - Calm) / Grow)));
+        }
+
         /// <summary>Бывает ли стена в сезон этого года.</summary>
         public static bool Happens(long year)
         {
@@ -70,8 +92,12 @@ namespace KerbIgni
         public static double Over(SeasonSpan season) => Launch(season) + (Range + Body) / Speed;
 
         /// <summary>Когда край тучи дойдёт до места; NaN - стены нет или место дальше её пути.</summary>
-        public static double Arrival(SeasonSpan season, double distance) =>
-            distance < Range ? Launch(season) + distance / Speed : double.NaN;
+        public static double Arrival(SeasonSpan season, double azimuth, double distance)
+        {
+            double along = Along(season.Year, azimuth, distance);
+            // Дальше Range по земле туча не бывает и на языке: игроку обещано, что за 100 км безопасно.
+            return Math.Max(along, distance) < Range ? Launch(season) + along / Speed : double.NaN;
+        }
 
         /// <summary>
         /// Край тучи в метрах от вулкана; отрицательный - её нет. За Range он уходит только числом, чтобы вслед прошёл и
@@ -83,14 +109,14 @@ namespace KerbIgni
             return front > 0 && front < Range + Body ? front : -1;
         }
 
-        /// <summary>Высота тучи над землёй в метрах на расстоянии distance, когда край в front.</summary>
-        public static double Height(double front, double distance)
+        /// <summary>Высота тучи над землёй, м, когда край в front: distance - по земле, along - по счёту стены (Along).</summary>
+        public static double Height(double front, double along, double distance)
         {
-            double behind = front - distance;
-            if (front < 0 || distance < 0 || behind <= 0 || behind >= Body || distance >= Range) return 0;
+            double behind = front - along, far = Math.Max(along, distance);
+            if (front < 0 || distance < 0 || behind <= 0 || behind >= Body || far >= Range) return 0;
             // Лоб почти отвесный, хвост сходит на нет плавно.
             double nose = Math.Sqrt(Clamp01(behind / Top)), tail = Smooth(Clamp01((Body - behind) / (0.6 * Body)));
-            double reach = Smooth(Clamp01((1 - distance / Range) / (1 - FadeFrom)));
+            double reach = Smooth(Clamp01((1 - far / Range) / (1 - FadeFrom)));
             return Top * nose * tail * reach;
         }
 
@@ -113,9 +139,9 @@ namespace KerbIgni
             AshFront(season, ut) > 0 ? Smooth(Clamp01((season.End - ut) / AshFade)) : 0;
 
         /// <summary>Накрыто ли место: 1 - внутри тучи, 0 - снаружи, между ними клубы у верхней границы. above - над землёй, м.</summary>
-        public static double Cover(SeasonSpan season, double ut, double distance, double above)
+        public static double Cover(SeasonSpan season, double ut, double azimuth, double distance, double above)
         {
-            double height = Height(Front(season, ut), distance);
+            double height = Height(Front(season, ut), Along(season.Year, azimuth, distance), distance);
             if (height <= 0) return 0;
             return 1 - Smooth(Clamp01((above / height - 1) / (Billow - 1)));
         }
@@ -129,14 +155,15 @@ namespace KerbIgni
         /// <summary>
         /// Рёв тучи 0..1 на расстоянии distance от вулкана и высоте above над землёй: слышен за RoarRange до неё, внутри 1.
         /// </summary>
-        public static double Roar(SeasonSpan season, double ut, double distance, double above)
+        public static double Roar(SeasonSpan season, double ut, double azimuth, double distance, double above)
         {
             double front = Front(season, ut);
             if (front < 0) return 0;
-            double gap = Math.Max(0, Math.Max(distance - front, front - Body - distance));
+            double along = Along(season.Year, azimuth, distance);
+            double gap = Math.Max(0, Math.Max(along - front, front - Body - along));
             double near = Clamp01(1 - gap / RoarRange), air = Clamp01(1 - above / 5000);
             // У дальнего края туча тает, и рёв вместе с ней.
-            return near * near * air * Smooth(Clamp01((1 - Math.Min(front, distance) / Range) / (1 - FadeFrom)));
+            return near * near * air * Smooth(Clamp01((1 - Math.Min(front, Math.Max(along, distance)) / Range) / (1 - FadeFrom)));
         }
 
         /// <summary>

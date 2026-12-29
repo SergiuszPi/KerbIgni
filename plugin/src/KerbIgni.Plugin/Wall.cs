@@ -112,6 +112,7 @@ namespace KerbIgni
         {
             material.SetFloat("_Front", front);
             material.SetFloat("_Clock", WallNow.Clock);
+            material.SetVector("_IgniWallPhase", WallNow.Phase);
             material.SetFloat("_Fade", share);
         }
 

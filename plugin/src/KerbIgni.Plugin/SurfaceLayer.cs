@@ -52,6 +52,7 @@ namespace KerbIgni
             // Пепел после чёрной стены рисует тот же слой (2026-12-24): на кораблях и постройках его так не бывает.
             Shader.SetGlobalFloat("_IgniAsh", WallNow.Ash);
             Shader.SetGlobalFloat("_IgniAshFront", WallNow.AshFront);
+            Shader.SetGlobalVector("_IgniWallPhase", WallNow.Phase);
             if (vessel == null || vessel.mainBody != _body)
             {
                 Remove(_covered, _layer);

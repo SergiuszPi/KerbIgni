@@ -34,6 +34,7 @@ Shader "KerbIgni/SurfaceLayer"
             float _IgniBasalt, _IgniSulfur, _IgniSaturation, _IgniGain;
             // Пепел после чёрной стены: заметность и до какого расстояния от вулкана он уже лёг, м (WallRules).
             float _IgniAsh, _IgniAshFront;
+            #include "WallShape.cginc"
 
             struct v2f
             {
@@ -150,7 +151,9 @@ Shader "KerbIgni/SurfaceLayer"
 
                 // Тонкий серый налёт после чёрной стены: неровный, земля под ним угадывается. 100000 - WallRules.Range.
                 float away = acos(clamp(-dir.z, -1, 1)) * _IgniRadius;
-                float ash = _IgniAsh * saturate((_IgniAshFront - away) / 3000) * smoothstep(0, 0.3, 1 - away / 100000);
+                // Восток здесь +x, север +y. Пепел лежит языками, как шла туча.
+                float along = WallAlong(away, atan2(dir.x, dir.y));
+                float ash = _IgniAsh * saturate((_IgniAshFront - along) / 3000) * smoothstep(0, 0.3, 1 - max(away, along) / 100000);
                 float blotch = saturate(0.75 + 0.45 * Wave(p, 140, footprint) + 0.3 * Wave(p, 23, footprint));
                 color = lerp(color, float3(0.30, 0.285, 0.265) * (1 + grain * 0.15), ash * blotch * 0.75);
 

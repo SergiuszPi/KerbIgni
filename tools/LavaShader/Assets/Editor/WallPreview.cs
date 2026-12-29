@@ -53,6 +53,7 @@ public static class WallPreview
         material.SetTexture("_HeightMap", heights);
         material.SetVector("_SunDir", sun);
         material.SetFloat("_UseDepth", 1);
+        material.SetVector("_IgniWallPhase", new Vector4(1.1f, 4.0f, 2.3f, 5.2f));
         var wall = new GameObject("wall");
         wall.AddComponent<MeshFilter>().sharedMesh = Hull();
         wall.AddComponent<MeshRenderer>().sharedMaterial = material;
@@ -109,8 +110,19 @@ public static class WallPreview
     // Часы разные, чтобы на каждом кадре горели свои молнии; тот же кадр у всех вариантов.
     private static void Stage(Material material, float front, int shot)
     {
-        material.SetFloat("_Front", front * 1000);
+        // Наземные кадры расставлены по краю относительно аппарата в 42 км, а языки двигают край: сдвиг берётся на его луче.
+        material.SetFloat("_Front", front * 1000 + (front > 30 ? Shift(material.GetVector("_IgniWallPhase")) : 0));
         material.SetFloat("_Clock", (Mathf.Floor(front * 10 / 0.9f) + shot) * 0.9f + 0.05f);
+    }
+
+    // Как WallAlong в WallShape.cginc, для точки в 42 км по лучу Way.
+    private static float Shift(Vector4 phase)
+    {
+        Vector3 d = Quaternion.Inverse(Quaternion.LookRotation(Vector3.up, PlumePreview.Dir(0, -90))) * Way(42, 0);
+        float azimuth = Mathf.Atan2(d.x, d.z), away = 42000;
+        float lobe = (Mathf.Sin(3 * azimuth + phase.x) + 0.8f * Mathf.Sin(5 * azimuth + phase.y)
+            + 0.55f * Mathf.Sin(9 * azimuth + phase.z) + 0.35f * Mathf.Sin(14 * azimuth + phase.w)) / 2.7f;
+        return away / (1 + 0.3f * lobe) - away;
     }
 
     private static float Land(Vector3 d)
