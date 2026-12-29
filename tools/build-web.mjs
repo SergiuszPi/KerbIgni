@@ -40,7 +40,9 @@ const OBJECTS = [
 
 // Снимки из игры: имя файла без расширения, порядок на странице. Каких файлов нет, тех на странице нет; без единого снимка
 // нет и всего раздела. Подпись - T[язык].shots. Что должно быть на снимках - web/img/README.md.
-const SHOTS = ['planet', 'volcano', 'lava-sea', 'eruption', 'wall', 'fumaroles', 'crystals', 'base', 'window'];
+const SHOTS = ['planet', 'volcano', 'lava-sea', 'eruption', 'wall', 'fumaroles', 'crystals', 'base', 'window', 'window-history',
+  ...['atmo', 'surface', 'volcano', 'crystal', 'fountain', 'season'].map((s) => `window-planet-${s}`),
+  ...['forecast', 'history', 'planet'].map((s) => `window-help-${s}`)];
 const EXT = ['jpg', 'png', 'webp'];
 
 const problems = [];
@@ -83,7 +85,7 @@ function size(path) {
 // Названия из переводов мода: { 'en-us': { ключ: текст } }.
 function gameNames() {
   const out = {};
-  for (const file of ['Igni.cfg', 'IgniScan.cfg']) {
+  for (const file of ['Igni.cfg', 'IgniScan.cfg', 'IgniStory.cfg']) {
     let lang = null;
     for (const line of readFileSync(join(repoDir, 'mod', 'KerbIgni', 'Localization', file), 'utf8').split(/\r?\n/)) {
       const head = line.match(/^ {4}([a-z]{2}(?:-[a-z]{2})?)\s*$/);
@@ -175,6 +177,12 @@ function page(L) {
   };
   const dot = L.code === 'ja' || L.code === 'zh' ? '。' : '.';
   const lazy = ' loading="lazy"';
+  // У снимков окна, кроме прогноза, подпись - название вкладки из самого мода.
+  const caption = (s) => {
+    if (!s.startsWith('window-')) return t.shots[s];
+    const tab = (p) => (p === 'help' ? t.shots.help : game(L, `Story_Tab${p[0].toUpperCase()}${p.slice(1)}`));
+    return [t.shots.window, ...s.split('-').slice(1).map(tab)].join(' - ');
+  };
   const hero = shot('hero', L.code);
   const shots = SHOTS.map((s) => [s, shot(s, L.code)]).filter(([, f]) => f);
   const legs = [['there', t.rThere, 8500], ['land', t.rLand, 1600], ['back', t.rBack, 5200]];
@@ -334,7 +342,7 @@ ${shots.length ? `
     <div class="wrap">
       <h2>${t.galleryH}</h2>
       <div class="shots">
-${shots.map(([s, f]) => `        <figure><a href="${up}${f}">${img(f, t.shots[s], lazy)}</a><figcaption>${t.shots[s]}</figcaption></figure>`).join('\n')}
+${shots.map(([s, f]) => `        <figure${s.startsWith('window') ? ' class="window"' : ''}><a href="${up}${f}">${img(f, caption(s), lazy)}</a><figcaption>${caption(s)}</figcaption></figure>`).join('\n')}
       </div>
     </div>
   </section>

@@ -92,7 +92,7 @@ export const T = {
     bugs: 'Report a bug', license: 'License: GNU GPL v3.0',
     legal: 'Kerb.Igni is an unofficial fan mod, not affiliated with Squad, Intercept Games or Take-Two. Kerbal Space Program is a trademark of its owner.',
     privacy: 'This page has no cookies, no counters and nothing loaded from other sites.',
-    shots: { planet: 'Igni from space', volcano: 'The great volcano', 'lava-sea': 'A lava sea', eruption: 'The eruption plume', wall: 'The black wall', fumaroles: 'Sulfur vents', crystals: 'Sulfur crystals', base: 'A base in the twilight belt', window: 'The Kerb.Igni window' },
+    shots: { planet: 'Igni from space', volcano: 'The great volcano', 'lava-sea': 'A lava sea', eruption: 'The eruption plume', wall: 'The black wall', fumaroles: 'Sulfur vents', crystals: 'Sulfur crystals', base: 'A base in the twilight belt', window: 'The Kerb.Igni window', help: 'Help' },
   },
 
   ru: {
@@ -167,7 +167,7 @@ export const T = {
     bugs: 'Сообщить об ошибке', license: 'Лицензия: GNU GPL v3.0',
     legal: 'Kerb.Igni - неофициальный фанатский мод, не связан с Squad, Intercept Games и Take-Two. Kerbal Space Program - товарный знак правообладателя.',
     privacy: 'На странице нет cookie и счётчиков, с чужих сайтов ничего не загружается.',
-    shots: { planet: 'Игни из космоса', volcano: 'Огромный вулкан', 'lava-sea': 'Лавовое море', eruption: 'Столб извержения', wall: 'Чёрная стена', fumaroles: 'Фумаролы', crystals: 'Серные кристаллы', base: 'База в сумеречном поясе', window: 'Окно Kerb.Igni' },
+    shots: { planet: 'Игни из космоса', volcano: 'Огромный вулкан', 'lava-sea': 'Лавовое море', eruption: 'Столб извержения', wall: 'Чёрная стена', fumaroles: 'Фумаролы', crystals: 'Серные кристаллы', base: 'База в сумеречном поясе', window: 'Окно Kerb.Igni', help: 'Справка' },
   },
 
   pl: {
@@ -242,7 +242,7 @@ export const T = {
     bugs: 'Zgłoś błąd', license: 'Licencja: GNU GPL v3.0',
     legal: 'Kerb.Igni to nieoficjalny mod fanowski, niezwiązany z firmami Squad, Intercept Games i Take-Two. Kerbal Space Program jest znakiem towarowym swojego właściciela.',
     privacy: 'Strona nie używa plików cookie ani liczników i nie ładuje niczego z innych witryn.',
-    shots: { planet: 'Igni z kosmosu', volcano: 'Ogromny wulkan', 'lava-sea': 'Morze lawy', eruption: 'Słup erupcji', wall: 'Czarna ściana', fumaroles: 'Fumarole', crystals: 'Kryształy siarki', base: 'Baza w pasie zmierzchu', window: 'Okno Kerb.Igni' },
+    shots: { planet: 'Igni z kosmosu', volcano: 'Ogromny wulkan', 'lava-sea': 'Morze lawy', eruption: 'Słup erupcji', wall: 'Czarna ściana', fumaroles: 'Fumarole', crystals: 'Kryształy siarki', base: 'Baza w pasie zmierzchu', window: 'Okno Kerb.Igni', help: 'Pomoc' },
   },
 
   de: {
@@ -317,7 +317,7 @@ export const T = {
     bugs: 'Fehler melden', license: 'Lizenz: GNU GPL v3.0',
     legal: 'Kerb.Igni ist eine inoffizielle Fan-Mod und steht in keiner Verbindung zu Squad, Intercept Games oder Take-Two. Kerbal Space Program ist eine Marke des Rechteinhabers.',
     privacy: 'Diese Seite verwendet keine Cookies und keine Zähler und lädt nichts von anderen Websites.',
-    shots: { planet: 'Igni aus dem All', volcano: 'Der riesige Vulkan', 'lava-sea': 'Ein Lavameer', eruption: 'Die Ausbruchssäule', wall: 'Die schwarze Wand', fumaroles: 'Fumarolen', crystals: 'Schwefelkristalle', base: 'Eine Basis im Dämmerungsgürtel', window: 'Das Kerb.Igni-Fenster' },
+    shots: { planet: 'Igni aus dem All', volcano: 'Der riesige Vulkan', 'lava-sea': 'Ein Lavameer', eruption: 'Die Ausbruchssäule', wall: 'Die schwarze Wand', fumaroles: 'Fumarolen', crystals: 'Schwefelkristalle', base: 'Eine Basis im Dämmerungsgürtel', window: 'Das Kerb.Igni-Fenster', help: 'Hilfe' },
   },
 
   fr: {
@@ -392,7 +392,7 @@ export const T = {
     bugs: 'Signaler un bug', license: 'Licence : GNU GPL v3.0',
     legal: 'Kerb.Igni est un mod de fan non officiel, sans lien avec Squad, Intercept Games ni Take-Two. Kerbal Space Program est une marque de son propriétaire.',
     privacy: 'Cette page n\'utilise ni cookies ni compteurs et ne charge rien depuis d\'autres sites.',
-    shots: { planet: 'Igni vue de l\'espace', volcano: 'Le volcan géant', 'lava-sea': 'Une mer de lave', eruption: 'La colonne d\'éruption', wall: 'Le mur noir', fumaroles: 'Fumerolles', crystals: 'Cristaux de soufre', base: 'Une base dans la ceinture crépusculaire', window: 'La fenêtre de Kerb.Igni' },
+    shots: { planet: 'Igni vue de l\'espace', volcano: 'Le volcan géant', 'lava-sea': 'Une mer de lave', eruption: 'La colonne d\'éruption', wall: 'Le mur noir', fumaroles: 'Fumerolles', crystals: 'Cristaux de soufre', base: 'Une base dans la ceinture crépusculaire', window: 'La fenêtre de Kerb.Igni', help: 'Aide' },
   },
 
   es: {
@@ -467,7 +467,7 @@ export const T = {
     bugs: 'Informar de un error', license: 'Licencia: GNU GPL v3.0',
     legal: 'Kerb.Igni es un mod no oficial hecho por un aficionado, sin relación con Squad, Intercept Games ni Take-Two. Kerbal Space Program es una marca de su propietario.',
     privacy: 'Esta página no usa cookies ni contadores y no carga nada de otros sitios.',
-    shots: { planet: 'Igni desde el espacio', volcano: 'El volcán gigante', 'lava-sea': 'Un mar de lava', eruption: 'La columna de la erupción', wall: 'El muro negro', fumaroles: 'Fumarolas', crystals: 'Cristales de azufre', base: 'Una base en el cinturón crepuscular', window: 'La ventana de Kerb.Igni' },
+    shots: { planet: 'Igni desde el espacio', volcano: 'El volcán gigante', 'lava-sea': 'Un mar de lava', eruption: 'La columna de la erupción', wall: 'El muro negro', fumaroles: 'Fumarolas', crystals: 'Cristales de azufre', base: 'Una base en el cinturón crepuscular', window: 'La ventana de Kerb.Igni', help: 'Ayuda' },
   },
 
   it: {
@@ -542,7 +542,7 @@ export const T = {
     bugs: 'Segnala un errore', license: 'Licenza: GNU GPL v3.0',
     legal: 'Kerb.Igni è una mod amatoriale non ufficiale, senza legami con Squad, Intercept Games o Take-Two. Kerbal Space Program è un marchio del suo proprietario.',
     privacy: 'Questa pagina non usa cookie né contatori e non carica nulla da altri siti.',
-    shots: { planet: 'Igni dallo spazio', volcano: 'Il vulcano gigante', 'lava-sea': 'Un mare di lava', eruption: 'La colonna dell\'eruzione', wall: 'Il muro nero', fumaroles: 'Fumarole', crystals: 'Cristalli di zolfo', base: 'Una base nella cintura crepuscolare', window: 'La finestra di Kerb.Igni' },
+    shots: { planet: 'Igni dallo spazio', volcano: 'Il vulcano gigante', 'lava-sea': 'Un mare di lava', eruption: 'La colonna dell\'eruzione', wall: 'Il muro nero', fumaroles: 'Fumarole', crystals: 'Cristalli di zolfo', base: 'Una base nella cintura crepuscolare', window: 'La finestra di Kerb.Igni', help: 'Guida' },
   },
 
   pt: {
@@ -617,7 +617,7 @@ export const T = {
     bugs: 'Relatar um erro', license: 'Licença: GNU GPL v3.0',
     legal: 'Kerb.Igni é um mod de fã não oficial, sem ligação com a Squad, a Intercept Games ou a Take-Two. Kerbal Space Program é uma marca de seu proprietário.',
     privacy: 'Esta página não usa cookies nem contadores e não carrega nada de outros sites.',
-    shots: { planet: 'Igni vista do espaço', volcano: 'O vulcão gigante', 'lava-sea': 'Um mar de lava', eruption: 'A coluna da erupção', wall: 'O muro negro', fumaroles: 'Fumarolas', crystals: 'Cristais de enxofre', base: 'Uma base no cinturão de crepúsculo', window: 'A janela de Kerb.Igni' },
+    shots: { planet: 'Igni vista do espaço', volcano: 'O vulcão gigante', 'lava-sea': 'Um mar de lava', eruption: 'A coluna da erupção', wall: 'O muro negro', fumaroles: 'Fumarolas', crystals: 'Cristais de enxofre', base: 'Uma base no cinturão de crepúsculo', window: 'A janela de Kerb.Igni', help: 'Ajuda' },
   },
 
   ja: {
@@ -692,7 +692,7 @@ export const T = {
     bugs: '不具合を報告', license: 'ライセンス：GNU GPL v3.0',
     legal: 'Kerb.Igniは非公式のファンMODで、Squad、Intercept Games、Take-Two とは関係ありません。Kerbal Space Program は権利者の商標です。',
     privacy: 'このページは Cookie もアクセスカウンターも使わず、他のサイトから何も読み込みません。',
-    shots: { planet: '宇宙から見たイグニ', volcano: '巨大な火山', 'lava-sea': '溶岩の海', eruption: '噴煙', wall: '黒い壁', fumaroles: '噴気孔', crystals: '硫黄の結晶', base: '薄明の帯の基地', window: 'Kerb.Igniのウィンドウ' },
+    shots: { planet: '宇宙から見たイグニ', volcano: '巨大な火山', 'lava-sea': '溶岩の海', eruption: '噴煙', wall: '黒い壁', fumaroles: '噴気孔', crystals: '硫黄の結晶', base: '薄明の帯の基地', window: 'Kerb.Igniのウィンドウ', help: 'ヘルプ' },
   },
 
   zh: {
@@ -767,6 +767,6 @@ export const T = {
     bugs: '报告错误', license: '许可证：GNU GPL v3.0',
     legal: 'Kerb.Igni 是非官方的爱好者模组，与 Squad、Intercept Games 和 Take-Two 无关。Kerbal Space Program 是其所有者的商标。',
     privacy: '本页面不使用 Cookie 和访问计数器，也不从其他网站加载任何内容。',
-    shots: { planet: '太空中的伊格尼', volcano: '巨型火山', 'lava-sea': '熔岩海', eruption: '喷发柱', wall: '黑墙', fumaroles: '喷气孔', crystals: '硫磺晶体', base: '暮光带中的基地', window: 'Kerb.Igni 窗口' },
+    shots: { planet: '太空中的伊格尼', volcano: '巨型火山', 'lava-sea': '熔岩海', eruption: '喷发柱', wall: '黑墙', fumaroles: '喷气孔', crystals: '硫磺晶体', base: '暮光带中的基地', window: 'Kerb.Igni 窗口', help: '帮助' },
   },
 };

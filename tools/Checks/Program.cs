@@ -93,7 +93,7 @@ Report.Section("Ключи текстов из кода и конфигов", ()
             if (one.Success) used.Add(prefix + one.Groups[1].Value);
             else if (two.Success) { used.Add(prefix + two.Groups[1].Value); used.Add(prefix + two.Groups[2].Value); }
             // Ключ собирается на ходу: известные виды разобраны ниже, новый вид надо добавить сюда, иначе он выпал бы из проверки.
-            else Report.That(Regex.IsMatch(arg, @"^(""Tab"" \+ |""Place"" \+ |key \+ ""(Title|Text)""|key, label|axis < 0 \? field : field \+ axis, label)"),
+            else Report.That(Regex.IsMatch(arg, @"^(""Tab"" \+ |""Place"" \+ |key \+ ""(Title|Text)""|Key, Fallback\))"),
                 $"{file}: проверка не понимает ключ в Loc.{m.Groups[1].Value}({arg}");
         }
 

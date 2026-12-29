@@ -1,3 +1,4 @@
+using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.IO;
@@ -9,8 +10,9 @@ namespace KerbIgni
 {
     /// <summary>
     /// Снимки окна Игни на всех языках для страницы мода (2026-12-29, просьба автора): язык игры меняется только
-    /// перезапуском, а странице нужно окно на каждом из десяти. Тексты берутся из наших файлов перевода прямо в
-    /// запущенной игре, интерфейс игры на время скрыт: он остался бы на её языке. Кнопка есть только в отладке.
+    /// перезапуском, а странице нужны все вкладки окна на каждом из десяти. Тексты берутся из наших файлов перевода прямо в
+    /// запущенной игре, интерфейс игры на время скрыт: он остался бы на её языке. Из экрана вырезается только окно: сначала
+    /// снимался весь экран с одной вкладкой, и резать пришлось бы руками. Кнопка есть только в отладке.
     /// </summary>
     internal static class WindowShots
     {
@@ -46,7 +48,10 @@ namespace KerbIgni
             return Regex.Replace(printed, pattern, m => _language[FirstColumn + own.IndexOf(m.Value)]);
         }
 
-        internal static IEnumerator Run()
+        /// <param name="tabs">Добавка к имени файла и то, что открывает вкладку.</param>
+        /// <param name="window">Где окно на экране, спрашивается после отрисовки.</param>
+        /// <param name="restore">Вернуть окно туда, где было.</param>
+        internal static IEnumerator Run(List<KeyValuePair<string, Action>> tabs, Func<Rect> window, Action restore)
         {
             if (Running) yield break;
             // Обычное место снимков игры.
@@ -62,14 +67,20 @@ namespace KerbIgni
                     _language = language;
                     Loc.Use(Texts(language[1]));
                     Forecast.Redo();
-                    // Два кадра: окно перекладывается с новыми подписями.
-                    yield return null;
-                    yield return null;
-                    yield return new WaitForEndOfFrame();
-                    Texture2D shot = ScreenCapture.CaptureScreenshotAsTexture();
-                    File.WriteAllBytes(Path.Combine(folder, "window." + language[0] + ".png"), shot.EncodeToPNG());
-                    Object.Destroy(shot);
-                    done++;
+                    foreach (KeyValuePair<string, Action> tab in tabs)
+                    {
+                        tab.Value();
+                        // Три кадра: окно перекладывается, а панель земли оживает лишь после открытия вкладки.
+                        for (int frame = 0; frame < 3; frame++) yield return null;
+                        yield return new WaitForEndOfFrame();
+                        Texture2D screen = ScreenCapture.CaptureScreenshotAsTexture();
+                        Texture2D shot = Cut(screen, window());
+                        File.WriteAllBytes(Path.Combine(folder, "window" + tab.Key + "." + language[0] + ".png"),
+                            shot.EncodeToPNG());
+                        UnityEngine.Object.Destroy(screen);
+                        UnityEngine.Object.Destroy(shot);
+                        done++;
+                    }
                 }
             }
             finally
@@ -77,10 +88,24 @@ namespace KerbIgni
                 _language = null;
                 Loc.Use(null);
                 Forecast.Redo();
+                restore();
                 GameEvents.onShowUI.Fire();
-                Debug.Log("[KerbIgni] Снимки окна: " + done + " из " + Languages.Length + " в " + folder);
+                Debug.Log("[KerbIgni] Снимки окна: " + done + " из " + Languages.Length * tabs.Count + " в " + folder);
                 ScreenMessages.PostScreenMessage(Loc.T("msg_shots", "Снимков окна в папке Screenshots: {0}", done), 6f);
             }
+        }
+
+        // Окно считает от верхнего левого угла экрана, текстура - от нижнего левого.
+        private static Texture2D Cut(Texture2D screen, Rect window)
+        {
+            int left = Mathf.Clamp(Mathf.RoundToInt(window.x), 0, screen.width - 1);
+            int top = Mathf.Clamp(Mathf.RoundToInt(window.y), 0, screen.height - 1);
+            int width = Mathf.Min(Mathf.RoundToInt(window.width), screen.width - left);
+            int height = Mathf.Min(Mathf.RoundToInt(window.height), screen.height - top);
+            var cut = new Texture2D(width, height, TextureFormat.RGB24, false);
+            cut.SetPixels(screen.GetPixels(left, screen.height - top - height, width, height));
+            cut.Apply();
+            return cut;
         }
 
         // Английский снизу, как у игры: чего нет в переводе, берётся из него.

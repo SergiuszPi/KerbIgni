@@ -140,6 +140,9 @@ main > .wall { padding-bottom: 2.5rem; }
 .shots figure:first-child:nth-last-child(odd) { grid-column: 1 / -1; }
 .shots img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; }
 .shots figcaption { margin-top: .5rem; }
+/* окно мода выше, чем шире: целиком и не крупнее снимка */
+.shots .window img { width: auto; max-width: 100%; aspect-ratio: auto; margin-inline: auto; }
+.shots .window figcaption { text-align: center; }
 
 /* дорога: ширина отрезка - доля от всей дельта-v */
 .route { background: var(--ash); color: var(--ink); }

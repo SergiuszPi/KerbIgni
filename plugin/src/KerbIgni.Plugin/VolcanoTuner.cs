@@ -58,7 +58,9 @@ namespace KerbIgni
 
         private sealed class Slider
         {
-            public string Key, Label;
+            public string Key, Fallback;
+            // Каждый раз заново: снимкам окна (WindowShots) меняют язык на ходу.
+            public string Label => Loc.T(Key, Fallback);
             public float Min, Max, Start;
             public Func<float> Get;
             public Action<float> Set;
@@ -77,7 +79,7 @@ namespace KerbIgni
             // Исходное значение стоит в середине шкалы (просьба автора 2026-12-17): шкала симметрична вокруг него, от min до 2*start-min.
             float start = get();
             float top = 2 * start - min > min ? 2 * start - min : max;
-            return new Slider { Key = key, Label = Loc.T(key, label), Min = min, Max = top, Start = start, Get = get, Set = set, Vents = vents };
+            return new Slider { Key = key, Fallback = label, Min = min, Max = top, Start = start, Get = get, Set = set, Vents = vents };
         }
 
         // Один раз за запуск: исходные значения берутся до первой правки.

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Globalization;
 using System.Reflection;
 using KSP.UI.Screens;
@@ -325,7 +326,7 @@ namespace KerbIgni
 
             float full = Width - _skin.Window.padding.horizontal;
             // Щелчок по вкладке, и по открытой тоже, закрывает справку и настройки.
-            Page[] pages = Options.Debugging ? (Page[])Enum.GetValues(typeof(Page)) : new[] { Page.Forecast, Page.History };
+            Page[] pages = Options.Debugging && (!WindowShots.Running || _page == Page.Planet) ? (Page[])Enum.GetValues(typeof(Page)) : new[] { Page.Forecast, Page.History };
             Strip(pages, _page, full, 30, _help || _setup, p => { _page = p; _help = _setup = false; });
             _skin.Separator();
             bool planet = !_help && !_setup && _page == Page.Planet;
@@ -420,14 +421,41 @@ namespace KerbIgni
             }
         }
 
-        // Снимается вкладка прогноза, откуда бы ни нажали: её подпись ждёт страница мода.
+        // Вкладки игрока, все подвкладки «Планеты» и справка каждой вкладки. «Планета» есть только в отладке, поэтому в ряду
+        // вкладок она видна лишь на своих снимках. Что было открыто и где стояло окно, потом возвращается. Окно ставится на место из настроек: утащенное за край
+        // экрана вырезалось бы не целиком.
         private void Shoot()
         {
-            _setup = _help = false;
-            _page = Page.Forecast;
-            _scroll = Vector2.zero;
+            Page page = _page;
+            Vector2 scroll = _scroll, position = _window.position;
+            Look look = _look;
+            bool setup = _setup, help = _help, dragged = _dragged;
+            var tabs = new List<KeyValuePair<string, Action>>();
+            void Add(string name, Page tab, Look part, bool helping) => tabs.Add(new KeyValuePair<string, Action>(name, () =>
+            {
+                _setup = false;
+                _help = helping;
+                _page = tab;
+                _look = part;
+                _scroll = Vector2.zero;
+            }));
+            string Name(object value) => value.ToString().ToLowerInvariant();
+            Add("", Page.Forecast, look, false);
+            Add("-history", Page.History, look, false);
+            foreach (Look part in Enum.GetValues(typeof(Look))) Add("-planet-" + Name(part), Page.Planet, part, false);
+            foreach (Page tab in Enum.GetValues(typeof(Page))) Add("-help-" + Name(tab), tab, look, true);
             _feedback.Clear();
-            StartCoroutine(WindowShots.Run());
+            _place = null;
+            StartCoroutine(WindowShots.Run(tabs, () => _window, () =>
+            {
+                _page = page;
+                _look = look;
+                _scroll = scroll;
+                _setup = setup;
+                _help = help;
+                _window.position = position;
+                _dragged = dragged;
+            }));
         }
 
         private void Indented(string text, float width)

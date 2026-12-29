@@ -24,7 +24,9 @@ namespace KerbIgni
 
         private sealed class Slider
         {
-            public string Field, Label;
+            public string Field, Key, Fallback;
+            // Каждый раз заново: снимкам окна (WindowShots) меняют язык на ходу.
+            public string Label => Loc.T(Key, Fallback);
             public int Axis;            // компонент вектора, -1 - обычное число
             public float Max, Value, Start;
         }
@@ -60,7 +62,7 @@ namespace KerbIgni
         private float _nextSearch;
 
         private static Slider S(string field, string label, int axis, float max)
-            => new Slider { Field = field, Label = Loc.T(axis < 0 ? field : field + axis, label), Axis = axis, Max = max };
+            => new Slider { Field = field, Key = axis < 0 ? field : field + axis, Fallback = label, Axis = axis, Max = max };
 
         private void Awake() => Instance = this;
 
