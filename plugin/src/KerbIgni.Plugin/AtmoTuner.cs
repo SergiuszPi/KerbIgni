@@ -82,8 +82,13 @@ namespace KerbIgni
                 if (type == null) type = a.assembly.GetType("Scatterer.SkyNode");
             if (type == null) return null;
 
+            // Купол неба Scatterer создаёт позже самого узла, в UpdateNode, а ApplyAtmoFromUI в конце меняет его размер
+            // (IL, 2026-12-29). Без ожидания пересчёт сохранённых чисел мог упасть на пустом поле.
+            FieldInfo dome = type.GetField("skySphere", BindingFlags.Instance | BindingFlags.NonPublic);
+
             foreach (UnityEngine.Object found in FindObjectsOfType(type))
             {
+                if (dome != null && dome.GetValue(found) == null) continue;
                 object manager = Get(found, "prolandManager");
                 var body = manager == null ? null : Get(manager, "parentCelestialBody") as CelestialBody;
                 if (body != null && body.bodyName == BodyName) return (Component)found;
@@ -171,11 +176,13 @@ namespace KerbIgni
         private Vector3 Vector(int first)
             => new Vector3(_slow[first].Value, _slow[first + 1].Value, _slow[first + 2].Value);
 
+        // Оба цвета Scatterer принимает как Vector4, а рефлексия Vector3 сама не преобразует. До 2026-12-29 второй шёл
+        // без приведения, и вызов всегда падал: сохранённый цвет не применялся, «Пересчитать» не действовала.
         private void Recompute()
         {
             _node.GetType().GetMethod("ApplyAtmoFromUI").Invoke(_node, new[]
             {
-                (Vector4)Vector(3), Vector(0), _slow[8].Value, _slow[6].Value, _slow[7].Value,
+                (Vector4)Vector(3), (Vector4)Vector(0),_slow[8].Value, _slow[6].Value, _slow[7].Value,
                 Get(_node, "averageGroundReflectance"), Get(_node, "multipleScattering"), (object)false,
                 Get(_node, "atmosphereStartRadiusScale"), Get(_node, "useOzone"), Get(_node, "ozoneAbsorption"),
                 Get(_node, "ozoneHeight"), Get(_node, "ozoneFalloff"),
