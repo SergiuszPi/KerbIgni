@@ -18,7 +18,8 @@ namespace KerbIgni
         private const int TerrainLayer = 15;
         // Слои деталей и кербонавта, как в ScatterSolid.
         private const int VesselLayers = (1 << 0) | (1 << 17);
-        private const double RayUp = 20, RayTrust = 5;
+        // RayTrust - только вверх: земля ниже формулы всегда настоящая (ScatterField.TryLand).
+        private const double RayUp = 30, RayTrust = 5;
         // Дымит, пока свежее этого.
         private const double SmokeFreshness = 0.75;
 
@@ -135,7 +136,7 @@ namespace KerbIgni
             Vector3d from = _planet.GetWorldSurfacePosition(Latitude, Longitude, Ground + RayUp);
             if (!ScatterField.GroundRay((Vector3)from, (Vector3)(-up), (float)(2 * RayUp), out RaycastHit hit)) return;
             double shift = RayUp - hit.distance;
-            if (Math.Abs(shift) <= RayTrust) _ground += shift;
+            if (shift <= RayTrust) _ground += shift;
         }
 
         /// <summary>Остывание, дым и коллайдер: он нужен только рядом с аппаратом у земли.</summary>

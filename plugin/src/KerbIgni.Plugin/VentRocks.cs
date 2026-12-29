@@ -1,8 +1,66 @@
+using System;
 using System.Collections.Generic;
 using UnityEngine;
+using Object = UnityEngine.Object;
 
 namespace KerbIgni
 {
+    /// <summary>
+    /// Земля под одним конусом с глыбами (2026-12-29). Было: сетка общая, плоская и стоит по радиусу планеты, и на склоне
+    /// глыбы, дальний край которых в двух с лишним радиусах конуса, висели в воздухе на метры (снимки автора). Теперь у
+    /// каждого жерла своя копия сетки, и каждая её вершина поднята или опущена на высоту земли под ней.
+    /// </summary>
+    internal sealed class VentShape : MonoBehaviour
+    {
+        // Замеры по кольцам через Step радиусов конуса: крайнее - 2,8, дальше в сетке ничего нет.
+        private const int Rings = 4, Turns = 12;
+        private const float Step = 0.7f;
+        // Подъём земли над серединой в радиусах конуса; кольцо 0 - сама середина.
+        private readonly float[,] _rise = new float[Rings + 1, Turns];
+        private readonly List<Mesh> _own = new List<Mesh>();
+
+        public void Measure(Func<Vector3, double> ground, float size)
+        {
+            double middle = ground(transform.position);
+            for (int i = 1; i <= Rings; i++)
+            for (int j = 0; j < Turns; j++)
+            {
+                float a = j / (float)Turns * Mathf.PI * 2;
+                Vector3 point = transform.TransformPoint(new Vector3(Mathf.Cos(a), 0, Mathf.Sin(a)) * (i * Step));
+                _rise[i, j] = (float)((ground(point) - middle) / size);
+            }
+        }
+
+        /// <summary>Насколько земля в точке (x, z) выше середины, в осях конуса.</summary>
+        public float Rise(float x, float z)
+        {
+            float ring = Mathf.Min(Mathf.Sqrt(x * x + z * z) / Step, Rings);
+            float turn = Mathf.Repeat(Mathf.Atan2(z, x) / (Mathf.PI * 2) * Turns, Turns);
+            int i = Mathf.Min((int)ring, Rings - 1), j = (int)turn % Turns, k = (j + 1) % Turns;
+            float across = turn - (int)turn;
+            return Mathf.Lerp(Mathf.Lerp(_rise[i, j], _rise[i, k], across),
+                Mathf.Lerp(_rise[i + 1, j], _rise[i + 1, k], across), ring - i);
+        }
+
+        public Mesh Drape(Mesh source, bool normals)
+        {
+            Mesh mesh = Instantiate(source);
+            Vector3[] vertices = mesh.vertices;
+            for (int i = 0; i < vertices.Length; i++) vertices[i].y += Rise(vertices[i].x, vertices[i].z);
+            mesh.vertices = vertices;
+            if (normals) mesh.RecalculateNormals();
+            mesh.RecalculateBounds();
+            _own.Add(mesh);
+            return mesh;
+        }
+
+        // Сетки Unity сама вместе с объектом не удаляет.
+        private void OnDestroy()
+        {
+            foreach (Mesh mesh in _own) Destroy(mesh);
+        }
+    }
+
     /// <summary>
     /// Шлаковый конус с глыбами вокруг жерла фумаролы (решено автором 2026-12-17). Было: пар шёл из голой точки
     /// на земле. Теперь вокруг неё конус с кратером и кольцо тёмных глыб, в трещинах которых светится лава.
@@ -22,10 +80,13 @@ namespace KerbIgni
         private static Mesh[][] _bombGlow;
         private static Material _rockMaterial, _glowMaterial;
 
-        /// <summary>Конус и глыбы на месте жерла; size - радиус конуса, м.</summary>
-        public static void Add(GameObject vent, Vector3 up, float size, double seed)
+        /// <summary>
+        /// Конус и глыбы на месте жерла; size - радиус конуса, м, ground - высота земли под точкой мира, м. null, если
+        /// рисовать нечего.
+        /// </summary>
+        public static GameObject Add(GameObject vent, Vector3 up, float size, double seed, Func<Vector3, double> ground)
         {
-            if (size <= 0 || !Prepare()) return;
+            if (size <= 0 || !Prepare()) return null;
             int variant = (int)(seed * 1000) % Variants;
             float yaw = (float)(seed * 7919 % 1 * 360);
             var root = new GameObject("KerbIgniRocks");
@@ -33,8 +94,11 @@ namespace KerbIgni
             root.transform.SetParent(vent.transform, false);
             root.transform.rotation = Quaternion.FromToRotation(Vector3.up, up) * Quaternion.Euler(0, yaw, 0);
             root.transform.localScale = Vector3.one * size;
-            Part(root, RockPart, _rock[variant], _rockMaterial);
-            Part(root, "Glow", _glow[variant], _glowMaterial);
+            var shape = root.AddComponent<VentShape>();
+            shape.Measure(ground, size);
+            Part(root, RockPart, shape.Drape(_rock[variant], true), _rockMaterial);
+            Part(root, "Glow", shape.Drape(_glow[variant], false), _glowMaterial);
+            return root;
         }
 
         /// <summary>
@@ -210,16 +274,20 @@ namespace KerbIgni
             }
 
             // Свечение на земле вокруг: ореол с прозрачным краем.
+            // Два кольца, а не веер от середины: длинные треугольники не повторяли бы землю (VentShape.Drape).
             const int halo = 18;
             Color edge = new Color(1, 0.35f, 0.05f, 0);
+            Color half = new Color(1, 0.375f, 0.065f, 0.25f);
             Color centerColor = new Color(1, 0.4f, 0.08f, 0.5f);
             for (int i = 0; i < halo; i++)
             {
                 float a0 = i / (float)halo * Mathf.PI * 2, a1 = (i + 1) / (float)halo * Mathf.PI * 2;
-                glow.Tri(new Vector3(0, 0.12f, 0),
-                    new Vector3(Mathf.Cos(a0) * 2.8f, 0.12f, Mathf.Sin(a0) * 2.8f),
-                    new Vector3(Mathf.Cos(a1) * 2.8f, 0.12f, Mathf.Sin(a1) * 2.8f), Vector3.up, 0,
-                    centerColor, edge, edge);
+                var from = new Vector3(Mathf.Cos(a0), 0, Mathf.Sin(a0));
+                var to = new Vector3(Mathf.Cos(a1), 0, Mathf.Sin(a1));
+                var lift = new Vector3(0, 0.12f, 0);
+                glow.Tri(lift, from * 1.4f + lift, to * 1.4f + lift, Vector3.up, 0, centerColor, half, half);
+                glow.Tri(from * 1.4f + lift, from * 2.8f + lift, to * 1.4f + lift, Vector3.up, 0, half, edge, half);
+                glow.Tri(to * 1.4f + lift, from * 2.8f + lift, to * 2.8f + lift, Vector3.up, 0, half, edge, edge);
             }
 
             // Трещины от венца вниз по склону.

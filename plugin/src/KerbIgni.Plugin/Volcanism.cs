@@ -36,6 +36,15 @@ namespace KerbIgni
         // Выше этой высоты над землёй струи убираются, м.
         private const double MaxRadarAltitude = 20000;
         private const double SprayRange = 1500;
+        // Ближе этого конус кладётся на землю заново, если стоял по формуле или поставлен издалека, м.
+        private const double SettleRange = 1000;
+        // Луч за землёй стартует на столько выше середины жерла, м: дальняя глыба крупного конуса в 50 м, и на крутом
+        // склоне земля под ней на десятки метров выше или ниже.
+        private const double SettleUp = 100;
+        // Прыжок дальше этого, м, и через столько секунд конусы кладутся ещё раз: сразу после прыжка рельеф бывает грубым.
+        private const double Jump = 500, AfterJump = 8;
+        private Vector3d _lastHere;
+        private float _resettleAt;
 
         private sealed class Vent
         {
@@ -51,6 +60,8 @@ namespace KerbIgni
             public Color Color;
             public float Dense = 1, Flow = 1;
             public bool Fresh;        // струю только что собрали, и пар в ней уже стоит
+            public GameObject Rocks;   // конус с глыбами
+            public bool Settled;       // лежит на земле, замеренной лучом вблизи
         }
 
         // null - в ячейке фумаролы нет; хранится, чтобы не спрашивать высоту рельефа заново.
@@ -176,9 +187,18 @@ namespace KerbIgni
                 }
                 _active.Remove(vent);
             }
+            if ((here - _lastHere).magnitude > Jump) _resettleAt = Time.time + (float)AfterJump;
+            _lastHere = here;
+            if (_resettleAt > 0 && Time.time >= _resettleAt)
+            {
+                _resettleAt = 0;
+                foreach (Vent vent in _active.Keys) vent.Settled = false;
+            }
             foreach (Vent vent in _wanted)
             {
-                if (!_active.ContainsKey(vent)) _active[vent] = Create(vent);
+                if (!_active.TryGetValue(vent, out GameObject go)) _active[vent] = Create(vent, here);
+                else if (!vent.Far && !vent.Settled && go != null && (vent.Body - here).magnitude < SettleRange)
+                    Settle(vent, go, here);
                 Thicken(vent);
             }
             _hisses.RemoveAll(h => h == null);
@@ -297,7 +317,35 @@ namespace KerbIgni
             };
         }
 
-        private GameObject Create(Vent vent)
+        // Высота земли под точкой мира: луч по коллайдеру рельефа, это та земля, что видна; где коллайдера нет - формула.
+        // 2026-12-29: жерла стояли по одной формуле, и у берега лавы конус и пар висели в метрах над склоном (снимки
+        // автора).
+        private double Altitude(Vector3d point, double about, out bool rayed)
+        {
+            double lat = _body.GetLatitude(point), lon = _body.GetLongitude(point);
+            Vector3d up = _body.GetSurfaceNVector(lat, lon);
+            Vector3d from = _body.position + up * (_body.Radius + about + SettleUp);
+            rayed = ScatterField.GroundRay((Vector3)from, (Vector3)(-up), (float)(2 * SettleUp), out RaycastHit hit);
+            return rayed ? about + SettleUp - hit.distance : Ground(lat, lon);
+        }
+
+        // Ставит жерло на землю и заново кладёт вокруг конус с глыбами.
+        private void Settle(Vent vent, GameObject go, Vector3d here)
+        {
+            ToLatLon(vent.Body.normalized, out double lat, out double lon);
+            Vector3d up = _body.GetSurfaceNVector(lat, lon);
+            double about = vent.Body.magnitude - _body.Radius;
+            double ground = Altitude(_body.position + up * vent.Body.magnitude, about, out bool rayed);
+            go.transform.position = (Vector3)(_body.position + up * (_body.Radius + ground));
+            if (vent.Rocks != null) Destroy(vent.Rocks);
+            // Конус с глыбами у жерла (2026-12-17): раньше пар шёл из голой земли. Размер идёт за струёй.
+            vent.Rocks = VentRocks.Add(go, (Vector3)up, Mathf.Sqrt(vent.Strength) * (vent.Large ? 2 : 1)
+                * (vent.Mid ? MidScale : 1) * VolcanoTuning.RockSize, vent.Priority,
+                point => Altitude(point, ground, out _));
+            vent.Settled = rayed && (vent.Body - here).magnitude < SettleRange;
+        }
+
+        private GameObject Create(Vent vent, Vector3d here)
         {
             ToLatLon(vent.Body.normalized, out double lat, out double lon);
             Vector3d up = _body.GetSurfaceNVector(lat, lon);
@@ -314,9 +362,7 @@ namespace KerbIgni
                 Fog(go, (Vector3)up, vent, light);
                 return go;
             }
-            // Конус с глыбами у жерла (2026-12-17): раньше пар шёл из голой земли. Размер идёт за струёй.
-            VentRocks.Add(go, (Vector3)up, Mathf.Sqrt(vent.Strength) * (vent.Large ? 2 : 1) * (vent.Mid ? MidScale : 1)
-                * VolcanoTuning.RockSize, vent.Priority);
+            Settle(vent, go, here);
             var color = new Color(0.93f * light, 0.85f * light, 0.50f * light, Mathf.Clamp01((vent.Large ? 0.22f / 0.18f : 1) * VolcanoTuning.SteamAlpha));
             color.b *= VolcanoTuning.SteamWhite;
 

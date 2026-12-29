@@ -38,8 +38,10 @@ namespace KerbIgni
         private const int GravelStones = 9;
         // Луч за землёй стартует на столько выше формульной высоты, м.
         private const double RayUp = 30;
-        // Наибольшее замеренное настоящее расхождение - 4,4 м (2026-12-17); дальше этого лучу не верим.
+        // Насколько выше формулы лучу верят на ровном, м. Ниже формулы верят всегда (TryLand).
         private const double RayTrust = 5;
+        // Предметы такого размера, м, меряют землю с четырёх сторон: двух соседних точек им мало.
+        private const float BigSize = 2;
         private int _distrusted;
         private int _rays;
         private double _raySum, _rayMax;
@@ -520,14 +522,13 @@ namespace KerbIgni
             if (hit.collider.gameObject.name == RelicSite.ShipName) return false;
             ground = formula + RayUp - hit.distance;
             LogRay(ground - formula, lat, lon, distance, group);
-            // 2026-12-22: камни висели куполом над землёй (снимок автора). Сразу после прыжка камеры коллайдер рельефа
-            // мог быть ещё грубым (догадка по журналу), а участок строится один раз. При расхождении больше RayTrust
-            // предмет ставится по формуле; строка в журнале покажет, так ли это.
-            // 2026-12-28: на стене берега (около 45 градусов) сетка рельефа отходит от формулы на 5-12 м. Лучу не верили, и
-            // камни вставали по формуле - висели над склоном (снимок автора, 37 000 отказов за заход). Предел растёт с
-            // крутизной: на ровном те же 5 м, при 45 градусах 14 м.
+            // Земля ниже формулы - всегда настоящая: коллайдер и есть то, что видно, и предмет по формуле повис бы над
+            // ней. Было: лучу не верили при расхождении больше 5 м в любую сторону (с 2026-12-28 предел рос с крутизной),
+            // и у берега лавы, где земля на 7-10 м ниже формулы, камни висели в воздухе (2026-12-29, снимки автора).
+            // Купол из камней, из-за которого правило появилось 2026-12-22, давала сфера руки Breaking Ground, а не
+            // грубый рельеф. Луч заметно выше формулы по-прежнему отбрасывается: там под ним может лежать не земля.
             double facing = Math.Max(0.5, Vector3.Dot(hit.normal, (Vector3)up));
-            if (Math.Abs(ground - formula) > RayTrust / (facing * facing * facing))
+            if (ground - formula > RayTrust / (facing * facing * facing))
             {
                 if (_distrusted++ % 1000 == 0)
                     Debug.Log("[KerbIgni] Россыпи: лучу не поверили (" + (ground - formula).ToString("0.#") + " м, участок в "
@@ -535,6 +536,14 @@ namespace KerbIgni
                 ground = formula;
             }
             return true;
+        }
+
+        // Точка земли под соседним местом, в осях мира: по таким точкам берётся наклон предмета.
+        private Vector3d Around(double lat, double lon, double distance)
+        {
+            Vector3d up = _body.GetSurfaceNVector(lat, lon);
+            TryLand(lat, lon, up, _body.TerrainAltitude(lat, lon, true), distance, "склон", out double ground);
+            return _body.position + up * (_body.Radius + ground);
         }
 
         // Запросы к рельефу: сколько успеем за время, которое осталось у кадра.
@@ -568,28 +577,34 @@ namespace KerbIgni
                 // соседних точках: нормаль склона даёт наклон, а предмет вжимается на размер * tg угла склона.
                 // Крупной гальке склон не нужен: каждый камешек стоит по своей высоте, а два лишних замера тормозили сборку.
                 bool single = rule.Group == Group.Gravel;
-                double step = Math.Min(6, Math.Max(0.5, size * 0.8));
+                // 2026-12-29: крупные брали точки только впереди по широте и долготе, и на перегибе (гребень берега) задний
+                // край плиты оставался над землёй. Теперь они меряют и позади, а на выпуклом месте садятся глубже.
+                bool big = !crystal && !single && size >= BigSize;
+                double step = Math.Min(big ? 12 : 6, Math.Max(0.5, size * 0.8));
                 double dLat = step / radius * 180 / Math.PI;
                 double dLon = dLat / Math.Max(0.1, Math.Cos(lat * Math.PI / 180));
-                Vector3d p0 = up * (radius + ground);
                 Vector3d slope = up;
+                float convex = 0;
                 if (!single)
                 {
-                    Vector3d n1 = _body.GetSurfaceNVector(lat + dLat, lon), n2 = _body.GetSurfaceNVector(lat, lon + dLon);
-                    TryLand(lat + dLat, lon, n1, _body.TerrainAltitude(lat + dLat, lon, true), chunk.Distance, "склон", out double g1);
-                    TryLand(lat, lon + dLon, n2, _body.TerrainAltitude(lat, lon + dLon, true), chunk.Distance, "склон", out double g2);
-                    Vector3d p1 = n1 * (radius + g1);
-                    Vector3d p2 = n2 * (radius + g2);
-                    slope = Vector3d.Cross(p2 - p0, p1 - p0).normalized;
+                    Vector3d here = _body.position + up * (radius + ground);
+                    Vector3d north = Around(lat + dLat, lon, chunk.Distance), east = Around(lat, lon + dLon, chunk.Distance);
+                    Vector3d south = big ? Around(lat - dLat, lon, chunk.Distance) : here;
+                    Vector3d west = big ? Around(lat, lon - dLon, chunk.Distance) : here;
+                    slope = Vector3d.Cross(east - west, north - south).normalized;
                     if (Vector3d.Dot(slope, up) < 0) slope = -slope;
+                    // Насколько середина выше прямой между краями - на столько края и повисли бы.
+                    if (big)
+                        convex = (float)Math.Max(0, Math.Max(Vector3d.Dot(here - (north + south) * 0.5, up),
+                            Vector3d.Dot(here - (east + west) * 0.5, up)));
                 }
                 double cos = Math.Max(0.5, Math.Min(1, Vector3d.Dot(slope, up)));
-                // Вжимание по склону только у кристаллов: они стоят вертикально, и на склоне нижний край висел бы. Камни и плиты
-                // наклоняются по нормали склона и не вжимаются (2026-12-17: вжимание по расстоянию, 0,4 % от дальности, убрано:
-                // замер луча показал, что формула высоты совпадает с коллайдером до 0,4 м, и оно лишь топило плиты).
+                // Вжимание по склону - у кристаллов: они стоят вертикально, и на склоне нижний край висел бы. Камни и плиты
+                // наклоняются по нормали склона, а вжимаются только крупные и только на выпуклом месте (2026-12-17: вжимание
+                // по расстоянию, 0,4 % от дальности, убрано: оно топило плиты и на ровном).
                 float sink = crystal ? (float)(size * 0.5 * Math.Sqrt(1 - cos * cos) / cos) : 0;
                 Vector3 normalBody = crystal ? upBody : inverse * (Vector3)slope;
-                offset -= upBody * Math.Min(sink, size * 0.6f);
+                offset -= upBody * Math.Min(crystal ? sink : convex, size * 0.6f);
 
                 // 2026-12-17: галька была пятном из 9 камешков в одной жёсткой плоской сетке. Дальнее пятно с учётом ползунка
                 // размера доходит до 13 м в радиусе, и его края висели над землёй на метры (снимки автора: «валуны в воздухе»).

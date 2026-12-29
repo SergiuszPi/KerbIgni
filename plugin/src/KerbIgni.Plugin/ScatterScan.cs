@@ -49,10 +49,11 @@ namespace KerbIgni
 
                 GameObject solid = Solid(mesh, root.transform.position, root.transform.rotation, scale);
                 // Точки на склоне конуса: середина кратера пуста (конус радиусом 1, высота кромки меньше).
+                VentShape shape = root.GetComponent<VentShape>();
+                Vector3 OnSlope(float x, float z) => new Vector3(x, 0.1f + shape.Rise(x, z), z);
                 ScanTarget.Mark(solid, ScanTarget.Fumarole, "model", new List<Vector3>
                 {
-                    new Vector3(0.6f, 0.1f, 0), new Vector3(-0.6f, 0.1f, 0),
-                    new Vector3(0, 0.1f, 0.6f), new Vector3(0, 0.1f, -0.6f)
+                    OnSlope(0.6f, 0), OnSlope(-0.6f, 0), OnSlope(0, 0.6f), OnSlope(0, -0.6f)
                 });
                 _vents[root] = solid;
             }
