@@ -116,8 +116,10 @@ function sendReport(e) {
     answers[title] = item.getResponse();
     return title + ': ' + item.getResponse();
   }).join('\n\n');
-  var version = String(answers.Version || '').replace(/\s+/g, ' ').slice(0, 40);
-  sendLimited('reports', 'Kerb.Igni ' + version + ': отчёт о проблеме', body);
+  // 2026-12-30: версию присылает кто угодно, и до 40 знаков своего текста хватало на поддельное предупреждение в
+  // теме. Из неё берутся только цифры с точками; присланное как есть остаётся в тексте письма.
+  var version = /^\d{1,3}(\.\d{1,3}){1,3}/.exec(answers.Version || '');
+  sendLimited('reports', 'Kerb.Igni' + (version ? ' ' + version[0] : '') + ': отчёт о проблеме', body);
 }
 
 // Письмо в пределах часового и суточного счёта; сверх них - одно предупреждение в сутки, дальше тишина.
