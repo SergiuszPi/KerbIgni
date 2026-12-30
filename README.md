@@ -108,7 +108,7 @@ window. **The mod goes online only when you press "Send" there**, over HTTPS, to
 - a review: your star rating and text, the mod version and the game language. The author gets it by e-mail too.
 
 As with any website, Google sees your IP address; the form does not show it to the author. The mod collects no statistics.
-The Kerb.Navigator button only opens a page in your browser.
+The Kerb.Navigator and "Buy the author a coffee" buttons only open a page in your browser.
 
 Problem reports are kept for a year at most, then deleted, e-mail copies included. To have yours deleted earlier, open an
 issue on GitHub with the date and time you sent it; do not repeat the text there.
@@ -133,6 +133,8 @@ project rules are in `AGENTS.md` (both in Russian).
 Report bugs with "Report a problem" at the bottom of the help page ("?") in the mod window, or report bugs and ideas in
 [Issues](https://github.com/SergiuszPi/KerbIgni/issues): attach the `[KerbIgni]` lines from `KSP.log` in the game folder and a
 list of your mods. Security holes: see [SECURITY.md](SECURITY.md).
+
+The mod is free. If you enjoy it, you can say thanks to the author: [Buy Me a Coffee](https://buymeacoffee.com/sergiuszpi).
 
 ## License
 

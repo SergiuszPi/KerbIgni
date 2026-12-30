@@ -19,6 +19,7 @@ const REPO = 'https://github.com/SergiuszPi/KerbIgni';
 // Список выпусков, а не /releases/latest: пока выпуска нет, latest отвечает 404, а список открывается пустым.
 const REL = REPO + '/releases';
 const NAVIGATOR = 'https://sergiuszpi.github.io/KerbNavigator/';
+const COFFEE = 'https://buymeacoffee.com/sergiuszpi';
 
 const MODS = [
   ['Kopernicus', 'https://github.com/Kopernicus/Kopernicus', 'nKop', true],
@@ -224,6 +225,7 @@ ${LANGS.map((l) => `<link rel="alternate" hreflang="${l.lang}" href="${abs(l.cod
     <a href="#study">${t.navStudy}</a>
     <a href="#route">${t.navRoute}</a>
     <a href="#install">${t.navInstall}</a>
+    <a href="${COFFEE}">${t.navSupport}</a>
   </nav>
   <details class="langs">
     <summary aria-label="${attr(t.langs)}: ${L.name}">${L.name}</summary>
@@ -304,7 +306,7 @@ ${hero ? '' : `      <p class="note">${t.render}</p>\n`}    </div>
       </ol>
       <figure class="front">
         ${img('img/wall-ground.jpg', t.wallPicAlt, lazy)}
-        <figcaption>${t.render}${dot}</figcaption>
+        <img class="scared" src="${up}img/scared.svg" width="300" height="330" alt="" loading="lazy">
       </figure>
       <div class="reach" role="img" aria-label="${attr(t.wallAlt)}">
         <p class="safe">${t.dSafe}</p>
@@ -392,6 +394,16 @@ ${MODS.filter((m) => !m[3]).map(mod).join('\n')}
         <p class="remove">${t.removeP}</p>
         <p class="buttons"><a class="btn" href="${REL}">${t.download}</a></p>
       </div>
+    </div>
+  </section>
+
+  <section class="support" id="support">
+    <div class="wrap">
+      <div>
+        <h2>${t.supportH}</h2>
+        <p>${t.supportP}</p>
+      </div>
+      <a class="btn coffee" href="${COFFEE}"><span aria-hidden="true">&#9749;</span> ${t.coffeeBtn}</a>
     </div>
   </section>
 </main>

@@ -38,6 +38,9 @@ namespace KerbIgni
             && AppDomain.CurrentDomain.GetData(AskedMark) == null && AppDomain.CurrentDomain.GetData(ReservedMark) == null
             && RatingPolicy.ShouldAsk(Get(LaunchesKey), Get(StateKey), Get(AsksKey), Get(LastAskKey));
 
+        /// <summary>Сколько раз игра запускалась с модом, включая нынешний.</summary>
+        public static int Launches => Get(LaunchesKey);
+
         /// <summary>Один раз за запуск игры.</summary>
         public static void CountLaunch() => Set(LaunchesKey, Get(LaunchesKey) + 1);
 

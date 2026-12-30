@@ -38,6 +38,13 @@ namespace KerbIgni
         private const float TextIndent = 26;
         // Секунды после входа в Космический центр до вопроса об оценке.
         private const float RatingCalm = 3;
+        // Кнопка «Снимки окна на всех языках» убрана из отладки (2026-12-30, просьба автора): снимки сделаны. Изменится вид
+        // окна - поставить true, переснять (web/img/README.md) и вернуть false. Не const: иначе компилятор счёл бы код
+        // съёмки недостижимым.
+        private static readonly bool ShotsButton = false;
+        // Ссылка «Поддержать автора» (2026-12-30, просьба автора), та же, что в Kerb Navigator, и с того же запуска игры:
+        // в первые дни просьба о кофе выглядит навязчиво.
+        private const int SupportFromLaunch = 5;
         // По строке на высоту: слева левый край экрана, справа правый.
         private static readonly WindowPlace[][] Places =
         {
@@ -397,7 +404,7 @@ namespace KerbIgni
                         if (debug && _page == Page.Planet) _page = Page.Forecast;
                     };
                 Indented(Loc.Story("SetupDebugHint"), width);
-                if (debug && GUILayout.Button(Loc.T("shots", "Снимки окна на всех языках"), GUILayout.ExpandWidth(false)))
+                if (ShotsButton && debug && GUILayout.Button(Loc.T("shots", "Снимки окна на всех языках"), GUILayout.ExpandWidth(false)))
                     _pending = Shoot;
                 return;
             }
@@ -419,6 +426,17 @@ namespace KerbIgni
                 }
                 GUILayout.EndHorizontal();
             }
+            DrawSupport(width);
+        }
+
+        // В конце справки и настроек «Общие», как в Kerb Navigator: на вкладках ссылка мешала бы. Только открывает страницу в
+        // браузере.
+        private void DrawSupport(float width)
+        {
+            if (RatingPrompt.Launches < SupportFromLaunch) return;
+            _skin.Separator();
+            Section(width, "Support");
+            if (GUILayout.Button(Loc.Story("SupportButton"), GUILayout.ExpandWidth(false))) Application.OpenURL("https://buymeacoffee.com/sergiuszpi");
         }
 
         // Вкладки игрока, все подвкладки «Планеты» и справка каждой вкладки. «Планета» есть только в отладке, поэтому в ряду
@@ -527,6 +545,7 @@ namespace KerbIgni
                 if (NavigatorInstalled) GUILayout.Label(Loc.Story("RouteHave"), _skin.Paragraph, GUILayout.Width(width));
                 Section(width, "Help3");
             }
+            DrawSupport(width);
         }
 
         // Kerb Navigator не обязателен (решено автором 2026-12-23), ссылки на его сборку нет: проверяется только имя.
