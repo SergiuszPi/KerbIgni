@@ -50,6 +50,11 @@ figcaption, .note { font-size: .875rem; line-height: 1.45; opacity: .82; }
 .top nav { display: flex; flex-wrap: wrap; gap: .3rem 1.4rem; margin-left: auto; }
 .top nav a { text-decoration: none; }
 .top nav a:hover { text-decoration: underline; }
+/* оценить и поддержать, как в шапке Kerb Navigator: видны и на узком экране, там остаются одни значки */
+.thanks { display: flex; gap: 1.1rem; white-space: nowrap; }
+.thanks a { color: var(--sulfur); text-decoration: none; }
+.thanks a:hover { color: var(--lava); }
+.thanks b { font-weight: 700; }
 .langs { position: relative; }
 .langs summary { padding: .3rem .8rem; border: 1px solid currentColor; cursor: pointer; list-style: none; white-space: nowrap; }
 .langs summary::-webkit-details-marker { display: none; }
@@ -209,7 +214,8 @@ footer p { max-width: 50rem; margin: 0 0 .5rem; }
 }
 @media (max-width: 48rem) {
   .top nav { display: none; }
-  .langs { margin-left: auto; }
+  .thanks { margin-left: auto; font-size: 1.5rem; }
+  .thanks b { position: absolute; left: -99rem; }
   .hero { min-height: 0; }
   main > .hero { display: block; padding: 5rem 0 69vw; }
   .sky { right: -30%; width: 160%; }

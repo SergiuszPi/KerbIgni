@@ -79,6 +79,7 @@ export const T = {
     navSupport: 'Support', coffeeBtn: 'Buy me a coffee', supportH: 'Support the author',
     supportP: 'Kerb.Igni is free. If you enjoy it, you can buy the author a coffee.',
     toTop: 'Back to top',
+    rateBtn: 'Rate the mod',
     knP: 'The same author\'s mod Kerb.Navigator will work out the route and the launch window. Kerb.Igni works without it too.', knBtn: 'Open Kerb.Navigator',
 
     needH: 'What you need', needP: 'Kerbal Space Program 1.12.5 on Windows. The lava shaders are built for Windows only.',
@@ -157,6 +158,7 @@ export const T = {
     navSupport: 'Поддержать', coffeeBtn: 'Угостить автора кофе', supportH: 'Поддержать автора',
     supportP: 'Kerb.Igni бесплатный. Если мод понравился, автору можно сказать спасибо чашкой кофе.',
     toTop: 'Наверх',
+    rateBtn: 'Оценить мод',
     knP: 'Маршрут и пусковое окно рассчитает Kerb.Navigator, мод того же автора. Kerb.Igni работает и без него.', knBtn: 'Открыть Kerb.Navigator',
 
     needH: 'Что нужно', needP: 'Kerbal Space Program 1.12.5 на Windows. Шейдеры лавы собраны только для Windows.',
@@ -235,6 +237,7 @@ export const T = {
     navSupport: 'Wesprzyj', coffeeBtn: 'Postaw autorowi kawę', supportH: 'Wesprzyj autora',
     supportP: 'Kerb.Igni jest darmowy. Jeśli ci się podoba, możesz postawić autorowi kawę.',
     toTop: 'Na górę',
+    rateBtn: 'Oceń mod',
     knP: 'Trasę i okno startowe obliczy Kerb.Navigator, mod tego samego autora. Kerb.Igni działa też bez niego.', knBtn: 'Otwórz Kerb.Navigator',
 
     needH: 'Czego potrzebujesz', needP: 'Kerbal Space Program 1.12.5 na Windowsie. Shadery lawy są zbudowane tylko dla Windowsa.',
@@ -313,6 +316,7 @@ export const T = {
     navSupport: 'Unterstützen', coffeeBtn: 'Einen Kaffee spendieren', supportH: 'Autor unterstützen',
     supportP: 'Kerb.Igni ist kostenlos. Wenn es dir gefällt, kannst du dem Autor einen Kaffee spendieren.',
     toTop: 'Nach oben',
+    rateBtn: 'Mod bewerten',
     knP: 'Route und Startfenster berechnet Kerb.Navigator, eine Mod desselben Autors. Kerb.Igni funktioniert auch ohne sie.', knBtn: 'Kerb.Navigator öffnen',
 
     needH: 'Was du brauchst', needP: 'Kerbal Space Program 1.12.5 unter Windows. Die Lava-Shader sind nur für Windows gebaut.',
@@ -391,6 +395,7 @@ export const T = {
     navSupport: 'Soutenir', coffeeBtn: 'Offrir un café', supportH: 'Soutenir l\'auteur',
     supportP: 'Kerb.Igni est gratuit. S\'il vous a plu, vous pouvez offrir un café à l\'auteur.',
     toTop: 'Haut de page',
+    rateBtn: 'Noter le mod',
     knP: 'Kerb.Navigator, un mod du même auteur, calcule la route et la fenêtre de lancement. Kerb.Igni fonctionne aussi sans lui.', knBtn: 'Ouvrir Kerb.Navigator',
 
     needH: 'Ce qu\'il vous faut', needP: 'Kerbal Space Program 1.12.5 sous Windows. Les shaders de lave sont compilés uniquement pour Windows.',
@@ -469,6 +474,7 @@ export const T = {
     navSupport: 'Apoyar', coffeeBtn: 'Invitar un café', supportH: 'Apoyar al autor',
     supportP: 'Kerb.Igni es gratuito. Si te gusta, puedes invitar un café al autor.',
     toTop: 'Volver arriba',
+    rateBtn: 'Valorar el mod',
     knP: 'Kerb.Navigator, un mod del mismo autor, calcula la ruta y la ventana de lanzamiento. Kerb.Igni también funciona sin él.', knBtn: 'Abrir Kerb.Navigator',
 
     needH: 'Qué necesitas', needP: 'Kerbal Space Program 1.12.5 en Windows. Los shaders de lava están compilados solo para Windows.',
@@ -547,6 +553,7 @@ export const T = {
     navSupport: 'Sostieni', coffeeBtn: 'Offri un caffè', supportH: 'Sostieni l\'autore',
     supportP: 'Kerb.Igni è gratuito. Se ti piace, puoi offrire un caffè all\'autore.',
     toTop: 'Torna su',
+    rateBtn: 'Valuta la mod',
     knP: 'Kerb.Navigator, una mod dello stesso autore, calcola la rotta e la finestra di lancio. Kerb.Igni funziona anche senza.', knBtn: 'Apri Kerb.Navigator',
 
     needH: 'Che cosa serve', needP: 'Kerbal Space Program 1.12.5 su Windows. Gli shader della lava sono compilati solo per Windows.',
@@ -625,6 +632,7 @@ export const T = {
     navSupport: 'Apoiar', coffeeBtn: 'Oferecer um café', supportH: 'Apoiar o autor',
     supportP: 'O Kerb.Igni é gratuito. Se você gostar, pode oferecer um café ao autor.',
     toTop: 'Voltar ao topo',
+    rateBtn: 'Avaliar o mod',
     knP: 'O Kerb.Navigator, um mod do mesmo autor, calcula a rota e a janela de lançamento. Kerb.Igni também funciona sem ele.', knBtn: 'Abrir o Kerb.Navigator',
 
     needH: 'O que é preciso', needP: 'Kerbal Space Program 1.12.5 no Windows. Os shaders de lava são compilados apenas para Windows.',
@@ -703,6 +711,7 @@ export const T = {
     navSupport: '応援', coffeeBtn: 'コーヒーをごちそうする', supportH: '作者を応援する',
     supportP: 'Kerb.Igni は無料です。気に入ったら、作者にコーヒーをごちそうしてもらえると嬉しいです。',
     toTop: 'ページ上部へ',
+    rateBtn: 'MOD を評価',
     knP: '同じ作者のMOD、Kerb.Navigator が航路と打ち上げウィンドウを計算します。なくてもKerb.Igniは動作します。', knBtn: 'Kerb.Navigator を開く',
 
     needH: '必要なもの', needP: 'Windows 版の Kerbal Space Program 1.12.5。溶岩のシェーダーは Windows 専用です。',
@@ -781,6 +790,7 @@ export const T = {
     navSupport: '支持', coffeeBtn: '请作者喝杯咖啡', supportH: '支持作者',
     supportP: 'Kerb.Igni 是免费的。如果你喜欢它，可以请作者喝杯咖啡。',
     toTop: '回到顶部',
+    rateBtn: '评价模组',
     knP: '同一作者的模组 Kerb.Navigator 可以计算航线和发射窗口。没有它，Kerb.Igni 也能正常运行。', knBtn: '打开 Kerb.Navigator',
 
     needH: '需要什么', needP: 'Windows 版 Kerbal Space Program 1.12.5。熔岩着色器仅为 Windows 构建。',

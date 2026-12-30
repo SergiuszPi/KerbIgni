@@ -108,7 +108,8 @@ window. **The mod goes online only when you press "Send" there**, over HTTPS, to
 - a review: your star rating and text, the mod version and the game language. The author gets it by e-mail too.
 
 As with any website, Google sees your IP address; the form does not show it to the author. The mod collects no statistics.
-The Kerb.Navigator and "Buy the author a coffee" buttons only open a page in your browser.
+The Kerb.Navigator and "Buy the author a coffee" buttons only open a page in your browser. "Rate the mod" on the
+mod page opens the same review form in your browser, with the mod version and page language filled in.
 
 Problem reports are kept for a year at most, then deleted, e-mail copies included. To have yours deleted earlier, open an
 issue on GitHub with the date and time you sent it; do not repeat the text there.

@@ -20,6 +20,17 @@ const REPO = 'https://github.com/SergiuszPi/KerbIgni';
 const REL = REPO + '/releases';
 const NAVIGATOR = 'https://sergiuszpi.github.io/KerbNavigator/';
 const COFFEE = 'https://buymeacoffee.com/sergiuszpi';
+// Кнопка «Оценить мод» (2026-12-30, просьба автора) ведёт в ту же форму отзывов, что и окно мода. Адрес и номера полей
+// берутся из плагина: форму могут закрыть и завести новую, и вторая копия адреса здесь осталась бы старой.
+const FEEDBACK = readFileSync(join(repoDir, 'plugin', 'src', 'KerbIgni.Plugin', 'FeedbackPage.cs'), 'utf8');
+const fromPlugin = (pattern) => FEEDBACK.match(pattern)?.[1] ?? fail(`в FeedbackPage.cs не найдено ${pattern}`);
+const fail = (text) => { throw new Error(text); };
+const REVIEW_FORM = fromPlugin(/ReviewForm =\s*"(https:\/\/docs\.google\.com\/forms\/[^"]+\/viewform)"/);
+const REVIEW_VERSION = fromPlugin(/ReviewVersionEntry = "(entry\.\d+)"/);
+const REVIEW_LANGUAGE = fromPlugin(/ReviewLanguageEntry = "(entry\.\d+)"/);
+const VERSION = readFileSync(join(repoDir, 'plugin', 'Directory.Build.props'), 'utf8').match(/<Version>([^<]+)<\/Version>/)[1];
+// Язык с пометкой web: в таблице отзывов видно, что ответ пришёл со страницы, а не из игры.
+const rateUrl = (code) => `${REVIEW_FORM}?usp=pp_url&${REVIEW_VERSION}=${VERSION}&${REVIEW_LANGUAGE}=web-${code}&hl=${code === 'zh' ? 'zh-CN' : code}`;
 
 const MODS = [
   ['Kopernicus', 'https://github.com/Kopernicus/Kopernicus', 'nKop', true],
@@ -225,8 +236,11 @@ ${LANGS.map((l) => `<link rel="alternate" hreflang="${l.lang}" href="${abs(l.cod
     <a href="#study">${t.navStudy}</a>
     <a href="#route">${t.navRoute}</a>
     <a href="#install">${t.navInstall}</a>
-    <a href="${COFFEE}">${t.navSupport}</a>
   </nav>
+  <div class="thanks">
+    <a href="${rateUrl(L.code).replace(/&/g, '&amp;')}" title="${attr(t.rateBtn)}"><span aria-hidden="true">&#9733;</span> <b>${t.rateBtn}</b></a>
+    <a href="${COFFEE}" title="${attr(t.navSupport)}"><span aria-hidden="true">&#9749;</span> <b>${t.navSupport}</b></a>
+  </div>
   <details class="langs">
     <summary aria-label="${attr(t.langs)}: ${L.name}">${L.name}</summary>
     <ul>
