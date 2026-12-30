@@ -20,17 +20,26 @@ const REPO = 'https://github.com/SergiuszPi/KerbIgni';
 const REL = REPO + '/releases';
 const NAVIGATOR = 'https://sergiuszpi.github.io/KerbNavigator/';
 const COFFEE = 'https://buymeacoffee.com/sergiuszpi';
-// Кнопка «Оценить мод» (2026-12-30, просьба автора) ведёт в ту же форму отзывов, что и окно мода. Адрес и номера полей
-// берутся из плагина: форму могут закрыть и завести новую, и вторая копия адреса здесь осталась бы старой.
-const FEEDBACK = readFileSync(join(repoDir, 'plugin', 'src', 'KerbIgni.Plugin', 'FeedbackPage.cs'), 'utf8');
-const fromPlugin = (pattern) => FEEDBACK.match(pattern)?.[1] ?? fail(`в FeedbackPage.cs не найдено ${pattern}`);
-const fail = (text) => { throw new Error(text); };
-const REVIEW_FORM = fromPlugin(/ReviewForm =\s*"(https:\/\/docs\.google\.com\/forms\/[^"]+\/viewform)"/);
-const REVIEW_VERSION = fromPlugin(/ReviewVersionEntry = "(entry\.\d+)"/);
-const REVIEW_LANGUAGE = fromPlugin(/ReviewLanguageEntry = "(entry\.\d+)"/);
+// Кнопка «Оценить мод» (2026-12-30, просьба автора): своя форма на каждый язык страницы, как у Kerb Navigator. Их
+// создаёт tools/site-review-forms.gs, отсюда адреса и номера поля версии. Форму мода не берём: она служебная, на
+// английском, и посетитель видел в ней «web-ru».
+const RATE_FORMS = {
+  en: ['1FAIpQLSdYObzcmzhqI_5tD-M7OUgWvVTy9tTj6m472P25XGZ6YPZLgw', '1811397081'],
+  ru: ['1FAIpQLSfT8lMhqeigdy4npvwgpUE7twr1FWpTU7VDLu90d9pDEITbPQ', '2100223175'],
+  pl: ['1FAIpQLSdeSSnbdiYZ8t3Y7QKUgIlZCUK3kJifO1-Mrk3T2meDJ2LehQ', '1957813861'],
+  de: ['1FAIpQLSczlZ3kmP9peSPmMxhrWZQz2tqjpxtF2UA6fwTWM6v8T21PgQ', '434710244'],
+  fr: ['1FAIpQLSfHsZmPpYG4AfS4XSrLTset4SzuzFhTSwzkEQaDRmI00ftHlw', '232608122'],
+  es: ['1FAIpQLSdnKOPw3wCdVxualbZinX5i8sIio5ULUySRcISWu2CFihZ6wg', '67834221'],
+  it: ['1FAIpQLSeNsUj_OSACYqQqkUur6fc6WwXbNdev2l6L0VLW3PNpzw20Og', '402480697'],
+  pt: ['1FAIpQLSdwrrpxG-p7fbnYj2esz1rV91ZvBejnULzle0ZC2KryQwkHmw', '1287030671'],
+  ja: ['1FAIpQLSdeZgBiMQSpWXGauVWrebT20adODgBrVY3E5-pdahJY30451A', '1517253283'],
+  zh: ['1FAIpQLSdO7axUPZ3nL46BHOwPlTHwWAjUJxv4YUcPPfMEOxNacwyilg', '210405565'],
+};
 const VERSION = readFileSync(join(repoDir, 'plugin', 'Directory.Build.props'), 'utf8').match(/<Version>([^<]+)<\/Version>/)[1];
-// Язык с пометкой web: в таблице отзывов видно, что ответ пришёл со страницы, а не из игры.
-const rateUrl = (code) => `${REVIEW_FORM}?usp=pp_url&${REVIEW_VERSION}=${VERSION}&${REVIEW_LANGUAGE}=web-${code}&hl=${code === 'zh' ? 'zh-CN' : code}`;
+const rateUrl = (code) => {
+  const [form, versionEntry] = RATE_FORMS[code];
+  return `https://docs.google.com/forms/d/e/${form}/viewform?usp=pp_url&entry.${versionEntry}=${VERSION}&hl=${code === 'zh' ? 'zh-CN' : code}`;
+};
 
 const MODS = [
   ['Kopernicus', 'https://github.com/Kopernicus/Kopernicus', 'nKop', true],
