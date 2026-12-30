@@ -215,7 +215,7 @@ ${LANGS.map((l) => `<link rel="alternate" hreflang="${l.lang}" href="${abs(l.cod
 <link rel="icon" href="${up}img/icon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="${up}style.css">
 </head>
-<body>
+<body id="top">
 <a class="skip" href="#planet">${t.skip}</a>
 <header class="top">
   <a class="brand" href="${url(L.code)}"><img src="${up}img/icon.svg" width="28" height="28" alt="">${t.name}</a>
@@ -283,7 +283,6 @@ ${hero ? '' : `      <p class="note">${t.render}</p>\n`}    </div>
     <div class="wrap split">
       <figure>
         ${img('img/plume-above.jpg', t.plumeAlt, lazy)}
-        <figcaption>${t.render}${dot}</figcaption>
       </figure>
       <dl class="points">
         <dt>${t.plumeH}</dt><dd>${t.plumeP}</dd>
@@ -337,8 +336,8 @@ ${OBJECTS.map(([o, season]) => `            <li>${game(L, `Scan_${o}Name`)}${sea
       </div>
       <p class="aside">${t.seasonSciP}</p>
       <div class="pair">
-        <figure>${img('img/lava.jpg', t.lavaAlt, lazy)}<figcaption>${t.lavaNote}${dot === '.' ? ' ' : ''}${t.render}${dot}</figcaption></figure>
-        <figure>${img('img/rocks.jpg', t.rocksAlt, lazy)}<figcaption>${t.rocksNote}${dot === '.' ? ' ' : ''}${t.render}${dot}</figcaption></figure>
+        <figure>${img('img/lava.jpg', t.lavaAlt, lazy)}<figcaption>${t.lavaNote}</figcaption></figure>
+        <figure>${img('img/rocks.jpg', t.rocksAlt, lazy)}<figcaption>${t.rocksNote}</figcaption></figure>
       </div>
     </div>
   </section>
@@ -407,6 +406,8 @@ ${MODS.filter((m) => !m[3]).map(mod).join('\n')}
     </div>
   </section>
 </main>
+
+<a class="up" href="#top" aria-label="${attr(t.toTop)}" title="${attr(t.toTop)}">&#8593;</a>
 
 <footer>
   <div class="wrap">

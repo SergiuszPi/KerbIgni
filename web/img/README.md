@@ -35,9 +35,10 @@
 | Файл | Откуда |
 |---|---|
 | `map.jpg` | `mod/KerbIgni/PluginData/Igni_scaled_color.png`, уменьшен до 1600 на 800, без альфа-канала |
-| `plume.jpg`, `plume-above.jpg` | рендеры `tools/LavaShader`: `plume_100_b_100km.png` и `plume_100_f_above.png` (`PlumePreview.Run`) |
+| `plume-above.jpg` | снимок из игры: зонт извержения сверху |
+| `plume.jpg` | рендер `tools/LavaShader` (`plume_100_b_100km.png`): запасной первый экран, пока нет `shots/hero.jpg`, на странице его не видно |
 | `wall-ground.jpg` | снимок из игры 1920 на 1080, JPEG: стена с земли. До 2026-12-30 здесь был рендер, хотя снимки стены уже были |
-| `lava.jpg` | рендер `tools/LavaShader`: `1km.png` |
-| `rocks.jpg` | рендер `tools/LavaShader`: `scatter_forward_day.png` (`Build.Scatter`) |
+| `lava.jpg` | снимок из игры: лавовое море с высоты |
+| `rocks.jpg` | снимок из игры: камни и кристаллы |
 | `scared.svg` | космонавт из фона Kerb Navigator (свой рисунок), перекрашен, с испуганным лицом; лежит поверх `wall-ground.jpg` |
 | `icon.svg` | свой рисунок |

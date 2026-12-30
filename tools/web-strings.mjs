@@ -65,7 +65,7 @@ export const T = {
     biomesH: 'Ten biomes', objectsH: 'Eight objects for the rover arm',
     objectsP: 'They need the Breaking Ground expansion.', seasonOnly: 'eruption season only',
     seasonSciP: 'Even without the expansion, during the season a kerbal can take a sample from a glowing lava bomb, and the crew can report on the eruption from the ground and from low orbit.',
-    lavaAlt: 'Lava sea: black crust split by bright orange cracks', lavaNote: 'Lava sea from 1 km.',
+    lavaAlt: 'Lava sea: black crust split by bright orange cracks', lavaNote: 'Lava sea.',
     rocksAlt: 'Boulders, layered slabs and yellow sulfur crystals on dark ground', rocksNote: 'Boulders, slabs and sulfur crystals.',
 
     galleryH: 'Screenshots',
@@ -78,6 +78,7 @@ export const T = {
     airH: 'Land on engines', airP: 'The atmosphere is too thin for helicopters and has no oxygen.',
     navSupport: 'Support', coffeeBtn: 'Buy me a coffee', supportH: 'Support the author',
     supportP: 'Kerb.Igni is free. If you enjoy it, you can buy the author a coffee.',
+    toTop: 'Back to top',
     knP: 'The same author\'s mod Kerb.Navigator will work out the route and the launch window. Kerb.Igni works without it too.', knBtn: 'Open Kerb.Navigator',
 
     needH: 'What you need', needP: 'Kerbal Space Program 1.12.5 on Windows. The lava shaders are built for Windows only.',
@@ -142,7 +143,7 @@ export const T = {
     biomesH: 'Десять биомов', objectsH: 'Восемь объектов для руки ровера',
     objectsP: 'Для них нужно дополнение Breaking Ground.', seasonOnly: 'только в сезон извержений',
     seasonSciP: 'И без дополнения в сезон кербонавт берёт образец у светящейся вулканической бомбы, а экипаж докладывает об извержении с земли и с низкой орбиты.',
-    lavaAlt: 'Лавовое море: чёрная корка в ярких оранжевых трещинах', lavaNote: 'Лавовое море с высоты 1 км.',
+    lavaAlt: 'Лавовое море: чёрная корка в ярких оранжевых трещинах', lavaNote: 'Лавовое море.',
     rocksAlt: 'Валуны, слоистые плиты и жёлтые серные кристаллы на тёмной земле', rocksNote: 'Валуны, плиты и серные кристаллы.',
 
     galleryH: 'Снимки из игры',
@@ -155,6 +156,7 @@ export const T = {
     airH: 'Садитесь на двигателях', airP: 'Для вертолётов атмосфера слишком тонкая, и кислорода в ней нет.',
     navSupport: 'Поддержать', coffeeBtn: 'Угостить автора кофе', supportH: 'Поддержать автора',
     supportP: 'Kerb.Igni бесплатный. Если мод понравился, автору можно сказать спасибо чашкой кофе.',
+    toTop: 'Наверх',
     knP: 'Маршрут и пусковое окно рассчитает Kerb.Navigator, мод того же автора. Kerb.Igni работает и без него.', knBtn: 'Открыть Kerb.Navigator',
 
     needH: 'Что нужно', needP: 'Kerbal Space Program 1.12.5 на Windows. Шейдеры лавы собраны только для Windows.',
@@ -219,7 +221,7 @@ export const T = {
     biomesH: 'Dziesięć biomów', objectsH: 'Osiem obiektów dla ramienia łazika',
     objectsP: 'Wymagają dodatku Breaking Ground.', seasonOnly: 'tylko w sezonie erupcji',
     seasonSciP: 'Nawet bez dodatku kerbal może w sezonie pobrać próbkę świecącej bomby wulkanicznej, a załoga złożyć raport o erupcji z ziemi i z niskiej orbity.',
-    lavaAlt: 'Morze lawy: czarna skorupa poprzecinana jasnopomarańczowymi pęknięciami', lavaNote: 'Morze lawy z wysokości 1 km.',
+    lavaAlt: 'Morze lawy: czarna skorupa poprzecinana jasnopomarańczowymi pęknięciami', lavaNote: 'Morze lawy.',
     rocksAlt: 'Głazy, warstwowe płyty i żółte kryształy siarki na ciemnym gruncie', rocksNote: 'Głazy, płyty i kryształy siarki.',
 
     galleryH: 'Zrzuty z gry',
@@ -232,6 +234,7 @@ export const T = {
     airH: 'Ląduj na silnikach', airP: 'Atmosfera jest za cienka dla helikopterów i nie ma w niej tlenu.',
     navSupport: 'Wesprzyj', coffeeBtn: 'Postaw autorowi kawę', supportH: 'Wesprzyj autora',
     supportP: 'Kerb.Igni jest darmowy. Jeśli ci się podoba, możesz postawić autorowi kawę.',
+    toTop: 'Na górę',
     knP: 'Trasę i okno startowe obliczy Kerb.Navigator, mod tego samego autora. Kerb.Igni działa też bez niego.', knBtn: 'Otwórz Kerb.Navigator',
 
     needH: 'Czego potrzebujesz', needP: 'Kerbal Space Program 1.12.5 na Windowsie. Shadery lawy są zbudowane tylko dla Windowsa.',
@@ -296,7 +299,7 @@ export const T = {
     biomesH: 'Zehn Biome', objectsH: 'Acht Objekte für den Roverarm',
     objectsP: 'Dafür wird die Erweiterung Breaking Ground benötigt.', seasonOnly: 'nur in der Ausbruchszeit',
     seasonSciP: 'Auch ohne die Erweiterung kann ein Kerbal in der Ausbruchszeit eine Probe von einer glühenden vulkanischen Bombe nehmen, und die Besatzung kann vom Boden und aus niedrigem Orbit über den Ausbruch berichten.',
-    lavaAlt: 'Lavameer: schwarze Kruste mit leuchtend orangefarbenen Rissen', lavaNote: 'Lavameer aus 1 km Höhe.',
+    lavaAlt: 'Lavameer: schwarze Kruste mit leuchtend orangefarbenen Rissen', lavaNote: 'Lavameer.',
     rocksAlt: 'Felsbrocken, geschichtete Platten und gelbe Schwefelkristalle auf dunklem Boden', rocksNote: 'Felsbrocken, Platten und Schwefelkristalle.',
 
     galleryH: 'Screenshots',
@@ -309,6 +312,7 @@ export const T = {
     airH: 'Lande mit Triebwerken', airP: 'Die Atmosphäre ist zu dünn für Hubschrauber und enthält keinen Sauerstoff.',
     navSupport: 'Unterstützen', coffeeBtn: 'Einen Kaffee spendieren', supportH: 'Autor unterstützen',
     supportP: 'Kerb.Igni ist kostenlos. Wenn es dir gefällt, kannst du dem Autor einen Kaffee spendieren.',
+    toTop: 'Nach oben',
     knP: 'Route und Startfenster berechnet Kerb.Navigator, eine Mod desselben Autors. Kerb.Igni funktioniert auch ohne sie.', knBtn: 'Kerb.Navigator öffnen',
 
     needH: 'Was du brauchst', needP: 'Kerbal Space Program 1.12.5 unter Windows. Die Lava-Shader sind nur für Windows gebaut.',
@@ -373,7 +377,7 @@ export const T = {
     biomesH: 'Dix biomes', objectsH: 'Huit objets pour le bras du rover',
     objectsP: 'Ils nécessitent l\'extension Breaking Ground.', seasonOnly: 'saison des éruptions seulement',
     seasonSciP: 'Même sans l\'extension, pendant la saison, un kerbal peut prélever un échantillon sur une bombe volcanique incandescente, et l\'équipage peut faire un rapport sur l\'éruption depuis le sol et en orbite basse.',
-    lavaAlt: 'Mer de lave : croûte noire fendue de fissures orange vif', lavaNote: 'Mer de lave vue à 1 km d\'altitude.',
+    lavaAlt: 'Mer de lave : croûte noire fendue de fissures orange vif', lavaNote: 'Mer de lave.',
     rocksAlt: 'Rochers, dalles stratifiées et cristaux de soufre jaunes sur un sol sombre', rocksNote: 'Rochers, dalles et cristaux de soufre.',
 
     galleryH: 'Captures d\'écran',
@@ -386,6 +390,7 @@ export const T = {
     airH: 'Posez-vous aux moteurs', airP: 'L\'atmosphère est trop fine pour les hélicoptères et ne contient pas d\'oxygène.',
     navSupport: 'Soutenir', coffeeBtn: 'Offrir un café', supportH: 'Soutenir l\'auteur',
     supportP: 'Kerb.Igni est gratuit. S\'il vous a plu, vous pouvez offrir un café à l\'auteur.',
+    toTop: 'Haut de page',
     knP: 'Kerb.Navigator, un mod du même auteur, calcule la route et la fenêtre de lancement. Kerb.Igni fonctionne aussi sans lui.', knBtn: 'Ouvrir Kerb.Navigator',
 
     needH: 'Ce qu\'il vous faut', needP: 'Kerbal Space Program 1.12.5 sous Windows. Les shaders de lave sont compilés uniquement pour Windows.',
@@ -450,7 +455,7 @@ export const T = {
     biomesH: 'Diez biomas', objectsH: 'Ocho objetos para el brazo del róver',
     objectsP: 'Requieren la expansión Breaking Ground.', seasonOnly: 'solo en la temporada de erupciones',
     seasonSciP: 'Incluso sin la expansión, durante la temporada un kerbal puede tomar una muestra de una bomba volcánica incandescente, y la tripulación puede informar de la erupción desde el suelo y desde la órbita baja.',
-    lavaAlt: 'Mar de lava: corteza negra partida por grietas de color naranja vivo', lavaNote: 'Mar de lava desde 1 km de altura.',
+    lavaAlt: 'Mar de lava: corteza negra partida por grietas de color naranja vivo', lavaNote: 'Mar de lava.',
     rocksAlt: 'Rocas, losas estratificadas y cristales de azufre amarillos sobre un suelo oscuro', rocksNote: 'Rocas, losas y cristales de azufre.',
 
     galleryH: 'Capturas del juego',
@@ -463,6 +468,7 @@ export const T = {
     airH: 'Aterriza con motores', airP: 'La atmósfera es demasiado tenue para los helicópteros y no tiene oxígeno.',
     navSupport: 'Apoyar', coffeeBtn: 'Invitar un café', supportH: 'Apoyar al autor',
     supportP: 'Kerb.Igni es gratuito. Si te gusta, puedes invitar un café al autor.',
+    toTop: 'Volver arriba',
     knP: 'Kerb.Navigator, un mod del mismo autor, calcula la ruta y la ventana de lanzamiento. Kerb.Igni también funciona sin él.', knBtn: 'Abrir Kerb.Navigator',
 
     needH: 'Qué necesitas', needP: 'Kerbal Space Program 1.12.5 en Windows. Los shaders de lava están compilados solo para Windows.',
@@ -527,7 +533,7 @@ export const T = {
     biomesH: 'Dieci biomi', objectsH: 'Otto oggetti per il braccio del rover',
     objectsP: 'Richiedono l\'espansione Breaking Ground.', seasonOnly: 'solo nella stagione delle eruzioni',
     seasonSciP: 'Anche senza l\'espansione, durante la stagione un kerbal può prelevare un campione da una bomba vulcanica incandescente e l\'equipaggio può fare rapporto sull\'eruzione dal suolo e dall\'orbita bassa.',
-    lavaAlt: 'Mare di lava: crosta nera spaccata da crepe di un arancione acceso', lavaNote: 'Mare di lava da 1 km di quota.',
+    lavaAlt: 'Mare di lava: crosta nera spaccata da crepe di un arancione acceso', lavaNote: 'Mare di lava.',
     rocksAlt: 'Massi, lastre stratificate e cristalli di zolfo gialli su un terreno scuro', rocksNote: 'Massi, lastre e cristalli di zolfo.',
 
     galleryH: 'Immagini dal gioco',
@@ -540,6 +546,7 @@ export const T = {
     airH: 'Atterra con i motori', airP: 'L\'atmosfera è troppo sottile per gli elicotteri e non contiene ossigeno.',
     navSupport: 'Sostieni', coffeeBtn: 'Offri un caffè', supportH: 'Sostieni l\'autore',
     supportP: 'Kerb.Igni è gratuito. Se ti piace, puoi offrire un caffè all\'autore.',
+    toTop: 'Torna su',
     knP: 'Kerb.Navigator, una mod dello stesso autore, calcola la rotta e la finestra di lancio. Kerb.Igni funziona anche senza.', knBtn: 'Apri Kerb.Navigator',
 
     needH: 'Che cosa serve', needP: 'Kerbal Space Program 1.12.5 su Windows. Gli shader della lava sono compilati solo per Windows.',
@@ -604,7 +611,7 @@ export const T = {
     biomesH: 'Dez biomas', objectsH: 'Oito objetos para o braço do rover',
     objectsP: 'Eles exigem a expansão Breaking Ground.', seasonOnly: 'só na temporada de erupções',
     seasonSciP: 'Mesmo sem a expansão, durante a temporada um kerbal pode colher uma amostra de uma bomba vulcânica em brasa, e a tripulação pode relatar a erupção do chão e da órbita baixa.',
-    lavaAlt: 'Mar de lava: crosta preta cortada por rachaduras de um laranja vivo', lavaNote: 'Mar de lava visto de 1 km de altura.',
+    lavaAlt: 'Mar de lava: crosta preta cortada por rachaduras de um laranja vivo', lavaNote: 'Mar de lava.',
     rocksAlt: 'Rochas, lajes estratificadas e cristais de enxofre amarelos sobre um solo escuro', rocksNote: 'Rochas, lajes e cristais de enxofre.',
 
     galleryH: 'Capturas do jogo',
@@ -617,6 +624,7 @@ export const T = {
     airH: 'Pouse com motores', airP: 'A atmosfera é tênue demais para helicópteros e não tem oxigênio.',
     navSupport: 'Apoiar', coffeeBtn: 'Oferecer um café', supportH: 'Apoiar o autor',
     supportP: 'O Kerb.Igni é gratuito. Se você gostar, pode oferecer um café ao autor.',
+    toTop: 'Voltar ao topo',
     knP: 'O Kerb.Navigator, um mod do mesmo autor, calcula a rota e a janela de lançamento. Kerb.Igni também funciona sem ele.', knBtn: 'Abrir o Kerb.Navigator',
 
     needH: 'O que é preciso', needP: 'Kerbal Space Program 1.12.5 no Windows. Os shaders de lava são compilados apenas para Windows.',
@@ -681,7 +689,7 @@ export const T = {
     biomesH: '10のバイオーム', objectsH: 'ローバーのアームで調べる8種類',
     objectsP: '拡張パック Breaking Ground が必要です。', seasonOnly: '噴火の季節のみ',
     seasonSciP: '拡張パックがなくても、噴火の季節にはカーバルが光る火山弾からサンプルを採り、乗員が地上と低軌道から噴火を報告できます。',
-    lavaAlt: '溶岩の海。黒い表面に明るいオレンジ色の亀裂が走る', lavaNote: '高度1 kmから見た溶岩の海。',
+    lavaAlt: '溶岩の海。黒い表面に明るいオレンジ色の亀裂が走る', lavaNote: '溶岩の海。',
     rocksAlt: '暗い地面にある岩、層状の岩板、黄色い硫黄の結晶', rocksNote: '岩、岩板、硫黄の結晶。',
 
     galleryH: 'スクリーンショット',
@@ -694,6 +702,7 @@ export const T = {
     airH: 'エンジンで着陸する', airP: '大気はヘリコプターには薄すぎ、酸素もありません。',
     navSupport: '応援', coffeeBtn: 'コーヒーをごちそうする', supportH: '作者を応援する',
     supportP: 'Kerb.Igni は無料です。気に入ったら、作者にコーヒーをごちそうしてもらえると嬉しいです。',
+    toTop: 'ページ上部へ',
     knP: '同じ作者のMOD、Kerb.Navigator が航路と打ち上げウィンドウを計算します。なくてもKerb.Igniは動作します。', knBtn: 'Kerb.Navigator を開く',
 
     needH: '必要なもの', needP: 'Windows 版の Kerbal Space Program 1.12.5。溶岩のシェーダーは Windows 専用です。',
@@ -758,7 +767,7 @@ export const T = {
     biomesH: '十种生物群系', objectsH: '漫游车机械臂可研究的八种物体',
     objectsP: '需要 Breaking Ground 扩展包。', seasonOnly: '仅限喷发季',
     seasonSciP: '即使没有扩展包，喷发季期间小绿人也能从发光的火山弹上采集样本，乘员也能在地面和低轨道报告喷发情况。',
-    lavaAlt: '熔岩海：黑色表壳上布满明亮的橙色裂缝', lavaNote: '从 1 公里高度看熔岩海。',
+    lavaAlt: '熔岩海：黑色表壳上布满明亮的橙色裂缝', lavaNote: '熔岩海。',
     rocksAlt: '深色地面上的巨石、层状石板和黄色硫磺晶体', rocksNote: '巨石、石板和硫磺晶体。',
 
     galleryH: '游戏截图',
@@ -771,6 +780,7 @@ export const T = {
     airH: '用发动机着陆', airP: '大气对直升机来说太稀薄，也没有氧气。',
     navSupport: '支持', coffeeBtn: '请作者喝杯咖啡', supportH: '支持作者',
     supportP: 'Kerb.Igni 是免费的。如果你喜欢它，可以请作者喝杯咖啡。',
+    toTop: '回到顶部',
     knP: '同一作者的模组 Kerb.Navigator 可以计算航线和发射窗口。没有它，Kerb.Igni 也能正常运行。', knBtn: '打开 Kerb.Navigator',
 
     needH: '需要什么', needP: 'Windows 版 Kerbal Space Program 1.12.5。熔岩着色器仅为 Windows 构建。',

@@ -179,6 +179,16 @@ main > .wall { padding-bottom: 2.5rem; }
 .front { position: relative; }
 .front .scared { position: absolute; left: 4%; bottom: 0; width: 23%; height: auto; }
 
+/* кнопка «Наверх», как у Kerb Navigator, но без скрипта: страница скриптов не грузит. Где браузер умеет анимацию от
+   прокрутки, кнопка появляется после первого экрана, где не умеет - видна всегда. */
+.up { position: fixed; right: 1.1rem; bottom: 1.1rem; z-index: 6; display: grid; place-items: center; width: 3rem; height: 3rem; border: 2px solid var(--sulfur); border-radius: 50%; background: var(--ink); color: var(--sulfur); font-size: 1.5rem; line-height: 1; text-decoration: none; box-shadow: 0 0 .9rem #000a; }
+.up:hover, .up:focus-visible { border-color: var(--lava); background: var(--lava); color: var(--ink); }
+@supports (animation-timeline: scroll()) {
+  .up { animation: up-show linear both; animation-timeline: scroll(); animation-range: 30vh 60vh; }
+  @keyframes up-show { from { opacity: 0; visibility: hidden; } to { opacity: 1; visibility: visible; } }
+}
+@media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
+
 /* поддержать автора: жёлтая кнопка в цвете Buy Me a Coffee, как у Kerb Navigator */
 .support .wrap { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem 2rem; }
 .support p { margin: 0; }
