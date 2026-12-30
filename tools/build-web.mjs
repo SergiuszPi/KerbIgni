@@ -191,10 +191,13 @@ function page(L) {
   const languages = (indent) => LANGS.map((l) =>
     `${indent}<li><a href="${url(l.code)}" lang="${l.lang}" hreflang="${l.lang}"${l === L ? ' aria-current="page"' : ''}>${l.name}</a></li>`).join('\n');
 
+  // 2026-12-30: Content-Security-Policy ниже - страница берёт только свои стили и картинки. Скриптов на ней нет: появится
+  // скрипт или чужой ресурс - назвать его в политике, иначе браузер не пустит. style-src-attr - ради style="--dv:…".
   const html = `<!DOCTYPE html>
 <html lang="${L.lang}">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${t.title}</title>
 <meta name="description" content="${attr(t.desc)}">

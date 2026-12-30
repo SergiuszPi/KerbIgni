@@ -9,7 +9,16 @@
 // 2. защищает таблицы отчётов и отзывов: перед = + - @ в начале ответа, а также после «;», табуляции и перевода
 //    строки ставится «> ». Форму может заполнить кто угодно, и такой текст после выгрузки в CSV Excel принял бы за
 //    формулу. Апостроф не годится: Google Таблицы его не хранят, и в выгрузке его не будет;
-// 3. после каждого нового ответа сортирует вкладку: новые записи сверху.
+// 3. после каждого нового ответа сортирует вкладку: новые записи сверху;
+// 4. при наплыве перестаёт слать письма: ответы остаются в таблице, а лимит почты Google не кончается.
+
+// 2026-12-30: письмо уходило на каждый ответ, а форму может заполнить кто угодно. У обычного аккаунта Google 100
+// писем в день, и они общие со скриптами других модов: Kerb.Navigator берёт до 42, Игни и Relic - до 26 каждый.
+// Отчёты и отзывы считаются раздельно, чтобы спам в одной форме не глушил письма о другой.
+var MAIL_PER_HOUR = 5;
+var MAIL_PER_DAY = 12;
+var HOUR = 60 * 60 * 1000;
+var DAY = 24 * HOUR;
 
 // Всё разом: формы, таблицы, письма. Повторный запуск вторых форм и триггеров не создаёт.
 function setupIgni() {
@@ -95,7 +104,7 @@ function guardRow(e) {
   var lines = titles.filter(function (title) { return e.namedValues[title]; }).map(function (title) {
     return title + ': ' + e.namedValues[title][0];
   });
-  MailApp.sendEmail(Session.getEffectiveUser().getEmail(), 'Kerb.Igni: новый отзыв', lines.join('\n\n'));
+  sendLimited('reviews', 'Kerb.Igni: новый отзыв', lines.join('\n\n'));
 }
 
 // Письмо простым текстом: присланное не должно стать разметкой. Адрес - только свой, из присланного не берётся ничего.
@@ -107,5 +116,35 @@ function sendReport(e) {
     return title + ': ' + item.getResponse();
   }).join('\n\n');
   var version = String(answers.Version || '').replace(/\s+/g, ' ').slice(0, 40);
-  MailApp.sendEmail(Session.getEffectiveUser().getEmail(), 'Kerb.Igni ' + version + ': отчёт о проблеме', body);
+  sendLimited('reports', 'Kerb.Igni ' + version + ': отчёт о проблеме', body);
+}
+
+// Письмо в пределах часового и суточного счёта; сверх них - одно предупреждение в сутки, дальше тишина.
+// Замок не тот, что в guardRow: долгая сортировка большой таблицы не должна задерживать письмо об отчёте.
+function sendLimited(kind, subject, body) {
+  var lock = LockService.getUserLock();
+  lock.waitLock(30000);
+  try {
+    var store = PropertiesService.getScriptProperties();
+    var state = JSON.parse(store.getProperty('mail_' + kind) || '{"sent":[],"warned":0}');
+    var now = Date.now();
+    state.sent = state.sent.filter(function (time) { return now - time < DAY; });
+    var lastHour = state.sent.filter(function (time) { return now - time < HOUR; }).length;
+    var address = Session.getEffectiveUser().getEmail();
+    if (lastHour < MAIL_PER_HOUR && state.sent.length < MAIL_PER_DAY) {
+      MailApp.sendEmail(address, subject, body);
+      state.sent.push(now);
+    } else if (now - state.warned >= DAY) {
+      var what = kind === 'reports' ? 'отчётов' : 'отзывов';
+      MailApp.sendEmail(address, 'Kerb.Igni: слишком много ' + what + ', похоже на спам',
+        'Больше ' + MAIL_PER_HOUR + ' в час или ' + MAIL_PER_DAY + ' в сутки: письма о них приостановлены. ' +
+        'Ответы никуда не делись, смотрите таблицу. Если это спам, закройте приём ответов в форме.');
+      state.warned = now;
+    } else {
+      return;
+    }
+    store.setProperty('mail_' + kind, JSON.stringify(state));
+  } finally {
+    lock.releaseLock();
+  }
 }
