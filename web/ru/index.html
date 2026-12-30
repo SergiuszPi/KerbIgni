@@ -2,6 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Kerb.Igni - вулканическая планета для Kerbal Space Program 1.12.5</title>
 <meta name="description" content="Мод-планета для KSP 1.12.5: лавовые моря, огромный вулкан, ежегодный сезон извержений и сумеречный пояс, где можно жить.">
@@ -10,7 +11,7 @@
 <meta property="og:title" content="Kerb.Igni - вулканическая планета для Kerbal Space Program 1.12.5">
 <meta property="og:description" content="Мод-планета для KSP 1.12.5: лавовые моря, огромный вулкан, ежегодный сезон извержений и сумеречный пояс, где можно жить.">
 <meta property="og:url" content="https://sergiuszpi.github.io/KerbIgni/ru/">
-<meta property="og:image" content="https://sergiuszpi.github.io/KerbIgni/img/plume.jpg">
+<meta property="og:image" content="https://sergiuszpi.github.io/KerbIgni/img/shots/hero.jpg">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="canonical" href="https://sergiuszpi.github.io/KerbIgni/ru/">
 <link rel="alternate" hreflang="en" href="https://sergiuszpi.github.io/KerbIgni/">
@@ -57,12 +58,11 @@
 
 <main>
   <section class="hero">
-    <div class="sky"><img src="../img/plume.jpg" width="1280" height="720" alt="" fetchpriority="high"></div>
+    <div class="sky"><img src="../img/shots/hero.jpg" width="1920" height="1080" alt="Игни из космоса" fetchpriority="high"></div>
     <div class="wrap">
       <h1><span>Kerb.Igni</span> Планета, которая дышит огнём</h1>
       <p class="lead">Маленький раскалённый мир между Керболом и Мохо для Kerbal Space Program 1.12.5. На одной стороне лавовые моря, на другой холодный чёрный камень, а между ними узкий пояс, где можно жить.</p>
       <p class="buttons"><a class="btn" href="https://github.com/SergiuszPi/KerbIgni/releases">Скачать мод</a> <a class="more" href="https://github.com/SergiuszPi/KerbIgni">Исходники на GitHub</a></p>
-      <p class="note">Рендер из инструментов разработки мода, а не снимок из игры</p>
     </div>
   </section>
 
@@ -181,6 +181,33 @@
       <div class="pair">
         <figure><img src="../img/lava.jpg" width="1280" height="720" alt="Лавовое море: чёрная корка в ярких оранжевых трещинах" loading="lazy"><figcaption>Лавовое море с высоты 1 км. Рендер из инструментов разработки мода, а не снимок из игры.</figcaption></figure>
         <figure><img src="../img/rocks.jpg" width="1280" height="720" alt="Валуны, слоистые плиты и жёлтые серные кристаллы на тёмной земле" loading="lazy"><figcaption>Валуны, плиты и серные кристаллы. Рендер из инструментов разработки мода, а не снимок из игры.</figcaption></figure>
+      </div>
+    </div>
+  </section>
+
+  <section class="gallery" id="gallery">
+    <div class="wrap">
+      <h2>Снимки из игры</h2>
+      <div class="shots">
+        <figure><a href="../img/shots/planet.jpg"><img src="../img/shots/planet.jpg" width="1920" height="1080" alt="Игни из космоса" loading="lazy"></a><figcaption>Игни из космоса</figcaption></figure>
+        <figure><a href="../img/shots/volcano.jpg"><img src="../img/shots/volcano.jpg" width="1920" height="1080" alt="Огромный вулкан" loading="lazy"></a><figcaption>Огромный вулкан</figcaption></figure>
+        <figure><a href="../img/shots/lava-sea.jpg"><img src="../img/shots/lava-sea.jpg" width="1920" height="1080" alt="Лавовое море" loading="lazy"></a><figcaption>Лавовое море</figcaption></figure>
+        <figure><a href="../img/shots/eruption.jpg"><img src="../img/shots/eruption.jpg" width="1920" height="1080" alt="Столб извержения" loading="lazy"></a><figcaption>Столб извержения</figcaption></figure>
+        <figure><a href="../img/shots/wall.jpg"><img src="../img/shots/wall.jpg" width="1920" height="1080" alt="Чёрная стена" loading="lazy"></a><figcaption>Чёрная стена</figcaption></figure>
+        <figure><a href="../img/shots/fumaroles.jpg"><img src="../img/shots/fumaroles.jpg" width="1920" height="1080" alt="Фумаролы" loading="lazy"></a><figcaption>Фумаролы</figcaption></figure>
+        <figure><a href="../img/shots/crystals.jpg"><img src="../img/shots/crystals.jpg" width="1920" height="1080" alt="Серные кристаллы" loading="lazy"></a><figcaption>Серные кристаллы</figcaption></figure>
+        <figure><a href="../img/shots/base.jpg"><img src="../img/shots/base.jpg" width="1920" height="1080" alt="База в сумеречном поясе" loading="lazy"></a><figcaption>База в сумеречном поясе</figcaption></figure>
+        <figure class="window"><a href="../img/shots/window.ru.png"><img src="../img/shots/window.ru.png" width="621" height="636" alt="Окно Kerb.Igni" loading="lazy"></a><figcaption>Окно Kerb.Igni</figcaption></figure>
+        <figure class="window"><a href="../img/shots/window-history.ru.png"><img src="../img/shots/window-history.ru.png" width="621" height="636" alt="Окно Kerb.Igni - История" loading="lazy"></a><figcaption>Окно Kerb.Igni - История</figcaption></figure>
+        <figure class="window"><a href="../img/shots/window-planet-atmo.ru.png"><img src="../img/shots/window-planet-atmo.ru.png" width="621" height="636" alt="Окно Kerb.Igni - Планета - Свечение" loading="lazy"></a><figcaption>Окно Kerb.Igni - Планета - Свечение</figcaption></figure>
+        <figure class="window"><a href="../img/shots/window-planet-surface.ru.png"><img src="../img/shots/window-planet-surface.ru.png" width="621" height="636" alt="Окно Kerb.Igni - Планета - Земля" loading="lazy"></a><figcaption>Окно Kerb.Igni - Планета - Земля</figcaption></figure>
+        <figure class="window"><a href="../img/shots/window-planet-volcano.ru.png"><img src="../img/shots/window-planet-volcano.ru.png" width="621" height="636" alt="Окно Kerb.Igni - Планета - Эффекты" loading="lazy"></a><figcaption>Окно Kerb.Igni - Планета - Эффекты</figcaption></figure>
+        <figure class="window"><a href="../img/shots/window-planet-crystal.ru.png"><img src="../img/shots/window-planet-crystal.ru.png" width="621" height="636" alt="Окно Kerb.Igni - Планета - Кристаллы" loading="lazy"></a><figcaption>Окно Kerb.Igni - Планета - Кристаллы</figcaption></figure>
+        <figure class="window"><a href="../img/shots/window-planet-fountain.ru.png"><img src="../img/shots/window-planet-fountain.ru.png" width="621" height="636" alt="Окно Kerb.Igni - Планета - Фонтаны" loading="lazy"></a><figcaption>Окно Kerb.Igni - Планета - Фонтаны</figcaption></figure>
+        <figure class="window"><a href="../img/shots/window-planet-season.ru.png"><img src="../img/shots/window-planet-season.ru.png" width="621" height="636" alt="Окно Kerb.Igni - Планета - Сезон" loading="lazy"></a><figcaption>Окно Kerb.Igni - Планета - Сезон</figcaption></figure>
+        <figure class="window"><a href="../img/shots/window-help-forecast.ru.png"><img src="../img/shots/window-help-forecast.ru.png" width="621" height="636" alt="Окно Kerb.Igni - Справка - Прогноз" loading="lazy"></a><figcaption>Окно Kerb.Igni - Справка - Прогноз</figcaption></figure>
+        <figure class="window"><a href="../img/shots/window-help-history.ru.png"><img src="../img/shots/window-help-history.ru.png" width="621" height="636" alt="Окно Kerb.Igni - Справка - История" loading="lazy"></a><figcaption>Окно Kerb.Igni - Справка - История</figcaption></figure>
+        <figure class="window"><a href="../img/shots/window-help-planet.ru.png"><img src="../img/shots/window-help-planet.ru.png" width="621" height="636" alt="Окно Kerb.Igni - Справка - Планета" loading="lazy"></a><figcaption>Окно Kerb.Igni - Справка - Планета</figcaption></figure>
       </div>
     </div>
   </section>

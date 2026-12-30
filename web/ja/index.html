@@ -2,6 +2,7 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Kerb.Igni - Kerbal Space Program 1.12.5 の火山惑星</title>
 <meta name="description" content="KSP 1.12.5 の惑星MOD。溶岩の海、巨大な火山、年に一度の噴火の季節、そして暮らせる薄明の帯。">
@@ -10,7 +11,7 @@
 <meta property="og:title" content="Kerb.Igni - Kerbal Space Program 1.12.5 の火山惑星">
 <meta property="og:description" content="KSP 1.12.5 の惑星MOD。溶岩の海、巨大な火山、年に一度の噴火の季節、そして暮らせる薄明の帯。">
 <meta property="og:url" content="https://sergiuszpi.github.io/KerbIgni/ja/">
-<meta property="og:image" content="https://sergiuszpi.github.io/KerbIgni/img/plume.jpg">
+<meta property="og:image" content="https://sergiuszpi.github.io/KerbIgni/img/shots/hero.jpg">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="canonical" href="https://sergiuszpi.github.io/KerbIgni/ja/">
 <link rel="alternate" hreflang="en" href="https://sergiuszpi.github.io/KerbIgni/">
@@ -57,12 +58,11 @@
 
 <main>
   <section class="hero">
-    <div class="sky"><img src="../img/plume.jpg" width="1280" height="720" alt="" fetchpriority="high"></div>
+    <div class="sky"><img src="../img/shots/hero.jpg" width="1920" height="1080" alt="宇宙から見たイグニ" fetchpriority="high"></div>
     <div class="wrap">
       <h1><span>Kerb.Igni</span> 炎の息をする惑星</h1>
       <p class="lead">Kerbal Space Program 1.12.5 のための、ケルボルとモホの間にある小さな灼熱の世界。片側は溶岩の海、反対側は冷たい黒い岩、その間に暮らせる細い帯があります。</p>
       <p class="buttons"><a class="btn" href="https://github.com/SergiuszPi/KerbIgni/releases">MODをダウンロード</a> <a class="more" href="https://github.com/SergiuszPi/KerbIgni">GitHubのソース</a></p>
-      <p class="note">MODの開発ツールによるレンダリング画像です。ゲーム画面ではありません</p>
     </div>
   </section>
 
@@ -181,6 +181,33 @@
       <div class="pair">
         <figure><img src="../img/lava.jpg" width="1280" height="720" alt="溶岩の海。黒い表面に明るいオレンジ色の亀裂が走る" loading="lazy"><figcaption>高度1 kmから見た溶岩の海。MODの開発ツールによるレンダリング画像です。ゲーム画面ではありません。</figcaption></figure>
         <figure><img src="../img/rocks.jpg" width="1280" height="720" alt="暗い地面にある岩、層状の岩板、黄色い硫黄の結晶" loading="lazy"><figcaption>岩、岩板、硫黄の結晶。MODの開発ツールによるレンダリング画像です。ゲーム画面ではありません。</figcaption></figure>
+      </div>
+    </div>
+  </section>
+
+  <section class="gallery" id="gallery">
+    <div class="wrap">
+      <h2>スクリーンショット</h2>
+      <div class="shots">
+        <figure><a href="../img/shots/planet.jpg"><img src="../img/shots/planet.jpg" width="1920" height="1080" alt="宇宙から見たイグニ" loading="lazy"></a><figcaption>宇宙から見たイグニ</figcaption></figure>
+        <figure><a href="../img/shots/volcano.jpg"><img src="../img/shots/volcano.jpg" width="1920" height="1080" alt="巨大な火山" loading="lazy"></a><figcaption>巨大な火山</figcaption></figure>
+        <figure><a href="../img/shots/lava-sea.jpg"><img src="../img/shots/lava-sea.jpg" width="1920" height="1080" alt="溶岩の海" loading="lazy"></a><figcaption>溶岩の海</figcaption></figure>
+        <figure><a href="../img/shots/eruption.jpg"><img src="../img/shots/eruption.jpg" width="1920" height="1080" alt="噴煙" loading="lazy"></a><figcaption>噴煙</figcaption></figure>
+        <figure><a href="../img/shots/wall.jpg"><img src="../img/shots/wall.jpg" width="1920" height="1080" alt="黒い壁" loading="lazy"></a><figcaption>黒い壁</figcaption></figure>
+        <figure><a href="../img/shots/fumaroles.jpg"><img src="../img/shots/fumaroles.jpg" width="1920" height="1080" alt="噴気孔" loading="lazy"></a><figcaption>噴気孔</figcaption></figure>
+        <figure><a href="../img/shots/crystals.jpg"><img src="../img/shots/crystals.jpg" width="1920" height="1080" alt="硫黄の結晶" loading="lazy"></a><figcaption>硫黄の結晶</figcaption></figure>
+        <figure><a href="../img/shots/base.jpg"><img src="../img/shots/base.jpg" width="1920" height="1080" alt="薄明の帯の基地" loading="lazy"></a><figcaption>薄明の帯の基地</figcaption></figure>
+        <figure class="window"><a href="../img/shots/window.ja.png"><img src="../img/shots/window.ja.png" width="621" height="636" alt="Kerb.Igniのウィンドウ" loading="lazy"></a><figcaption>Kerb.Igniのウィンドウ</figcaption></figure>
+        <figure class="window"><a href="../img/shots/window-history.ja.png"><img src="../img/shots/window-history.ja.png" width="621" height="636" alt="Kerb.Igniのウィンドウ - 歴史" loading="lazy"></a><figcaption>Kerb.Igniのウィンドウ - 歴史</figcaption></figure>
+        <figure class="window"><a href="../img/shots/window-planet-atmo.ja.png"><img src="../img/shots/window-planet-atmo.ja.png" width="621" height="636" alt="Kerb.Igniのウィンドウ - 惑星 - 輝き" loading="lazy"></a><figcaption>Kerb.Igniのウィンドウ - 惑星 - 輝き</figcaption></figure>
+        <figure class="window"><a href="../img/shots/window-planet-surface.ja.png"><img src="../img/shots/window-planet-surface.ja.png" width="621" height="636" alt="Kerb.Igniのウィンドウ - 惑星 - 地面" loading="lazy"></a><figcaption>Kerb.Igniのウィンドウ - 惑星 - 地面</figcaption></figure>
+        <figure class="window"><a href="../img/shots/window-planet-volcano.ja.png"><img src="../img/shots/window-planet-volcano.ja.png" width="621" height="636" alt="Kerb.Igniのウィンドウ - 惑星 - エフェクト" loading="lazy"></a><figcaption>Kerb.Igniのウィンドウ - 惑星 - エフェクト</figcaption></figure>
+        <figure class="window"><a href="../img/shots/window-planet-crystal.ja.png"><img src="../img/shots/window-planet-crystal.ja.png" width="621" height="636" alt="Kerb.Igniのウィンドウ - 惑星 - 結晶" loading="lazy"></a><figcaption>Kerb.Igniのウィンドウ - 惑星 - 結晶</figcaption></figure>
+        <figure class="window"><a href="../img/shots/window-planet-fountain.ja.png"><img src="../img/shots/window-planet-fountain.ja.png" width="621" height="636" alt="Kerb.Igniのウィンドウ - 惑星 - 噴水" loading="lazy"></a><figcaption>Kerb.Igniのウィンドウ - 惑星 - 噴水</figcaption></figure>
+        <figure class="window"><a href="../img/shots/window-planet-season.ja.png"><img src="../img/shots/window-planet-season.ja.png" width="621" height="636" alt="Kerb.Igniのウィンドウ - 惑星 - 季節" loading="lazy"></a><figcaption>Kerb.Igniのウィンドウ - 惑星 - 季節</figcaption></figure>
+        <figure class="window"><a href="../img/shots/window-help-forecast.ja.png"><img src="../img/shots/window-help-forecast.ja.png" width="621" height="636" alt="Kerb.Igniのウィンドウ - ヘルプ - 予報" loading="lazy"></a><figcaption>Kerb.Igniのウィンドウ - ヘルプ - 予報</figcaption></figure>
+        <figure class="window"><a href="../img/shots/window-help-history.ja.png"><img src="../img/shots/window-help-history.ja.png" width="621" height="636" alt="Kerb.Igniのウィンドウ - ヘルプ - 歴史" loading="lazy"></a><figcaption>Kerb.Igniのウィンドウ - ヘルプ - 歴史</figcaption></figure>
+        <figure class="window"><a href="../img/shots/window-help-planet.ja.png"><img src="../img/shots/window-help-planet.ja.png" width="621" height="636" alt="Kerb.Igniのウィンドウ - ヘルプ - 惑星" loading="lazy"></a><figcaption>Kerb.Igniのウィンドウ - ヘルプ - 惑星</figcaption></figure>
       </div>
     </div>
   </section>

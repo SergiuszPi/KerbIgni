@@ -2,6 +2,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Kerb.Igni - Kerbal Space Program 1.12.5 的火山行星</title>
 <meta name="description" content="适用于 KSP 1.12.5 的行星模组：熔岩海、巨型火山、每年一次的喷发季，以及可以居住的暮光带。">
@@ -10,7 +11,7 @@
 <meta property="og:title" content="Kerb.Igni - Kerbal Space Program 1.12.5 的火山行星">
 <meta property="og:description" content="适用于 KSP 1.12.5 的行星模组：熔岩海、巨型火山、每年一次的喷发季，以及可以居住的暮光带。">
 <meta property="og:url" content="https://sergiuszpi.github.io/KerbIgni/zh/">
-<meta property="og:image" content="https://sergiuszpi.github.io/KerbIgni/img/plume.jpg">
+<meta property="og:image" content="https://sergiuszpi.github.io/KerbIgni/img/shots/hero.jpg">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="canonical" href="https://sergiuszpi.github.io/KerbIgni/zh/">
 <link rel="alternate" hreflang="en" href="https://sergiuszpi.github.io/KerbIgni/">
@@ -57,12 +58,11 @@
 
 <main>
   <section class="hero">
-    <div class="sky"><img src="../img/plume.jpg" width="1280" height="720" alt="" fetchpriority="high"></div>
+    <div class="sky"><img src="../img/shots/hero.jpg" width="1920" height="1080" alt="太空中的伊格尼" fetchpriority="high"></div>
     <div class="wrap">
       <h1><span>Kerb.Igni</span> 一颗会喷火呼吸的行星</h1>
       <p class="lead">位于凯博尔与 Moho 之间的灼热小世界，适用于 Kerbal Space Program 1.12.5。一面是熔岩海，另一面是寒冷的黑色岩石，中间是一条可以居住的狭窄地带。</p>
       <p class="buttons"><a class="btn" href="https://github.com/SergiuszPi/KerbIgni/releases">下载模组</a> <a class="more" href="https://github.com/SergiuszPi/KerbIgni">GitHub 源代码</a></p>
-      <p class="note">模组开发工具生成的渲染图，并非游戏截图</p>
     </div>
   </section>
 
@@ -181,6 +181,33 @@
       <div class="pair">
         <figure><img src="../img/lava.jpg" width="1280" height="720" alt="熔岩海：黑色表壳上布满明亮的橙色裂缝" loading="lazy"><figcaption>从 1 公里高度看熔岩海。模组开发工具生成的渲染图，并非游戏截图。</figcaption></figure>
         <figure><img src="../img/rocks.jpg" width="1280" height="720" alt="深色地面上的巨石、层状石板和黄色硫磺晶体" loading="lazy"><figcaption>巨石、石板和硫磺晶体。模组开发工具生成的渲染图，并非游戏截图。</figcaption></figure>
+      </div>
+    </div>
+  </section>
+
+  <section class="gallery" id="gallery">
+    <div class="wrap">
+      <h2>游戏截图</h2>
+      <div class="shots">
+        <figure><a href="../img/shots/planet.jpg"><img src="../img/shots/planet.jpg" width="1920" height="1080" alt="太空中的伊格尼" loading="lazy"></a><figcaption>太空中的伊格尼</figcaption></figure>
+        <figure><a href="../img/shots/volcano.jpg"><img src="../img/shots/volcano.jpg" width="1920" height="1080" alt="巨型火山" loading="lazy"></a><figcaption>巨型火山</figcaption></figure>
+        <figure><a href="../img/shots/lava-sea.jpg"><img src="../img/shots/lava-sea.jpg" width="1920" height="1080" alt="熔岩海" loading="lazy"></a><figcaption>熔岩海</figcaption></figure>
+        <figure><a href="../img/shots/eruption.jpg"><img src="../img/shots/eruption.jpg" width="1920" height="1080" alt="喷发柱" loading="lazy"></a><figcaption>喷发柱</figcaption></figure>
+        <figure><a href="../img/shots/wall.jpg"><img src="../img/shots/wall.jpg" width="1920" height="1080" alt="黑墙" loading="lazy"></a><figcaption>黑墙</figcaption></figure>
+        <figure><a href="../img/shots/fumaroles.jpg"><img src="../img/shots/fumaroles.jpg" width="1920" height="1080" alt="喷气孔" loading="lazy"></a><figcaption>喷气孔</figcaption></figure>
+        <figure><a href="../img/shots/crystals.jpg"><img src="../img/shots/crystals.jpg" width="1920" height="1080" alt="硫磺晶体" loading="lazy"></a><figcaption>硫磺晶体</figcaption></figure>
+        <figure><a href="../img/shots/base.jpg"><img src="../img/shots/base.jpg" width="1920" height="1080" alt="暮光带中的基地" loading="lazy"></a><figcaption>暮光带中的基地</figcaption></figure>
+        <figure class="window"><a href="../img/shots/window.zh.png"><img src="../img/shots/window.zh.png" width="621" height="636" alt="Kerb.Igni 窗口" loading="lazy"></a><figcaption>Kerb.Igni 窗口</figcaption></figure>
+        <figure class="window"><a href="../img/shots/window-history.zh.png"><img src="../img/shots/window-history.zh.png" width="621" height="636" alt="Kerb.Igni 窗口 - 历史" loading="lazy"></a><figcaption>Kerb.Igni 窗口 - 历史</figcaption></figure>
+        <figure class="window"><a href="../img/shots/window-planet-atmo.zh.png"><img src="../img/shots/window-planet-atmo.zh.png" width="621" height="636" alt="Kerb.Igni 窗口 - 行星 - 辉光" loading="lazy"></a><figcaption>Kerb.Igni 窗口 - 行星 - 辉光</figcaption></figure>
+        <figure class="window"><a href="../img/shots/window-planet-surface.zh.png"><img src="../img/shots/window-planet-surface.zh.png" width="621" height="636" alt="Kerb.Igni 窗口 - 行星 - 地面" loading="lazy"></a><figcaption>Kerb.Igni 窗口 - 行星 - 地面</figcaption></figure>
+        <figure class="window"><a href="../img/shots/window-planet-volcano.zh.png"><img src="../img/shots/window-planet-volcano.zh.png" width="621" height="636" alt="Kerb.Igni 窗口 - 行星 - 特效" loading="lazy"></a><figcaption>Kerb.Igni 窗口 - 行星 - 特效</figcaption></figure>
+        <figure class="window"><a href="../img/shots/window-planet-crystal.zh.png"><img src="../img/shots/window-planet-crystal.zh.png" width="621" height="636" alt="Kerb.Igni 窗口 - 行星 - 晶体" loading="lazy"></a><figcaption>Kerb.Igni 窗口 - 行星 - 晶体</figcaption></figure>
+        <figure class="window"><a href="../img/shots/window-planet-fountain.zh.png"><img src="../img/shots/window-planet-fountain.zh.png" width="621" height="636" alt="Kerb.Igni 窗口 - 行星 - 喷泉" loading="lazy"></a><figcaption>Kerb.Igni 窗口 - 行星 - 喷泉</figcaption></figure>
+        <figure class="window"><a href="../img/shots/window-planet-season.zh.png"><img src="../img/shots/window-planet-season.zh.png" width="621" height="636" alt="Kerb.Igni 窗口 - 行星 - 喷发季" loading="lazy"></a><figcaption>Kerb.Igni 窗口 - 行星 - 喷发季</figcaption></figure>
+        <figure class="window"><a href="../img/shots/window-help-forecast.zh.png"><img src="../img/shots/window-help-forecast.zh.png" width="621" height="636" alt="Kerb.Igni 窗口 - 帮助 - 预报" loading="lazy"></a><figcaption>Kerb.Igni 窗口 - 帮助 - 预报</figcaption></figure>
+        <figure class="window"><a href="../img/shots/window-help-history.zh.png"><img src="../img/shots/window-help-history.zh.png" width="621" height="636" alt="Kerb.Igni 窗口 - 帮助 - 历史" loading="lazy"></a><figcaption>Kerb.Igni 窗口 - 帮助 - 历史</figcaption></figure>
+        <figure class="window"><a href="../img/shots/window-help-planet.zh.png"><img src="../img/shots/window-help-planet.zh.png" width="621" height="636" alt="Kerb.Igni 窗口 - 帮助 - 行星" loading="lazy"></a><figcaption>Kerb.Igni 窗口 - 帮助 - 行星</figcaption></figure>
       </div>
     </div>
   </section>

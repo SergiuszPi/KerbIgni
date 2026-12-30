@@ -2,6 +2,7 @@
 <html lang="pl">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Kerb.Igni - wulkaniczna planeta do Kerbal Space Program 1.12.5</title>
 <meta name="description" content="Mod dodający planetę do KSP 1.12.5: morza lawy, ogromny wulkan, coroczny sezon erupcji i pas zmierzchu, w którym da się żyć.">
@@ -10,7 +11,7 @@
 <meta property="og:title" content="Kerb.Igni - wulkaniczna planeta do Kerbal Space Program 1.12.5">
 <meta property="og:description" content="Mod dodający planetę do KSP 1.12.5: morza lawy, ogromny wulkan, coroczny sezon erupcji i pas zmierzchu, w którym da się żyć.">
 <meta property="og:url" content="https://sergiuszpi.github.io/KerbIgni/pl/">
-<meta property="og:image" content="https://sergiuszpi.github.io/KerbIgni/img/plume.jpg">
+<meta property="og:image" content="https://sergiuszpi.github.io/KerbIgni/img/shots/hero.jpg">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="canonical" href="https://sergiuszpi.github.io/KerbIgni/pl/">
 <link rel="alternate" hreflang="en" href="https://sergiuszpi.github.io/KerbIgni/">
@@ -57,12 +58,11 @@
 
 <main>
   <section class="hero">
-    <div class="sky"><img src="../img/plume.jpg" width="1280" height="720" alt="" fetchpriority="high"></div>
+    <div class="sky"><img src="../img/shots/hero.jpg" width="1920" height="1080" alt="Igni z kosmosu" fetchpriority="high"></div>
     <div class="wrap">
       <h1><span>Kerb.Igni</span> Planeta, która zieje ogniem</h1>
       <p class="lead">Mały rozżarzony świat między Kerbolem a Moho do Kerbal Space Program 1.12.5. Po jednej stronie morza lawy, po drugiej zimna czarna skała, a między nimi wąski pas, w którym da się żyć.</p>
       <p class="buttons"><a class="btn" href="https://github.com/SergiuszPi/KerbIgni/releases">Pobierz mod</a> <a class="more" href="https://github.com/SergiuszPi/KerbIgni">Kod na GitHubie</a></p>
-      <p class="note">Render z narzędzi do tworzenia moda, a nie zrzut z gry</p>
     </div>
   </section>
 
@@ -181,6 +181,33 @@
       <div class="pair">
         <figure><img src="../img/lava.jpg" width="1280" height="720" alt="Morze lawy: czarna skorupa poprzecinana jasnopomarańczowymi pęknięciami" loading="lazy"><figcaption>Morze lawy z wysokości 1 km. Render z narzędzi do tworzenia moda, a nie zrzut z gry.</figcaption></figure>
         <figure><img src="../img/rocks.jpg" width="1280" height="720" alt="Głazy, warstwowe płyty i żółte kryształy siarki na ciemnym gruncie" loading="lazy"><figcaption>Głazy, płyty i kryształy siarki. Render z narzędzi do tworzenia moda, a nie zrzut z gry.</figcaption></figure>
+      </div>
+    </div>
+  </section>
+
+  <section class="gallery" id="gallery">
+    <div class="wrap">
+      <h2>Zrzuty z gry</h2>
+      <div class="shots">
+        <figure><a href="../img/shots/planet.jpg"><img src="../img/shots/planet.jpg" width="1920" height="1080" alt="Igni z kosmosu" loading="lazy"></a><figcaption>Igni z kosmosu</figcaption></figure>
+        <figure><a href="../img/shots/volcano.jpg"><img src="../img/shots/volcano.jpg" width="1920" height="1080" alt="Ogromny wulkan" loading="lazy"></a><figcaption>Ogromny wulkan</figcaption></figure>
+        <figure><a href="../img/shots/lava-sea.jpg"><img src="../img/shots/lava-sea.jpg" width="1920" height="1080" alt="Morze lawy" loading="lazy"></a><figcaption>Morze lawy</figcaption></figure>
+        <figure><a href="../img/shots/eruption.jpg"><img src="../img/shots/eruption.jpg" width="1920" height="1080" alt="Słup erupcji" loading="lazy"></a><figcaption>Słup erupcji</figcaption></figure>
+        <figure><a href="../img/shots/wall.jpg"><img src="../img/shots/wall.jpg" width="1920" height="1080" alt="Czarna ściana" loading="lazy"></a><figcaption>Czarna ściana</figcaption></figure>
+        <figure><a href="../img/shots/fumaroles.jpg"><img src="../img/shots/fumaroles.jpg" width="1920" height="1080" alt="Fumarole" loading="lazy"></a><figcaption>Fumarole</figcaption></figure>
+        <figure><a href="../img/shots/crystals.jpg"><img src="../img/shots/crystals.jpg" width="1920" height="1080" alt="Kryształy siarki" loading="lazy"></a><figcaption>Kryształy siarki</figcaption></figure>
+        <figure><a href="../img/shots/base.jpg"><img src="../img/shots/base.jpg" width="1920" height="1080" alt="Baza w pasie zmierzchu" loading="lazy"></a><figcaption>Baza w pasie zmierzchu</figcaption></figure>
+        <figure class="window"><a href="../img/shots/window.pl.png"><img src="../img/shots/window.pl.png" width="621" height="636" alt="Okno Kerb.Igni" loading="lazy"></a><figcaption>Okno Kerb.Igni</figcaption></figure>
+        <figure class="window"><a href="../img/shots/window-history.pl.png"><img src="../img/shots/window-history.pl.png" width="621" height="636" alt="Okno Kerb.Igni - Historia" loading="lazy"></a><figcaption>Okno Kerb.Igni - Historia</figcaption></figure>
+        <figure class="window"><a href="../img/shots/window-planet-atmo.pl.png"><img src="../img/shots/window-planet-atmo.pl.png" width="621" height="636" alt="Okno Kerb.Igni - Planeta - Poświata" loading="lazy"></a><figcaption>Okno Kerb.Igni - Planeta - Poświata</figcaption></figure>
+        <figure class="window"><a href="../img/shots/window-planet-surface.pl.png"><img src="../img/shots/window-planet-surface.pl.png" width="621" height="636" alt="Okno Kerb.Igni - Planeta - Grunt" loading="lazy"></a><figcaption>Okno Kerb.Igni - Planeta - Grunt</figcaption></figure>
+        <figure class="window"><a href="../img/shots/window-planet-volcano.pl.png"><img src="../img/shots/window-planet-volcano.pl.png" width="621" height="636" alt="Okno Kerb.Igni - Planeta - Efekty" loading="lazy"></a><figcaption>Okno Kerb.Igni - Planeta - Efekty</figcaption></figure>
+        <figure class="window"><a href="../img/shots/window-planet-crystal.pl.png"><img src="../img/shots/window-planet-crystal.pl.png" width="621" height="636" alt="Okno Kerb.Igni - Planeta - Kryształy" loading="lazy"></a><figcaption>Okno Kerb.Igni - Planeta - Kryształy</figcaption></figure>
+        <figure class="window"><a href="../img/shots/window-planet-fountain.pl.png"><img src="../img/shots/window-planet-fountain.pl.png" width="621" height="636" alt="Okno Kerb.Igni - Planeta - Fontanny" loading="lazy"></a><figcaption>Okno Kerb.Igni - Planeta - Fontanny</figcaption></figure>
+        <figure class="window"><a href="../img/shots/window-planet-season.pl.png"><img src="../img/shots/window-planet-season.pl.png" width="621" height="636" alt="Okno Kerb.Igni - Planeta - Sezon" loading="lazy"></a><figcaption>Okno Kerb.Igni - Planeta - Sezon</figcaption></figure>
+        <figure class="window"><a href="../img/shots/window-help-forecast.pl.png"><img src="../img/shots/window-help-forecast.pl.png" width="621" height="636" alt="Okno Kerb.Igni - Pomoc - Prognoza" loading="lazy"></a><figcaption>Okno Kerb.Igni - Pomoc - Prognoza</figcaption></figure>
+        <figure class="window"><a href="../img/shots/window-help-history.pl.png"><img src="../img/shots/window-help-history.pl.png" width="621" height="636" alt="Okno Kerb.Igni - Pomoc - Historia" loading="lazy"></a><figcaption>Okno Kerb.Igni - Pomoc - Historia</figcaption></figure>
+        <figure class="window"><a href="../img/shots/window-help-planet.pl.png"><img src="../img/shots/window-help-planet.pl.png" width="621" height="636" alt="Okno Kerb.Igni - Pomoc - Planeta" loading="lazy"></a><figcaption>Okno Kerb.Igni - Pomoc - Planeta</figcaption></figure>
       </div>
     </div>
   </section>
