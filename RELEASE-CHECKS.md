@@ -127,7 +127,7 @@
 
 - [ ] `dotnet run --project tools/Checks` пишет «Ошибок нет», ничего не пропущено.
 - [ ] Решено, что писать о Linux и macOS: набор шейдеров `igni_shaders.bundle` собран только для Windows.
-- [ ] Версия в `plugin/Directory.Build.props` и `mod/KerbIgni/KerbIgni.version` (сейчас 0.1.0) та, с которой выпускаем.
+- [ ] Версия в `plugin/Directory.Build.props` и `mod/KerbIgni/KerbIgni.version` (сейчас 0.8.0) та, с которой выпускаем.
 - [ ] После первого выпуска `ckan/KerbIgni.netkan` подан в KSP-CKAN/NetKAN; порядок тот же, что у Kerb Navigator
       (`C:\WORK\KerbInfo\ckan\SUBMISSION.md`).
 - [ ] Архив собран `tools/pack-release.sh` из последнего коммита, запуск 3 пройден именно на нём.
