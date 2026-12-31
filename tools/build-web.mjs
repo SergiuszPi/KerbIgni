@@ -46,7 +46,7 @@ const MODS = [
   ['ModuleManager', 'https://github.com/sarbian/ModuleManager', 'nMM', true],
   ['HarmonyKSP', 'https://github.com/KSPModdingLibs/HarmonyKSP', 'nHar', true],
   ['Deferred', 'https://github.com/LGhassen/Deferred', 'nDef', true],
-  ['Scatterer', 'https://github.com/LGhassen/Scatterer', 'nSca', false],
+  ['Scatterer', 'https://github.com/LGhassen/Scatterer', 'nSca', true],
   ['Breaking Ground', null, 'nBG', false],
 ];
 

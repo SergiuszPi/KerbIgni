@@ -11,8 +11,8 @@ depends:
   - name: ModuleManager
   - name: Harmony2
   - name: Deferred
-recommends:
   - name: Scatterer
+recommends:
   - name: KerbNavigator
 suggests:
   - name: BreakingGround-DLC

@@ -6,6 +6,8 @@ a giant volcano, the other is cold black rock, and between them lies a narrow tw
 **English** | [Русский](README.ru.md). All in-game texts are in 10 languages: English, Russian, Polish, German, French,
 Spanish, Italian, Portuguese, Japanese and Chinese.
 
+**[The mod page](https://sergiuszpi.github.io/KerbIgni/)**: pictures from the game and what to expect there.
+
 ## The planet
 
 | Parameter | Value |
@@ -68,7 +70,7 @@ Kerbal Space Program 1.12.5 on Windows. The lava shaders are built for Windows o
 | [ModuleManager](https://github.com/sarbian/ModuleManager) | required | applies the planet's configs |
 | [HarmonyKSP](https://github.com/KSPModdingLibs/HarmonyKSP) | required | lava splashes instead of water |
 | [Deferred](https://github.com/LGhassen/Deferred) | required | sharp ground color up close and the ash after the black wall; install it with Shabby, which it requires |
-| [Scatterer](https://github.com/LGhassen/Scatterer) | optional | yellow haze and atmosphere glow; it also needs planet configs: StockScattererConfigs or a visual pack that has them |
+| [Scatterer](https://github.com/LGhassen/Scatterer) | required | yellow haze and atmosphere glow; it also needs planet configs: StockScattererConfigs or a visual pack that has them |
 | Breaking Ground (official expansion) | optional | studying objects with a rover arm |
 
 ## Installation
@@ -79,7 +81,7 @@ anywhere else may contain code the author never saw.
 **First, back up your `saves` folder.** A new planet shifts the internal numbers of planet pack bodies, so accepted contracts
 for those bodies may point to the wrong one. Vessels and the stock bodies are not affected.
 
-**With CKAN.** Find Kerb.Igni and install it: CKAN installs the required mods itself and offers Scatterer and Kerb.Navigator.
+**With CKAN**, once the mod is accepted there. Find Kerb.Igni and install it: CKAN installs the required mods itself and offers Kerb.Navigator.
 
 **By hand.**
 
