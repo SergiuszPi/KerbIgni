@@ -74,6 +74,10 @@ namespace KerbIgni
         private Look _look;
         private Action _pending;
         private readonly FeedbackPage _feedback = new FeedbackPage();
+        // Строка о сезоне в заголовке (2026-12-31, просьба автора): видна на любой вкладке, а не только в «Прогнозе».
+        private string _note;
+        private bool _erupting;
+        private float _nextNote;
 
         /// <summary>Планета Игни или null. В цехе FlightGlobals может не быть, PSystemManager живёт во всех сценах.</summary>
         internal static CelestialBody FindIgni()
@@ -211,6 +215,11 @@ namespace KerbIgni
             _feedback.Update();
             // Окно закрывают крестиком, кнопкой, значком на панели и Kerb Navigator: здесь все пути сходятся.
             if (!_open) _feedback.Clear();
+            if (Visible && Time.unscaledTime >= _nextNote)
+            {
+                _nextNote = Time.unscaledTime + 0.5f;
+                _note = Season.Ready ? Forecast.Headline(out _erupting) : null;
+            }
             bool tab = Visible && !_help && !_setup;
             if (tab && _page == Page.Forecast) Forecast.Refresh();
             if (tab && _page == Page.Planet && _look == Look.Surface && SurfaceTuner.Instance != null)
@@ -314,10 +323,24 @@ namespace KerbIgni
             return pressed;
         }
 
+        // Между названием и кнопками заголовка. Строки на разных языках разной длины: шрифт уменьшается, пока не влезет.
+        private void DrawTitleNote()
+        {
+            if (string.IsNullOrEmpty(_note)) return;
+            float left = _skin.Window.padding.left + _skin.Title.CalcSize(new GUIContent(Loc.Story("Window"))).x + 12;
+            var rect = new Rect(left, 10, Width - 36 - 32 * 2 - 8 - left, 26);
+            GUIStyle style = _erupting ? _skin.TitleNoteLit : _skin.TitleNote;
+            var content = new GUIContent(_note);
+            style.fontSize = IgniSkin.SmallSize;
+            while (style.fontSize > MinTabFont && style.CalcSize(content).x > rect.width) style.fontSize--;
+            GUI.Label(rect, content, style);
+        }
+
         private void Draw(int id)
         {
             GUILayout.Label(Loc.Story("Window"), _skin.Title);
             if (CloseButton()) _pending = Close;
+            DrawTitleNote();
             // Страница отчёта и отзыва занимает окно целиком: вкладки увели бы с неё, а вернуться было бы нечем.
             if (_feedback.Open)
             {

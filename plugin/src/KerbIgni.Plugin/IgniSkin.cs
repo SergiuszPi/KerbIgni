@@ -12,13 +12,14 @@ namespace KerbIgni
         private static readonly Color Text = new Color(0.95f, 0.95f, 0.95f);
         private static readonly Color Muted = new Color(0.62f, 0.64f, 0.68f);
         private static readonly Color Blue = new Color(0.55f, 0.85f, 1f);
+        private static readonly Color Lit = new Color(0.45f, 0.88f, 0.45f);
 
         private const int HeaderSize = 19, BodySize = 18;
         public const int SmallSize = 16;
         private const float MarkSize = 18f;
 
         public readonly GUISkin Skin;
-        public readonly GUIStyle Window, Title, Header, Paragraph, Note, Tab, TabActive, TitleButton, Glyph, Line, Scrollbar;
+        public readonly GUIStyle Window, Title, TitleNote, TitleNoteLit, Header, Paragraph, Note, Tab, TabActive, TitleButton, Glyph, Line, Scrollbar;
 
         /// <summary>Флажок по частям: кружок скина отдельно, подпись нашей надписью (<see cref="Check"/>).</summary>
         private readonly GUIStyle _checkText, _checkMark;
@@ -61,6 +62,17 @@ namespace KerbIgni
                 padding = new RectOffset(2, 2, 0, 6)
             };
             Title.normal.textColor = Orange;
+
+            // Строка в заголовке - как таймер окна перелёта у Kerb Navigator: надпись, щелчок пропускает, за неё окно
+            // таскается; идущее - зелёным.
+            TitleNote = new GUIStyle(game.label)
+            {
+                font = font, fontSize = BodySize, alignment = TextAnchor.MiddleCenter, wordWrap = false,
+                clipping = TextClipping.Clip, padding = new RectOffset(), margin = new RectOffset()
+            };
+            TitleNote.normal.textColor = TitleNote.hover.textColor = Blue;
+            TitleNoteLit = new GUIStyle(TitleNote);
+            TitleNoteLit.normal.textColor = TitleNoteLit.hover.textColor = Lit;
 
             Header = new GUIStyle(game.label)
             {

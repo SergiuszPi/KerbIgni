@@ -303,6 +303,15 @@ public static class Build
         Shot(camera, outDir, "ground_ash_50km", 50000, 90);
         Shader.SetGlobalFloat("_IgniAshFront", 79500);
         Shot(camera, outDir, "ground_ash_edge", 5000, 90);
+        // Тот же налёт вблизи, в 20 км от вулкана.
+        Vector3 near = Dir(6.4, -90), side = Vector3.Cross(Vector3.up, near).normalized;
+        frame.SetColumn(0, side);
+        frame.SetColumn(1, near);
+        frame.SetColumn(2, Vector3.Cross(near, side));
+        Shader.SetGlobalMatrix("_IgniFrame", frame);
+        Shader.SetGlobalFloat("_IgniAshFront", 100000);
+        Shot(camera, outDir, "ground_ash_3m", 3, 40);
+        Shot(camera, outDir, "ground_ash_30m", 30, 60);
         Shader.SetGlobalFloat("_IgniAsh", 0);
     }
 

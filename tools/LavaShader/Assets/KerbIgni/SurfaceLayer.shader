@@ -155,7 +155,17 @@ Shader "KerbIgni/SurfaceLayer"
                 float along = WallAlong(away, atan2(dir.x, dir.y));
                 float ash = _IgniAsh * saturate((_IgniAshFront - along) / 3000) * smoothstep(0, 0.3, 1 - max(away, along) / 100000);
                 float blotch = saturate(0.75 + 0.45 * Wave(p, 140, footprint) + 0.3 * Wave(p, 23, footprint));
-                color = lerp(color, float3(0.30, 0.285, 0.265) * (1 + grain * 0.15), ash * blotch * 0.75);
+                // 2026-12-31 (просьба автора): ровная серая краска на пепел не походила. Теперь это комья и крошка: холодный
+                // матовый серый с крапом, местами лежит гуще, в прогалинах видна земля. Мелкое гаснет вместе с Wave, и
+                // вдали остаётся прежний налёт.
+                // Искривление прячет квадраты шума; повороты ступеней - тоже.
+                float3 q = p + (float3(Noise(p / 1.7), Noise(p / 1.7 + 5.3), Noise(p / 1.7 + 11.9)) - 0.5) * 0.35;
+                float3 r = float3(dot(q, float3(0.36, 0.48, -0.8)), dot(q, float3(-0.8, 0.6, 0)), dot(q, float3(0.48, 0.64, 0.6)));
+                float clumps = Wave(q, 3.1, footprint) * 0.45 + Wave(r, 0.9, footprint) * 0.35 + Wave(q, 0.3, footprint) * 0.3;
+                float specks = Wave(r, 0.11, footprint) * 0.6 + Wave(q, 0.045, footprint) * 0.4;
+                float cover = saturate(blotch * 0.8 + clumps * 0.9 + specks * 0.5);
+                float3 cinder = float3(0.33, 0.325, 0.32) * (1 + grain * 0.1 + clumps * 0.3 + specks * 0.55);
+                color = lerp(color, cinder, ash * cover * 0.9);
 
                 targets o;
                 o.albedo = float4(saturate(color) * weight, 1 - weight);

@@ -121,6 +121,23 @@ namespace KerbIgni
         }
 
         /// <summary>Из Update окна, пока вкладка открыта.</summary>
+        // Одна строка на «Прогноз» и на заголовок окна, чтобы они не расходились.
+        private static string SeasonLine(SeasonSpan season, double ut)
+        {
+            if (ut < season.Start) return Loc.Story("SeasonWait", Time(season.Start - ut));
+            string percent = (100 * season.Strength(ut)).ToString("0", CultureInfo.InvariantCulture);
+            return Loc.Story("SeasonNow", percent, Time(season.End - ut));
+        }
+
+        /// <summary>Строка о сезоне для заголовка окна; erupting - извержение идёт. Только если <see cref="Season.Ready"/>.</summary>
+        public static string Headline(out bool erupting)
+        {
+            double ut = Planetarium.GetUniversalTime();
+            SeasonSpan season = Season.At(ut);
+            erupting = ut >= season.Start;
+            return SeasonLine(season, ut);
+        }
+
         public static void Refresh()
         {
             if (UnityEngine.Time.unscaledTime < _next) return;
@@ -131,12 +148,7 @@ namespace KerbIgni
 
             double ut = Planetarium.GetUniversalTime();
             SeasonSpan season = Season.At(ut);
-            if (ut < season.Start) SeasonLines.Add(Loc.Story("SeasonWait", Time(season.Start - ut)));
-            else
-            {
-                string percent = (100 * season.Strength(ut)).ToString("0", CultureInfo.InvariantCulture);
-                SeasonLines.Add(Loc.Story("SeasonNow", percent, Time(season.End - ut)));
-            }
+            SeasonLines.Add(SeasonLine(season, ut));
 
             Vessel vessel = HighLogic.LoadedSceneIsFlight ? FlightGlobals.ActiveVessel : null;
             if (Standing(vessel)) AddSun(vessel, ut);

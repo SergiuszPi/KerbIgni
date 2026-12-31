@@ -172,13 +172,19 @@ namespace KerbIgni
                 Debug.LogError("[KerbIgni] Нет шейдера для пепла");
                 return false;
             }
-            // Серый с мелкой рябью: светлее чёрного базальта, темнее серы.
+            // Матовый серый с комьями и тёмной крошкой. Прежняя мелкая рябь издали сливалась в ровный цвет, и холмик
+            // выглядел лужей (2026-12-31, снимок автора). Светлее чёрного базальта, темнее серы.
             var random = new System.Random(1523);
-            const int side = 64;
+            const int side = 128, clump = 8;
+            var lumps = new float[side / clump * (side / clump)];
+            for (int i = 0; i < lumps.Length; i++) lumps[i] = (float)random.NextDouble();
             var tone = new Texture2D(side, side, TextureFormat.RGBA32, true) { wrapMode = TextureWrapMode.Repeat };
             for (int i = 0; i < side * side; i++)
             {
-                float t = 0.36f + 0.10f * (float)random.NextDouble();
+                float t = 0.17f + 0.16f * lumps[i / side / clump * (side / clump) + i % side / clump] + 0.07f * (float)random.NextDouble();
+                double speck = random.NextDouble();
+                if (speck < 0.07) t *= 0.45f;
+                else if (speck > 0.96) t *= 1.35f;
                 tone.SetPixel(i % side, i / side, new Color(t, t * 0.97f, t * 0.93f, 1));
             }
             tone.Apply();
@@ -198,15 +204,17 @@ namespace KerbIgni
         {
             const int n = 24;
             float[] radius = { 0.3f, 0.6f, 0.85f, 1.0f, 1.15f }, height = { 0.125f, 0.085f, 0.035f, 0, -0.12f };
-            float a2 = 0.12f * (float)random.NextDouble(), a3 = 0.08f * (float)random.NextDouble();
+            float a2 = 0.2f * (float)random.NextDouble(), a3 = 0.15f * (float)random.NextDouble();
             float p2 = 6.28f * (float)random.NextDouble(), p3 = 6.28f * (float)random.NextDouble();
             var vertices = new List<Vector3> { new Vector3(0, 0.14f, 0) };
             for (int r = 0; r < radius.Length; r++)
                 for (int i = 0; i < n; i++)
                 {
                     float a = i * 2 * Mathf.PI / n;
-                    float wide = radius[r] * (1 + a2 * Mathf.Sin(2 * a + p2) + a3 * Mathf.Sin(3 * a + p3));
-                    float high = height[r] + (r < 3 ? 0.012f * ((float)random.NextDouble() - 0.5f) : 0);
+                    // Край и верх комковатые: гладкий круг читался налитым.
+                    float wide = radius[r] * (1 + a2 * Mathf.Sin(2 * a + p2) + a3 * Mathf.Sin(3 * a + p3)
+                        + 0.22f * ((float)random.NextDouble() - 0.5f));
+                    float high = height[r] + (r < 3 ? 0.05f * ((float)random.NextDouble() - 0.5f) : 0);
                     vertices.Add(new Vector3(wide * Mathf.Cos(a), high, wide * Mathf.Sin(a)));
                 }
             // Передняя грань в Unity - по часовой стрелке.
