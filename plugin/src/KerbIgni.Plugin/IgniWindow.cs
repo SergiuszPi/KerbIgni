@@ -451,6 +451,7 @@ namespace KerbIgni
                 }
                 GUILayout.EndHorizontal();
             }
+            DrawNavigatorOffer(width);
             DrawSupport(width);
         }
 
@@ -568,6 +569,12 @@ namespace KerbIgni
             {
                 Section(width, "Route");
                 if (NavigatorInstalled) GUILayout.Label(Loc.Story("RouteHave"), _skin.Paragraph, GUILayout.Width(width));
+                else
+                {
+                    DrawNavigatorOffer(width);
+                    // Черта после кнопки: без неё «Как выжить» читалось продолжением блока о Навигаторе.
+                    _skin.Separator();
+                }
                 Section(width, "Help3");
             }
             DrawSupport(width);
@@ -620,8 +627,9 @@ namespace KerbIgni
         private static bool _replacesSearched, _replaced;
         private static Func<bool> _replaces;
 
-        // Только в конце «Прогноза» и «Истории» (просьба автора 2026-12-28): строка под ползунками повторялась на каждой
-        // вкладке планеты и мешала настраивать.
+        // В конце «Прогноза» и «Истории», а с 2027-01-01 ещё в справке под «Как долететь», где решают, как лететь, и в
+        // настройках «Общие» (просьба автора). На «Планете» блока нет (2026-12-28): строка под ползунками повторялась на
+        // каждой вкладке и мешала настраивать.
         private void DrawNavigatorOffer(float width)
         {
             if (NavigatorInstalled) return;
