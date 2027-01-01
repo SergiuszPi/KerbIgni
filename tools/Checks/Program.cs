@@ -367,6 +367,41 @@ Report.Section("Наука сезона: очки, тексты, условия"
     Report.That(moved == 0, "пепел через год на тех же местах");
 });
 
+Report.Section("Копия сохранений при первом запуске", () =>
+{
+    string saves = Path.Combine(Path.GetTempPath(), "KerbIgniChecks-" + Guid.NewGuid().ToString("N"));
+    var start = new DateTime(2027, 1, 1, 0, 0, 0, DateTimeKind.Utc);
+    string Game(string name, int hour, string body = "GAME\n")
+    {
+        string dir = Path.Combine(saves, name), file = Path.Combine(dir, "persistent.sfs");
+        Directory.CreateDirectory(dir);
+        File.WriteAllText(file, body);
+        File.SetLastWriteTimeUtc(file, start.AddHours(hour));
+        return dir;
+    }
+    try
+    {
+        Report.That(SaveBackup.Make(saves, e => Report.That(false, e)).Count == 0, "без папки saves что-то скопировано");
+        for (int i = 1; i <= 7; i++) Game("g" + i, i, "game " + i + "\n\tEngineIgnited = True\n");
+        Game("training", 20);
+        Game("scenarios", 21);
+        Game("orbit", 22, "ORBIT\n{\n\t\tIDENT = Igni\n}\n");
+        Game("list", 23, "\tKerbIgni = True\n");
+        Directory.CreateDirectory(Path.Combine(saves, "empty"));
+        File.WriteAllText(Path.Combine(Game("kept", 24), SaveBackup.CopyName), "old");
+        var done = SaveBackup.Make(saves, e => Report.That(false, e));
+        Report.That(string.Join(" ", done) == "g7 g6 g5 g4 g3", "не те пять игр: " + string.Join(" ", done));
+        Report.That(File.ReadAllText(Path.Combine(saves, "g7", SaveBackup.CopyName)) == File.ReadAllText(Path.Combine(saves, "g7", "persistent.sfs")), "копия не равна сохранению");
+        Report.That(File.ReadAllText(Path.Combine(saves, "kept", SaveBackup.CopyName)) == "old", "существующая копия перезаписана");
+        foreach (string name in new[] { "g2", "training", "scenarios", "orbit", "list" })
+            Report.That(!File.Exists(Path.Combine(saves, name, SaveBackup.CopyName)), "лишняя копия в " + name);
+    }
+    finally
+    {
+        if (Directory.Exists(saves)) Directory.Delete(saves, true);
+    }
+});
+
 Report.Section("Имена не повторяются с KerbRelic", () =>
 {
     string other = Path.Combine(relic, "mod", "KerbRelic");

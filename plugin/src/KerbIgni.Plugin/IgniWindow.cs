@@ -90,6 +90,8 @@ namespace KerbIgni
         private void Awake()
         {
             DontDestroyOnLoad(gameObject);
+            // Раньше CountLaunch: по отсутствию его файла копия узнаёт первый запуск.
+            BackupNotice.Make();
             RatingPrompt.CountLaunch();
             // Как в Kerb Navigator: отладка, забытая с прошлого запуска, выключается сама.
             if (Options.Debugging) Options.Debugging = false;

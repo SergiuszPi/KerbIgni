@@ -81,7 +81,10 @@ anywhere else may contain code the author never saw.
 **First, back up your `saves` folder.** A new planet shifts the internal numbers of planet pack bodies, so accepted contracts
 for those bodies may point to the wrong one. Vessels and the stock bodies are not affected.
 
-**With CKAN**, once the mod is accepted there. Find Kerb.Igni and install it: CKAN installs the required mods itself and offers Kerb.Navigator.
+On the first launch the mod also copies the saves of your five latest games to `before_KerbIgni.sfs` in each game folder.
+To go back to such a copy, delete `GameData/KerbIgni` first, then load it. A copy of the whole folder is still safer.
+
+**With CKAN.** Find Kerb.Igni and install it: CKAN installs the required mods itself and offers Kerb.Navigator.
 
 **By hand.**
 

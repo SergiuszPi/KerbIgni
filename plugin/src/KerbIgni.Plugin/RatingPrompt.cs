@@ -17,7 +17,7 @@ namespace KerbIgni
     internal static class RatingPrompt
     {
         // Не *_tuned.txt: те игрок удаляет, чтобы вернуть вид планеты, и вместе с ним вернулся бы вопрос.
-        private const string StateFile = "feedback.txt";
+        internal const string StateFile = "feedback.txt";
         private const string LaunchesKey = "Launches", StateKey = "State", AsksKey = "Asks", LastAskKey = "LastAsk",
             VisitedKey = "Visited";
         // Один вопрос за запуск игры на три мода (решено автором 2026-12-29). Метки в AppDomain живут до выхода из игры и не
